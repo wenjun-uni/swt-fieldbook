@@ -185,11 +185,13 @@ def analyze(f,d,ctx,report,windows,food):
         rows=[(h,'冲突上界，仅压力测试' if h>40 else name) for h,name in rows]
     if schedule:
         rows.append((sum(map(cents,schedule))/100,'逐日班表'))
-    if not rows:
-        note('缺工时依据，暂不计算整季收入。')
-        return result
+    # Even without a weekly estimate, a written rotation can use these validated
+    # dates independently. Keep the fixed-week cases empty in that situation.
     result.update(start=a.isoformat(),end=(a+DAY*(count*7-1)).isoformat(),weeks=count,pct=pct,days=days,
                   trainingWeeks=training,shiftHours=schedule)
+    if not rows:
+        note('缺周工时依据，暂停固定周工时试算。')
+        return result
     check=report.get('contractCheck',{})
     must=[i for i in range(7) if (a.weekday()+i)%7 in (4,5,6)] if check.get('friSunPages') else []
     if days<len(must):
@@ -300,7 +302,7 @@ def analyze(f,d,ctx,report,windows,food):
                 weekly=[]
                 break
             gross=cents(w['gross'])
-            weekly.append(dict(start=current,hours=w['hours'],ot=w['otHours'],premium=w['premium'],covered=w['covered'],
+            weekly.append(dict(start=current,hours=w['hours'],ot=w['otHours'],premium=w['premium'],covered=w['covered'],topUp=w['topUp'],
                                gross=gross/100,after=net(gross,pct)/100))
             if alt_tip and not train and tip_extra is not None:
                 if not w['covered'] or (m['state']=='MA' and w['topUp']) or (w['topUp'] and len({day['minimum'] for day in w['days'] if day['hours']})>1):
@@ -330,6 +332,7 @@ def analyze(f,d,ctx,report,windows,food):
                 raise ValueError('分期发薪校验失败。')
         lost=[sum(cents(w['after']) for w in weekly[-i:])/100 for i in [1,2] if count>i]
         entry=dict(hours=hours,label=label,weekly=weekly,gross=gross/100,after=after/100,checks=checks,
+                   topUp=sum(cents(w['topUp']) for w in weekly)/100,
                    remaining=remaining/100 if known else None,lateLoss=lost,
                    withoutDepositReturn=(remaining+fee-cents(dep))/100 if known and dep is not None else None)
         if known and checks and holds:

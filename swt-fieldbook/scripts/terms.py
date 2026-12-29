@@ -55,7 +55,7 @@ def join_wrapped(lines):
     for line in lines:
         if out and ":" not in line and (
             re.search(r"(?i)(?:[$<>≥≤~]|^usd|deposit of|(?:at least|up to)|base pay is)$",out[-1]) and re.match(r"(?:=?\s*[$.\d]|USD)",line)
-            or re.search(r"\d",out[-1]) and re.match(r"(?i)^(?:per (?:person|room|week|day|month|hour|unit|student|bed|employee|apartment)|including (?:estimated )?(?:tips|bonus)|with tips|plus tips|\+ tips|hours? per week)\b",line)
+            or re.search(r"\d",out[-1]) and re.match(r"(?i)^(?:per (?:person|room|week|day|month|hour|unit|student|bed|employee|apartment)|(?:not )?(?:including|inclusive of|with|includes?) (?:\w+ ){0,2}(?:tips?|gratuity|gratuities|bonus|commissions?|service charges?)|(?:tips?|gratuities|bonus|commissions?|service charges?) (?:are |is )?included|plus tips|\+ tips|hours? per week)\b",line)
         ):
             out[-1] += " "+line
         else:
@@ -227,11 +227,16 @@ class Terms:
         if re.search(r"(?:\+|plus)\s*(?:\w+ )?tips",value):
             self.put("tips",True,p)
         q = quote(value)
+        if q and re.search(r"\b(?:per|a|each)\s+(?:shift|day|event|room|piece|delivery|tour|night|trip|game|passenger|table)s?\b|/\s*(?:day|shift|room|night|event|piece|trip|tour|game|table)\b",value.split(" plus ")[0].split(" + ")[0]):
+            self.warn("not_hourly","单班、按件或按日金额不能当作时薪，先确认计薪单位。",[p])
+            return
         if not q or re.search(r"week|month|annual|year|/day|/mo",value.split(" plus ")[0]):
             return
         if label in ("pay","salary") and not re.search(HOUR,value):
             return
-        included = re.search(r"incl(?:udes?|uding)?\.?\s+(?:\w+ ){0,2}(?:tips?|gratuities|bonus)|with (?:\w+ )?(?:tips?|bonus)|tips?[- ]incl",value)
+        extras = r"(?:tips?|gratuity|gratuities|bonuses|bonus|commissions?|service charges?)"
+        positive = re.sub(r"\b(?:does not|not|never|doesn't|without) (?:include[sd]?|including|inclusive of|with)\b", "excluded", value)
+        included = re.search(r"\b(?:incl(?:udes?|uding)?\.?|inclusive of|with)\s+(?:\w+ ){0,2}"+extras+r"\b|\b"+extras+r"[- ](?:is |are )?incl(?:uded)?\b",positive)
         if included or q[0] != "=" or re.search(r"\b(?:or|to)\s*\$\d",value.split(" plus ")[0].split(" + ")[0]):
             self.warn("uncertain_rate","含浮动收入、区间或上限不能当作固定底薪，需核对保证时薪。",[p])
             self.add("rate",q,"USD/hour","included" if included else "unknown",p)

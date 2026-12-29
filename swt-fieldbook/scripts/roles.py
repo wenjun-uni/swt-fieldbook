@@ -19,7 +19,7 @@ ROLES = [
   '以领班分工、房态交接和客人临时需求为主的可能性较高，需确认是否有对客轮岗。',
   ('按小时还是按房间付薪？淡季通常排几间房，返工和等候如何记录？',
    'Is pay hourly or per room? How many rooms are typical in slow weeks, and how are rework and waiting time recorded?')),
- (r'server|waiter|waitress|bartend|busser|bus person|barista|服务员', '餐厅前场',
+ (r'bistro|banquet (?:staff|attendant)|server|waiter|waitress|bartend|busser|bus person|barista|服务员', '餐厅前场',
   '先分开基础时薪、预估小费、服务费与分摊。看是否轮到高峰桌区，开店准备、收尾、培训及制服扣费都要问。',
   '点单与处理过敏、投诉或账单争议需要不同程度的交流。核实新人是否先从传菜、收台开始。',
   ('不含小费的基础时薪是多少？如何分配桌区、小费、培训和收尾班？',

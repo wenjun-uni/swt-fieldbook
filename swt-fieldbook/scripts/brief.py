@@ -301,7 +301,11 @@ def decision(s,f,raw,ctx,role,fin,d,cal):
 def build(raw,ctx,m,region,hist,role,d,fin,cal):
     f=raw['fields']
     s=[None]+[dict(title=t,lines=[],headers=[],rows=[],links=[]) for t in TITLES]
-    title=' · '.join([f.get('employer') or '雇主待核',f.get('role') or '岗位待核'])
+    title_role=f.get('role') or '岗位待核'
+    if f.get('employer'):
+        shortened=re.sub(r'^\s*'+re.escape(f['employer'])+r'\s*[-–:]\s*','',title_role,flags=re.I)
+        title_role=re.sub(r'(?i)\s*[-–]\s*(?:WT[- ]?)?Sum(?:mer)?\s*\d{2,4}$','',shortened).strip() or title_role
+    title=' · '.join([f.get('employer') or '雇主待核',title_role])
     location=' · '.join([f.get('city') or '城市待核',f.get('state') or '州待核',num(f.get('year'))])
     rows=table(s[2],'条款','文件所列','依据')
     for k,v in f.items():

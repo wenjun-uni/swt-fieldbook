@@ -148,7 +148,13 @@ def _records(fields, identity, context, investigation):
             skipped += 1
     # investigate._parse already checked city, state and brand, but no street address.
     archive = investigation.get('archive', {})
+    attached={x['url'].split('#')[0]:x for origin,x in records if x['compare'].get('kind')=='peer'}
     for candidate in archive.get('candidates', []):
+        paired=attached.get(candidate.get('pdfLead'))
+        if paired and investigate._slug(paired['compare']['role'])==investigate._slug(candidate.get('role','')):
+            # Never promote a web listing and the very PDF it links to into two
+            # independent peers. Keep the web observations in investigation.
+            continue
         role = investigate._public(candidate.get('role'))
         url = candidate.get('url', '')
         if (not all(identity) or not year or year != candidate.get('year') or not role

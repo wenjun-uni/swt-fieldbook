@@ -181,8 +181,14 @@ def read_text(text):
             chores.append(p)
         for m in re.finditer(r"(?i)(?:necessities|meals|expenses|money) for (\d+) days", flat):
             put("noticeDays", int(m[1]), p)
-        if re.search(r"(?i)\b(?:rent|housing(?: fees?)?) (?:will be |is |are )?deducted[^.]{0,30}pay", flat):
-            put("rentTiming", "payroll", p)
+        # A price, including decimals or a second equivalent unit, may separate rent
+        # from its payment method. Do not inherit payroll terms from a deposit or option.
+        for rent_line in re.split(r"(?<!\d)\.|\.(?!\d)|[;!?]",flat.lower()):
+            if re.search(r"\b(?:no|not|never|may|might|can|optional|some|certain|depending|unless)\b.{0,85}deduct",rent_line):
+                continue
+            if re.search(r"\b(?:rent|housing(?: (?:costs?|fees?))?)\b(?:(?!\b(?:deposits?|uniforms?|equipment|meals?|utilities|fees?|first|advance|plus|if|except)\b).){0,98}?"
+                         r"\bdeducted (?:directly |automatically |weekly |bi-?weekly )*(?:from |out of )?(?:your |each |the )?(?:pay(?: ?checks?|roll)?|wages?)\b(?![ :]*no\b)",rent_line):
+                put("rentTiming","payroll",p)
         for i, line in enumerate(lines):
             label, sep, value = line.partition(":")
             label = label.rstrip(" ?").lower()

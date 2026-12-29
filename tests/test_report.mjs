@@ -37,6 +37,23 @@ try{
     assert.deepEqual(issues,[]);
     const el=id=>page.locator('#'+id),text=id=>el(id).innerText(),fill=(id,v)=>el('f-'+id).fill(String(v));
     assert.equal(await page.locator('article').count(),15);
+    if(file){
+      const checks=await page.evaluate(()=>({
+        count:r.sourceCompare?.rows.filter(x=>Object.keys(x.differences||{}).length).length,
+        n:r.sourceCompare?.rows.length,cases:r.rotation?.cases?.length||0
+      }));
+      if(checks.n)assert.ok((await text('cross')).includes('有差异的记录 '+checks.count+' 条'));
+      assert.equal(await page.locator('#rotation button').count(),checks.cases);
+      if(checks.cases>1){
+        const last=page.locator('#rotation button').last();
+        await last.click();
+        assert.equal(await last.getAttribute('aria-pressed'),'true');
+        assert.ok((await page.locator('#rotation summary').innerText()).includes('第 '+checks.cases+' 档'));
+        assert.equal(await page.locator('#rotation details').evaluate(el=>el.open),true);
+        assert.equal(await page.locator('#rotation details tbody tr:visible').count(),await page.evaluate(()=>r.rotation.weeks));
+        await page.locator('#rotation summary').click();
+      }
+    }
     assert.equal(await page.locator('nav a[href^="#chapter-"]').count(),15);
     assert.equal(await page.locator('img,iframe,script[src],a[href^="javascript:"]').count(),0);
     assert.ok(await text('title'));
@@ -153,7 +170,7 @@ try{
     assert.ok(pdf.length>10000&&pdf.toString('ascii',0,4)==='%PDF');
     assert.deepEqual(issues,[]);
     await page.close();
-    console.log('SWT 10.0 report passed:',file||'synthetic input');
+    console.log('SWT 11.0 report passed:',file||'synthetic input');
   }
   const page=await browser.newPage({offline:true,viewport:{width:360,height:820}});
   const problems=[];
@@ -196,5 +213,5 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(problems,[]);
   await page.close();
-  console.log('SWT 10.0 seasonal rent and payment calendar passed');
+  console.log('SWT 11.0 seasonal rent and payment calendar passed');
 } finally {await browser.close()}

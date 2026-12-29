@@ -32,6 +32,8 @@ def _public(value,brand=False):
     value = ' '.join(value.split())
     # Short numbers in public business names (e.g. an attraction or venue).
     # Never relax the identity, city or job filters for arbitrary digit strings.
+    if re.search(r"(?i)\b\d+\b.{0,45}\b(?:st|street|ave|avenue|road|rd|dr|drive|lane|ln|way|boulevard|blvd|circle|court|ct|pkwy|parkway|plaza|highway|hwy|apt)\b",value):
+        return ''
     if brand and re.search(r'\d',value):
         if (not re.search('[A-Za-z]{3}',value) or not re.search(r'\b[0-9]{1,3}\b',value)
                 or len(re.findall('[0-9]',value))>3 or re.search(r'(?i)\b(id|code|unit|room|street|phone|apt|suite|ssn|address)\b',value)):
@@ -51,6 +53,9 @@ def _identity(f):
     if city and state:
         brand = re.sub(r'(?i)\s*\(\s*'+re.escape(city)+r',\s*'+f['state']+r'\s*\)$', '', brand)
     role = re.sub(r'(?i)\s*-?\s*(?:WT[- ]?)?Sum(?:mer)?\s*\d{2,4}$', '', f.get('role') or '')
+    if brand:
+        # Remove only a literal employer prefix with a separator, not descriptive job words.
+        role = re.sub(r'^\s*'+re.escape(brand.strip())+r'\s*[-–:]\s*', '', role, flags=re.I)
     return brand.strip(), _public(role), city, state
 
 
@@ -69,7 +74,7 @@ def _fetch(url, deadline):
     if not (paths.cafile or paths.capath) and Path('/etc/ssl/cert.pem').is_file():
         context.load_verify_locations('/etc/ssl/cert.pem')
     opener = request.build_opener(employers.NoRedirect, request.HTTPSHandler(context=context))
-    query = request.Request(url, headers={'User-Agent':'SWT-Fieldbook/10.0 (public vacancy verification)'})
+    query = request.Request(url, headers={'User-Agent':'SWT-Fieldbook/11.0 (public vacancy verification)'})
     left = deadline - time.monotonic()
     if left <= 0:
         raise TimeoutError
@@ -207,7 +212,7 @@ def plan(f, local, hist, ctx, online=False):
     for row in sources+notes:
         if 'topic' in row and (not isinstance(row['topic'],str) or row['topic'] not in TOPICS):
             raise ValueError('外查 topic 请使用首读 investigation.topics 中的 key。')
-    sourced_years = sorted({x['season'] for x in sources if x.get('topic')=='history'
+    sourced_years = sorted({x['season'] for x in sources if x.get('topic')=='history' and 'evidence' not in x
                             and type(x.get('season'))==int and x['season'] in years})
     for key, (section, label) in TOPICS.items():
         seen = {src['url'].split('#')[0] for src in sources if src.get('topic')==key}
@@ -237,7 +242,7 @@ def integrate(report, result):
     if a['candidates']:
         history['lines'].append('以上仅对照同城同品牌第三方招募页，以开工栏识别年份。门店、批次与附件版本仍待核实，不能把网页预期或异岗报价套进个人测算。')
     if result['historyYears']:
-        history['lines'].append('往季同岗专项补查有来源的招募年 · '+'、'.join(map(str,result['historyYears']))+'。')
+        history['lines'].append('往季补查所附年份，须另核同址同岗 · '+'、'.join(map(str,result['historyYears']))+'。')
     found = [f"{t['label']} {t['sourceCount']}" for t in result['topics'] if t['sourceCount']]
     missing = [t['label'] for t in result['topics'] if not t['sourceCount']]
     gaps = [t['label'] for t in result['topics'] if t['gaps']]

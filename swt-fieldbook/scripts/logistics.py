@@ -122,6 +122,7 @@ def _paired_dates(pages, fields, add, warn):
 def _reverse_form(rows, flags):
     """Infer layout only inside one page. Ambiguous runs of yes/no are unsafe."""
     votes = set()
+    numeric = set()
     for i, row in enumerate(rows):
         if not row.endswith(('?', ':')):
             continue
@@ -140,6 +141,11 @@ def _reverse_form(rows, flags):
         after = i+1 < len(rows) and re.fullmatch(pattern, rows[i+1], re.I)
         if bool(before) != bool(after):
             votes.add(bool(before))
+            if key not in flags:
+                numeric.add(bool(before))
+    # A blank checkbox next to a different label must not borrow its value.
+    if len(numeric)==1:
+        return numeric.pop()
     return votes.pop() if len(votes) == 1 else None
 
 
@@ -222,7 +228,7 @@ def _route(flat,page,add):
         if not (re.search(r'\b(?:housing|dorm(?:itory)?|home|apartment|lodging|commute)\b',sentence)
                 and re.search(r'\b(?:work(?:site|place| location)?|job site|employer|host company|company)\b',sentence)):
             continue
-        if re.search(r'\b(?:not|never|cannot|no|unsafe|unavailable|from the airport|to the airport|beach|grocery|store|bus stop|shopping|tour|downtown|at least|more than|up to|within)\b',sentence):
+        if re.search(r'\b(?:not|never|cannot|no|unsafe|unavailable|airports?|airfields?|airlines?|terminals?|less (?:than|then)|beach|grocery|store|bus stop|shopping|tour|downtown|at least|more than|up to|within)\b',sentence):
             continue
         dist=re.search(r'(?<![-.\d])\b(\d{1,2}(?:\.\d+)?) *(miles?|km)\b',sentence)
         summary=[]
@@ -460,6 +466,8 @@ def inspect(text, fields):
             if key in bool_fields:
                 val = _value(rows, i, m[2], reverse, r'(yes|no)\.?')
                 if not val:
+                    if key=='second job allowed' and reverse is True and i and rows[i-1].endswith(('?',':')):
+                        add(11,page,'原件二工栏空白或方向不明，须向雇主和 Sponsor 书面确认。')
                     continue
                 yes = val[1].lower() == 'yes'
                 if key in bools and bools[key][0] != yes:
@@ -479,6 +487,10 @@ def inspect(text, fields):
                     add(11, page, '二工可得性栏提示'+availability+'。另需向雇主和 Sponsor 核实许可与班表。')
             if key in ('estimated distance to company','distance to work','distance to workplace',
                        'distance from housing to work','commute distance','distance to worksite'):
+                upper = _value(rows, i, m[2], reverse, r'less (?:than|then) (\d+(?:\.\d+)?) (miles?|mi|km)\.?')
+                if upper:
+                    add(7, page, '通勤距离栏标注少于 '+upper[1]+(' 公里' if upper[2].lower()=='km' else ' 英里')+'。仍需核实员工入口与步行路线。')
+                    continue
                 walk = _value(rows, i, m[2], reverse, r'(\d{1,3})[ -]*(?:mins?\.?|minutes?)[ -]+walk(?:ing)?\.?')
                 if walk:
                     add(7, page, f'距离栏注明步行约 {walk[1]} 分钟。按宿舍、实际入口和分段班次数核对单日往返。')

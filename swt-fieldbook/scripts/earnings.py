@@ -47,6 +47,7 @@ def scan(text,role=None):
                 found[k].add(page)
         flag('pool',r'\b(?:tips?[- ]?(?:pool|out|share|split)|pooled tips?|tips? (?:are )?(?:pooled|shared|split)|share tips)')
         flag('service',r'\b(?:service charge|mandatory gratuity|automatic gratuity)\b')
+        body = re.sub(r"\b(?:not including|does not include|not inclusive of|doesn't include) (?=(?:\w+ ){0,2}(?:tips?|gratuities)\b)", "excluding ",body)
         flag('included',r'\b(?:includ(?:es?|ing)|inclusive of|with) (?:\w+ ){0,2}(?:tips|gratuities)\b|\btips (?:are )?included\b')
         flag('noTips',r'\b(?:non[- ]tipped|no tips?(?! (?:are )?guaranteed)|tips? (?:are )?not (?:accepted|allowed|permitted)|tips?:\s*no\b)')
         flag('possible',r'\b(?:(?:can|may|might|will|could) (?:also )?(?:earn|get|receive|accept|keep) (?:some |occasional |additional )?tips|(?:is|are) (?:a )?tipped (?:position|job))\b')

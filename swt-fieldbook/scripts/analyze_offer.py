@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 import re
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, unquote
 
 import brief
 import calendar_check
@@ -25,9 +25,11 @@ import season_path
 import investigate
 import portable_pdf
 import reconcile
+import report_checks
+import assignment_pay
 
 BASE = Path(__file__).resolve().parents[1]
-SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions','wageCheck','payCalendar','shiftHours','country','offerTerms'}
+SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions','wageCheck','payCalendar','shiftHours','country','offerTerms','rotation','payComponents'}
 COST_KEYS = set(stress.LABELS) | {'rentTiming','tips','arrivalDate'}
 STRINGS = {'arrivalDate','employer','role','city','state','english','start','end','earliestStart','latestStart','earliestEnd','latestEnd'}
 PERSONAL = r'@|https?://|\b\d{3}[- .]\d\d[- .]\d{4}\b|(?:\+?\d[ .()\-]*){9,}|\b(?:passport|sevis|ssn|social security|e-?mail|name of employee)\b'
@@ -41,6 +43,11 @@ def clean(s, limit=460):
 
 def valid_url(url):
     a=urlsplit(url)
+    decoded=unquote(unquote(url))
+    if (re.search(r'(?i)(?:[?&#;]|^)(?:[a-z_-]*(?:token|signature|password|secret|api_key|email|phone)|key|name|auth)=',decoded)
+            or re.search(r'[^/\s@]+@[^/\s@]+\.[a-zA-Z]{2,}',decoded)
+            or any(ord(c)<32 for c in decoded)):
+        raise ValueError('来源不能包含个人标识或私密参数。')
     if (a.scheme!='https' or not a.hostname or a.username or a.password or len(url)>520
         or re.search(r'[\s<>"\\]|[?&](?:token|signature|key|email|name)=',url,re.I)):
         raise ValueError('来源须为公开、无个人标识的 HTTPS 链接。')
@@ -165,6 +172,15 @@ def create(path,context=None,online=False):
         raw['yearBasis']='原件人工复核'
     if ctx['fields']:
         issues[:]=[i for i in issues if i['code']!='missing_fields' and not (i['code']=='weekly_mismatch' and set(ctx['fields'])&{'hours','rate','weekly'})]
+    if not any({'rate','tips'} & set(ctx[k]) for k in ('fields','budget','assumptions')):
+        basis=assignment_pay.basis(raw['text'].split('\f'),f)
+        if basis:
+            raw['assignmentBasis']=dict(basis,originalPages=ev.get('rate',[]),originalTips=f.get('tips'))
+            f['rate']=basis['rate']
+            ev['rate']=[basis['page']]
+            if basis['tipped'] is not None:
+                f['tips']=basis['tipped']
+                ev['tips']=[basis['page']]
     if all(f.get(k)!=None for k in ['rate','hours','weekly']) and f.get('tips') is False:
         diff=round(f['rate']*f['hours']-f['weekly'],2)
         if diff and not any(i['code']=='weekly_mismatch' for i in issues):
@@ -301,7 +317,9 @@ def create(path,context=None,online=False):
     investigate.integrate(report,plan)
     investigate.check_context(report,raw,text,ctx)
     reconcile.integrate(report,f,ctx,text)
+    report_checks.integrate(report,raw,ctx,text)
     report['audit']=audit(report,raw,hist,ctx)
+    report["audit"].append(report_checks.audit(report))
     verification=report['verification']
     report['audit'].append(f"跨条款提示 {verification['contractAlerts']} 项。对话另附结构化对照 {verification['reviewed']} 条。检索建议不代表已核实，官网与合同应按适用对象分别看。")
     report['audit'].append('本次核算 · 正文条款 '+str(len(facts['items']))+' 项，分段工时情景 '+str(len(path_result['cases']))+' 档。'+plan['archive']['status']+'。')

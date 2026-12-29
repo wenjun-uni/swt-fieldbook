@@ -1,0 +1,117 @@
+[
+  {
+    "employers": [
+      "ESS Support Services",
+      "ESS Support Services Worldwide"
+    ],
+    "city": "Anchorage",
+    "state": "AK",
+    "anchors": [
+      "Alaska Railroad"
+    ],
+    "checked": "2026-12-29",
+    "entries": [
+      {
+        "kind": "operator",
+        "title": "Alaska Railroad 招聘问答",
+        "url": "https://www.alaskarailroad.com/corporate/careers",
+        "fact": "铁路将 ESS 列为车上餐饮承包商。需核对工资单主体，铁路直聘福利不可套用。"
+      },
+      {
+        "kind": "official",
+        "year": 2026,
+        "title": "Compass · ESS 招聘 1594758",
+        "role": "Bistro Attendant",
+        "url": "https://careers.compass-usa.com/bistro-attendant-seasonal/job/395EAD7E9CE2C6EE2695B4C78D97356B",
+        "rate": 16,
+        "fact": "2026 年 12 月 4 日更新。列车餐吧岗 $16／小时，上四休三，最长 18 小时。Anchorage 或 Seward 机动调配，未标明同一 SWT 批次。"
+      },
+      {
+        "kind": "menu",
+        "year": 2026,
+        "title": "Coastal Classic GoldStar 晚餐菜单第 2 页",
+        "url": "https://alaskarailroad.com/sites/default/files/Marketing/2026_Coastal_Classic_GoldStar_Dinner.pdf#page=2",
+        "chargePct": 18,
+        "fact": "八人及以上团体收 18% 服务费。仅限该菜单，餐吧是否参与分配、分配率及发放日均未知。"
+      },
+      {
+        "kind": "adjacent",
+        "year": 2026,
+        "title": "Compass · Bar/Bistro Server 招聘转载 1522753",
+        "url": "https://www.linkedin.com/jobs/view/bar-bistro-server-seasonal-at-compass-group-usa-4397517205",
+        "fact": "2026 年公开招聘线索列 $15／小时、上三休二、最长 14 小时。转载页面可能失效，未核实为同季同岗或实发。"
+      },
+      {
+        "kind": "adjacent",
+        "year": 2025,
+        "title": "ESS · Alaska Railroad 暑季 Lead Cook 招聘",
+        "url": "https://essalaska.applicantstack.com/x/detail/a2ykto434o0u",
+        "fact": "招聘写每班 14–16 小时，预计加班 4–6 小时，常在 Fairbanks 过夜。仅供了解列车后厨班制。"
+      },
+      {
+        "kind": "procurement",
+        "year": 2024,
+        "title": "铁路餐饮招标 24-54-212303 第 13 页 §4.4.3",
+        "url": "https://www.alaskarailroad.com/sites/default/files/procurement/24-54-212303_Catering_and_Janitorial_Services_for_Passenger_Trains.pdf#page=13",
+        "fact": "Seward 停站清洁经双方确认后方可打卡下班休息。招标要求不证明最终合同或本季扣时，索取离岗与返岗打卡样例。"
+      },
+      {
+        "kind": "review",
+        "year": 2023,
+        "title": "Glassdoor · 列车服务员个人评价",
+        "url": "https://www.glassdoor.sg/Reviews/Employee-Review-ESS-Support-Services-Worldwide-E2472000-RVW76092599.htm",
+        "fact": "2023 年 5 月发布。作者自述长达约 15 小时的班次、工作餐、小费和加班，也提及管理不满。身份、工作年份及金额未核，仅作追问线索。"
+      }
+    ],
+    "onboard": true
+  },
+  {
+    "employers": [
+      "Cedar Point Amusement Park a Cedar Fair Park",
+      "Cedar Point a Six Flags Park",
+      "Cedar Point",
+      "Cedar Point Amusement Park"
+    ],
+    "city": "Sandusky",
+    "state": "OH",
+    "anchors": [
+      "Cedar Point"
+    ],
+    "checked": "2026-12-29",
+    "entries": [
+      {
+        "kind": "operator",
+        "year": 2024,
+        "title": "Six Flags · 合并前 Cedar Fair 档案",
+        "url": "https://investors.sixflags.com/investor-resources/pre-merger-archive/cedar-fair-lp/default.aspx",
+        "fact": "2024 年 7 月 1 日完成合并。可用合并前后两种名称检索，须分别确认实际用工主体及同一园区。"
+      },
+      {
+        "kind": "official",
+        "title": "Six Flags · Cedar Point 园区招聘福利",
+        "url": "https://jobs.sixflags.com/cedar-point",
+        "fact": "合资格员工宿舍提供免费洗衣，列有市内免费交通。核对本批房源、资格和实际末班时间，不能据此抵扣合同中的费用。"
+      }
+    ]
+  },
+  {
+    "employers": [
+      "Boyne Mountain Resort"
+    ],
+    "city": "Boyne Falls",
+    "state": "MI",
+    "anchors": [
+      "Boyne Mountain"
+    ],
+    "checked": "2026-12-29",
+    "entries": [
+      {
+        "kind": "operation",
+        "title": "Boyne Mountain · Adventure Center 问答",
+        "role": "Adventure Center Guide",
+        "url": "https://www.boynemountain.com/resort-services-and-policies/adventure-center-faq",
+        "fact": "游客须知列出骑马活动登记和高空滑索向导的装备穿戴、安全讲解。核实新人做登记还是带队、培训考核及停开时替代任务，不能据游客须知推定本人职责。"
+      }
+    ]
+  }
+]

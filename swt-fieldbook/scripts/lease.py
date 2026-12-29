@@ -45,7 +45,7 @@ def _lines(text):
             if not s or (idx < 2 and re.fullmatch(r'\d+ */ *\d+', s)):
                 continue
             if pending:
-                if not OPTION.search(s) and (re.search(r'(?:\b(?:is|of|due|on|by|for|the|usd|and|up to)|\$|:)$', pending)
+                if not OPTION.search(s) and (re.search(r'(?:\b(?:is|of|due|on|by|for|the|usd|and|payable|up to)|\$|:)$', pending)
                         or re.match(r'^(?:is |for (?:the |your )?|due |upon |per |on arrival)', s)
                         or (not NUMBER.search(pending) and re.match(r'^(?:\$|usd |\d+\b)', s))
                         or (DATE.fullmatch(pending) and re.match(r'^(?:\$|usd |\d+\b)', s))

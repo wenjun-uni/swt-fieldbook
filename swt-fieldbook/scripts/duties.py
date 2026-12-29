@@ -10,6 +10,12 @@ ORDER_TYPE=r'(?:(?:the|all|incoming|food|guest|customer|drink|meal|merchandise) 
 # Group, local label, phrase for the supervisor question, activity pattern.
 # A duty must be expressed as an action or appear in an explicit assignment list.
 TASKS = (
+    ('onboard', '随车或船上餐饮', 'providing onboard food service',
+     r'(?:provide|deliver|manage|operate|offer|serve|work in)(?:s|ing)? [^.;]{0,53}?(?:food|drinks?|beverages?|dining|catering|bar|bistro|café|galley|meals?)\b[^.;]{0,60}?\b(?:on[ -]?board|aboard|on (?:a |the )?(?:train|ferry|boat|vessel))|'
+     r'(?:operate|staff|manage|work in)(?:s|ing)? (?:the |our )?(?:on[ -]?board )?(?:bistro|cafe|dining|lounge)(?:/lounge)? (?:car|carriage)|'
+     r'(?:serve|sell|prepare) (?:drinks?|meals?|food) (?:to|for) (?:our )?(?:train|ferry|rail|cruise|boat) passengers'),
+    ('broadcast','广播与信息播报','making announcements',
+     r'(?:make|give|deliver|read|perform)(?:s|ing)? (?:[a-z-]+[, ]+){0,5}(?:pa |public address |safety )?announcements?'),
     ('welcome', '迎宾与接待', 'welcoming visitors',
      r'register(?:s|ing)? (?:guests?|visitors?|participants?)\b|(?:greet|welcom(?:e|ing)|receive|greeting|meet and greet)(?:s)? (?:and (?:welcome|assist|seat) )?(?:all |incoming |our |arriving )?(?:hotel )?(?:guests?|visitors?|customers?|patrons?|clients?)\b'),
     ('assist', '协助顾客', 'assisting customers',
@@ -19,6 +25,7 @@ TASKS = (
     ('demo', '试用、试饮或产品演示', 'assisting with samples or demonstrations',
      r'(?:assist(?:ing)?|help(?:ing)?|give|offer|conduct|run|lead|host|prepare|provide|manage|organize|set up|distribute|hand out|present)\b[^.;]{0,58}\b(?:tastings?|samples?|product trials?|(?:product |equipment |food |live |cooking )demo(?:nstration)?s?)|(?:demonstrate|demonstrating|show) (?:how to use |the use of |our |the )?(?:products?|equipment|items?|devices?|appliances?)'),
     ('alcohol', '酒类供应或销售', 'serving or selling alcoholic drinks',
+     r'(?:serve|pour|sell|prepare)(?:s|ing)? [^.;]{0,100}?(?<!non[- ])(?<!non)\balcoholic(?:/non-alcoholic)? (?:drinks?|beverages?)|'
      r'(?:pour|sell|dispense|serve|serving|mix|prepare|deliver)(?:ing)? (?:glasses of |bottles of |samples of |draft |craft )?(?:beer|wine|liquor|spirits|cocktails|alcohol(?:ic (?:drinks|beverages))?)\b'),
     ('complaints', '处理客诉', 'handling complaints',
      r'(?:handle|address|resolve|respond to|manage|deal with|report|escalate)(?:s|ing)?\b[^.;]{0,30}\b(?:complaints?|guest concerns|customer concerns|guest challenges|customer issues)'),
@@ -41,6 +48,7 @@ TASKS = (
      r'check(?:s|ing)? (?:out (?:customers?|shoppers?)|(?:customers?|shoppers?) out)|'
      r'cashiering(?! (?:skills?|experience|training|background))|(?:operat(?:e|ing)|use|using|run|manage|work|balance|count)\s+(?:at |on )?(?:(?:a|the|an|our|your) )?(?:cash register|till\b|pos\b|checkout\b|point.of.sale)|cash handling|handl(?:e|ing) (?:customer )?(?:cash|payments?|transactions?)|(?:collect|accept|process|ring up|take)(?:ing)?\s+(?:customer |guest |cash |credit card |all )?(?:payments?|transactions?|fees|sales)|(?:complete|process|finalize|record|ring up) sales\b|(?:with|through|using|via) (?:the (?:use|help) of )?(?:a |the )?(?:cash register|pos system)|enter sales into pos|(?:no|not required to do) (?:cashier(?:ing)?|cash handling)'),
     ('stock', '库存管理或补货', 'stocking merchandise',
+     r'(?:restock|replenish)(?:s|ing)? (?:food|beverage|paper)\b[^.;]{0,50}\bsupplies|'
      r'keep(?:ing)? (?:the )?(?:store|shop|shelves|displays|counter) (?:fully |clean and )?stocked|(?:re-?)?stock(?:ing)? (?:the )?(?:shelves|displays?|merchandise|inventory|products?)|(?:assist(?:ing)? with|help with|take|track|count|manage|monitor|replenish|update|maintain|check|organize|rotate|audit) (?:the |store |daily |product )?(?:stock|inventory)\b'),
     ('front', '前台接待与预订', 'reception and reservations',
      r'(?:(?:check(?:ing)? (?:in |out )(?:hotel )?|register(?:s|ing)? hotel )guests?|check (?:hotel )?guests? (?:in|out))\b|(?:make|book|process|handling|handle|taking|take|manage|confirm) (?:hotel |room |guest |phone )?(?:reservations?|bookings?)|check[ -]in.{0,8}check[ -]out|reconcile guest folios'),
@@ -57,6 +65,7 @@ TASKS = (
      r'(?:assist|help)(?:s|ing)? (?:the )?(?:food )?servers? (?:in |with )?(?:the )?delivery of (?:food|orders|meals)|'
      r'(?:deliver(?:s|ing|y)?|run|bring(?:ing)?|carry(?:ing)?) (?:the )?(?:food|orders?|meals?|plates?|drinks?) to (?:[a-z’\x27 -]{0,28})tables?'),
     ('service', '餐饮服务或收台', 'taking and serving orders',
+     r'(?:serve|deliver|prepare and serve)(?:s|ing)? (?:hot and cold |cold and hot |cold |hot |fresh )?(?:food|meals?|beverages?|drinks?)\b|'
      r'(?:clear(?:ing)?|reset|pre[ -]?bus(?:s?ing)?) (?:all |dirty |the )?(?:table settings|service ware|tables)|serve guests (?:with )?(?:beverages|meals|bread|drinks)|'
      r'(?:take|taking|place|deliver|serve) (?:customer |guest |food |drink |meal )?orders(?! (?:'+ORDER_SUFFIX+r'|at (?:the )?counter))|(?:serve|serving|run|deliver|bring) (?:meals|food|drinks?|beverages|plates)|(?:clear|bus|reset)(?:sing|ing)? (?:the |used |dirty )?(?:tables|dishes|plates)|(?:serve|work) (?:at |during )?(?:weddings?|banquets?|receptions?)\b'),
     ('kitchen', '备餐与烹饪', 'food preparation',
@@ -66,6 +75,7 @@ TASKS = (
     ('barback', '吧台支援', 'supporting bartenders',
      r'(?:assist|help|support)(?:s|ing)? (?:the )?bartenders?|(?:stock|restock|replenish|clean)(?:s|ing)? (?:the )?bar(?: supplies| stations?| glassware)?(?! [a-z])|(?:work|rotate)(?:s|ing)? as (?:a )?bar[ -]?back'),
     ('cafe', '调制饮品', 'making drinks',
+     r'(?:prepare|make|serve|brew)(?:s|ing)? (?:and serve )?(?:[^.;]{0,64}, )?(?:specialty )?(?:coffee|espresso)(?:/espresso)? drinks?|'
      r'(?:brew|prepare|make|mix|pour)(?:s|ing)? (?:and serve )?(?:hot and cold |cold and hot |hot |cold |specialty )?(?:coffee|espresso|drinks?|beverages|smoothies|cocktails)|operate (?:the |an )?espresso machine'),
     ('ticket', '售验票或入场', 'ticketing and admission',
      r'(?:take|taking|sell|selling|check|checking|scan|scanning) and (?:check|checking|scan|scanning|sell|selling|collect|collecting) (?:admission |entry )?tickets?|'
@@ -107,6 +117,9 @@ TASKS = (
     ('animal', '动物照料与清理', 'animal care',
      r'(?:feed|groom|saddle|brush|exercise|lead|care for|handle|walk)(?:ing)? (?:the |our )?(?:horses?|ponies|dogs?|pets?|animals?|cattle|livestock|birds?)|(?:clean|muck out)(?:ing)? (?:the )?(?:stalls?|stables?|kennels?|animal enclosures?)'),
     ('poolside', '毛巾与躺椅服务', 'towel and lounge chair service',
+     r'(?:line up|arrange|set up|open|close|organize|reset|put away|straighten)(?:s|ing)? (?:all |the |pool |beach |deck |sun ){0,3}(?:loungers?|umbrellas?|sun ?beds?)|'
+     r'(?:keep|maintain|restock) (?:the )?(?:towel (?:machine|station|hut|stand)|fresh,? clean towels? for guests?)|'
+     r'(?:sweep|wash|squeegee)(?:s|ing)? (?:the )?pool deck|'
      r'(?:(?:provide|issue|distribute|collect|supply|hand out|arrange|set up|pick(?:ing)? up|return|remove)(?:s|ing)? (?:the |our )?(?:guests? with )?(?:clean |used |fresh )?'
      r'(?:(?:pool(?:side)? |beach )(?:towels?|chairs?|loungers?)|(?:deck |lounge )chairs?|towels? and (?:lounge |deck )?chairs?|chairs? and towels?))|'
      r'(?:clean|tidy|maintain|organize)(?:s|ing)? (?:the )?(?:pool deck|poolside area|pool area)'),
@@ -307,6 +320,11 @@ def extract(pages):
                 if not match and rotate and key in ASSIGNMENT:
                     match=re.compile(r'\b'+ASSIGNMENT[key]+r'\b').search(line,rotate.end())
                 if match:
+                    # Taking a guest's picture as a courtesy is not a photo sales assignment.
+                    if key in {'shoot','sales'} and re.search(
+                            r"\b(?:offer(?:s|ing)? to|help (?:a |the )?(?:visitors?|guests?)|volunteer to) (?:take|snap) (?:a |their |group )?(?:pictures?|photos?)\b",line
+                            ) and not re.search(r"\b(?:sell|sell(?:ing)? prints|packages?|souvenir|camera equipment|photo booth)\b",line):
+                        continue
                     if OTHER_ACTOR.search(line[:match.start()]):
                         continue
                     if key=='linen' and PATTERNS['poolside'].search(match[0]):
@@ -359,6 +377,9 @@ def extract(pages):
 
 # A title triggers questions, never an assertion about the assigned station.
 SPECIALTIES = [
+ ('onboard',r'(?:train|rail|ferry|boat|on[ -]?board) (?:bistro|restaurant|bar|dining|galley|food|catering|meal|beverage)|(?:bistro|dining|cafe|lounge) car (?:attendant|staff|server)|餐车',
+  '列车或船上餐饮服务','分开核对上客前备货、途中供餐、停靠清洁、旅客离场后的待命与异地住宿。确认停靠地能否自由离开、返岗打卡、夜间接驳和基础宿舍是否照扣。','练习播报、路线和过敏原问答，确认谁负责售酒、核验证件及现金交接。','请给一轮脱敏打卡表。停靠等待、清洁和异地过夜怎样计薪与报销？','Could you share a redacted shift cycle and explain pay and reimbursement for layovers, cleaning and overnight stays?'),
+ ('broadcast',r'announcer|广播员','信息播报与对客沟通','核对播报语言、临时变更和紧急消息的授权。','练习按稿播报和回答追问。','是否有讲稿、现场培训和应急交接？','Are scripts, onsite training and emergency handoffs provided?'),
  ('ride',r'(?:track|go[ -]?kart|race ?track|ride|attraction|roller coaster|zip[ -]?line) (?:attend[ae]nt|operator|marshal|host|staff|crew)|赛道|游乐设施',
   '游乐设施安全与游客引导','确认上下设施引导、安全口令、监护和设备操作分别由谁负责。岗位名无法确认是否需要驾驶、独立启停或维修。','准备练习解释限制、制止危险动作和向主管报告异常。请主管示范一段现场口令。','新人要做哪些安全检查？谁负责停机、疏散和复位？是否涉及驾驶，停运期间如何排班和计薪？','Which safety checks do new hires perform? Who stops the ride, evacuates guests and restarts it? Is driving involved, and how are shifts and pay handled during closures?'),
  ('facility equipment vehicle',r'facility technician|equipment technician|building maintenance|维修技工',
@@ -388,7 +409,7 @@ SPECIALTIES = [
   '场地维护与园艺','核对工作区域、体力负荷、工具授权、个人防护和坏天气安排。','任务分派和故障汇报可能多于游客对话，先问对客频率。','具体用哪些工具？谁负责安全培训，天气不佳时如何排班？','Which tools will I use, who trains me and what happens in bad weather?'),
  ('parking',r'parking|traffic attendant|停车',
   '停车与车流引导','分清引导、收费、巡查与驾驶，先向 Sponsor 确认具体职责。','现场引导常用短句，处理路线咨询和争议时需要临时应答。','需要驾驶车辆吗？路口引导、收费和清场的分工是什么？','Does the work involve driving? How are traffic directions, fee collection and closing duties assigned?'),
- ('poolside',r'(?:pool(?:side)?|beach|towel|cabana) (?:attendant|assistant|host|server)|泳池服务',
+ ('poolside',r'(?:pool(?:side)?|beach|towel|cabana)(?: (?:/|and|&) (?:pool |beach )?deck| deck)? (?:attendant|assistant|host|server)|泳池服务',
   '泳池或休闲区服务','核实毛巾、躺椅与场地整理分工，单独确认水域安全责任。','练习解释设施规则和呼叫救生员的流程。','谁负责水域监护？是否需要救生认证，遇到恶劣天气如何排班？','Who supervises swimmers? Is lifeguard certification required, and how do weather closures affect shifts?'),
  ('luggage',r'bell(?:man|person|hop| attendant)|porter|luggage|baggage|行李',
   '行李与迎宾服务','确认行李单件上限、搬运协助、寄存交接和小费规则。','迎接、指路和介绍酒店服务能否轮到新人，应看具体分岗。','每班搬多少件，单件多重？有无推车或同事协助？','How many bags per shift, what is the weight limit and are carts or team lifts available?'),
@@ -408,11 +429,11 @@ STANDARD = {'rescue':0,'front':1,'phone':1,'rooms':2,'linen':2,'service':3,'runn
 # A role is a review focus, not an estimate of hours. Use specific actions
 # before generic guest contact, admission or end-of-shift cleanup.
 SAFETY=('rescue','ride')
-SPECIFIC=('demo','shoot','print','dock','guide','animal','grounds','foodcraft','performance',
+SPECIFIC=('onboard','demo','shoot','print','dock','guide','animal','grounds','foodcraft','performance',
           'arcade','games','recreation','rental','luggage','poolside','parking','front','rooms','cafe','barback','kitchen',
           'equipment','facility','vehicle','alcohol','service','runner','linen','dish')
 COUNTER=('orders','ordercheck','cashier','scan')
-SUPPORT=('ticket','sales',*COUNTER,'phone','stock','welcome','assist','advice','complaints','clean')
+SUPPORT=('broadcast','ticket','sales',*COUNTER,'phone','stock','welcome','assist','advice','complaints','clean')
 
 
 def profile(title, activities, defaults):
@@ -435,7 +456,13 @@ def profile(title, activities, defaults):
     # Combine stations only when supported by listed actions. A slash in
     # the title alone does not prove rotation, tipped status or authority.
     joint=set()
-    if {'ticket','clean','cashier'} <= active and not (active & set(SPECIFIC)):
+    if 'event' in active and re.search(r'\b(?:banquet|wedding|meeting|event|conference|function)\s+(?:set[ -]*up|houseperson|porter|crew|production|attendant)|(?:布场|撤场)',title,re.I):
+        joint={'event'}
+        item=('宴会与活动布撤场','先核布撤场和活动支援是否不同价。按活动日、空档日、准备与撤场的实际打卡核算，临时支援不等于固定比例。','练习布置图、物资交接、客人需求及现场改动。',('布场和服务如何分班、分别计薪？整周混岗的加班如何计算？','How are event setup and service shifts assigned and paid? How is overtime calculated in a mixed workweek?'))
+    elif 'onboard' in active:
+        joint=active & {'onboard','service','cafe','alcohol','barback','kitchen','runner'}
+        item=candidates[0][2]
+    elif {'ticket','clean','cashier'} <= active and not (active & set(SPECIFIC)):
         joint={'ticket','clean','cashier'}
         item=('售验票、收银与场地清洁','分开核对售验票、收款和清洁的排班。确认散场后清扫、盘点和交接的计薪及离场时间。',
               '练习解释票种、核对付款、处理退换票，以及与同事协调清场。',
@@ -466,7 +493,7 @@ def profile(title, activities, defaults):
     # Do not let collecting payments eclipse directly stated table duties.
     if 'service' in active and title and re.search(r'\b(?:servers?|waiters?|waitress(?:es)?)\b|服务员',title,re.I) and not (transactions & explicit or transactions & {'orders','ordercheck'}):
         counter=False
-    if counter and not joint and not (explicit & set(SPECIFIC)) and not (anchor - {'service','runner'}):
+    if counter and not joint and not (explicit & set(SPECIFIC)) and not (anchor - {'service','runner'}) and not (anchor and re.search(r'banquet|bistro|[Cc]af[ée]',title,re.I)):
         if transactions & {'orders','ordercheck'}:
             name=next((t['label'] for t in activities if t['code']=='orders' and 'orders' in transactions),'订单核对')
             if 'cashier' in transactions:
@@ -495,7 +522,7 @@ def profile(title, activities, defaults):
             if not (anchor and keys <= {'ticket','welcome','assist','complaints','advice','clean'}):
                 selected=(keys,item,'title','按岗位名称与已列任务核对')
                 break
-        key=next((k for k in SAFETY+SPECIFIC+SUPPORT if k in pool),None)
+        key=next((k for k in SAFETY+SPECIFIC+SUPPORT+(('event',) if 'event' in joint else ()) if k in pool),None)
         if key:
             keys,item=next((ks,v) for ks,_,v in candidates if key in ks)
             selected=(keys,item,'title' if (keys,item) in named else 'duties',reason)

@@ -204,6 +204,15 @@ def check(fields, context):
                         msg += '。结合已知限制，可选' + _describe(fit)
                     else:
                         msg += '。与岗位和已知限制无可配对的起止日'
+                        gap=[]
+                        if offer[1]<left:
+                            gap.append(f'最晚开工日 {offer[1]} 比窗口开放早 {(left-offer[1]).days} 天')
+                        if offer[2]>right:
+                            gap.append(f'最早离岗日 {offer[2]} 比窗口截止晚 {(offer[2]-right).days} 天')
+                        if gap:
+                            msg+='。'+'，'.join(gap)
+                            if len(rows)==1:
+                                out['dateGap']=('若适用' if example else '按')+f' {label} 行，'+'，'.join(gap)+'。需先确认能否改期。'
                 lines.append(msg + '。')
             if not program_fits:
                 out.update(status='conflict', bounds=None, block=True)
