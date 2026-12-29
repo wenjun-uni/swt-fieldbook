@@ -80,6 +80,7 @@ def details(text,raw):
     work_checks(text,raw)
     terms=raw.setdefault('terms',[])
     deposit_parts(text,raw)
+    equipment_deposit(text,raw)
     for p,page in enumerate(text.split('\f'),1):
         line=' '.join(page.lower().split())
         def add(key,value,unit,section,message,**extra):
@@ -128,6 +129,58 @@ def details(text,raw):
             add('refundCondition',None,'unknown',6,'退押金附清洁或无损条件。入住、退宿时保留检查记录，核实季末与提前离职的退款规则。')
         if re.search(r'(?:uniform|supplies|equipment)[^.]{0,170}(?:over|from|across|in) (?:the )?(?:first )?(?:several|multiple|a few|two|three|four|\d+) (?:paychecks?|pay checks?|pay periods?)',line):
             add('installments',None,'unknown',9,'制服或用品费提及分次扣款，需确认各期金额。不能将其当作房租代扣。')
+
+
+def equipment_deposit(text,raw):
+    """Track an explicit uniform/gear deposit apart from housing and purchases."""
+    from terms import CUR,NUM
+    gear = r'\b(?:uniforms?|equipment|work gear|tools?|protective gear)\b'
+    dep = r'(?:security |damage )?deposit\b'
+    label = rf'(?:{gear} (?:security |damage |refundable )?deposit\b|{dep} for (?:the |your |a |an )?{gear})'
+    price = CUR+'('+NUM+')'
+    patterns = (price+r' (?:(?:fully |partially |non[- ]?)?refundable )?'+label,
+                label+r' *(?:(?:of|is|will be|amount|due|required|refundable) *)*[:=-]? *'+price,
+                dep+r' (?:of |is )?'+price+r' for (?:the |your |a |an )?'+gear)
+    hits, pages, ambiguous, refundable, separate = set(), set(), False, set(), False
+    for page,body in enumerate(text.lower().split('\f'),1):
+        for clause in re.split(r'(?<=[.!?;])\s+|\n(?=[ \t]*(?:housing|security deposit|rent|pay notes|uniform|equipment)\b)',body):
+            line = ' '.join(clause.split())
+            if not re.search(gear,line) or not re.search(r'\bdeposit\b',line):
+                if re.search(r'\b(?:housing|security|rental) deposit\b',line) and re.search(price,line):
+                    separate = True
+                continue
+            if re.search(r'\b(?:no (?:uniform |equipment )?deposit|not required|waived|no deposit required)\b',line):
+                continue
+            match = next((m for pattern in patterns if (m:=re.search(pattern,line))),None)
+            if not match and not re.search(label,line):
+                if re.search(r'\b(?:both|combined|housing and|and housing)\b',line):
+                    ambiguous = True
+                    pages.add(page)
+                continue
+            pages.add(page)
+            if (not match or len(re.findall(price,line))!=1 or
+                    re.search(r'\b(?:housing|rent|accommodation|dorm|same|single|combined|included|includes|part of|up to|about|approximately|may|optional|per week|per paycheck|each|between)\b|[-–] *\$?\d',line)):
+                ambiguous = True
+                continue
+            value = float(match[1].replace(',',''))
+            if value > 0:
+                hits.add(('uniform' if 'uniform' in line else 'equipment',value))
+            if re.search(r'\b(?:non[- ]?refundable|not (?:be )?refund\w*|partially refundable)\b',line):
+                refundable.add(False)
+            elif re.search(r'\b(?:refundable|will be refunded|will be returned)\b',line):
+                refundable.add(True)
+    if not pages:
+        return
+    message = '制服或装备押金可能与其他费用合并或金额不明，先核实是否另付，暂不重复计入。'
+    if len(hits)==1 and not ambiguous:
+        _,amount = hits.pop()
+        housing = raw.get('fields',{}).get('deposit')
+        housing_pages = set(raw.get('evidence',{}).get('deposit',[]))
+        if amount!=housing or housing_pages-pages or separate:
+            raw['equipmentDeposit'] = dict(amount=amount,pages=sorted(pages),
+                                           refundable=True if refundable=={True} else None)
+            message = f'制服或装备押金 {amount:g} 美元，和住宿押金分开核算。确认扣款日、归还条件及退款日期，未将退款提前入账。'
+    raw.setdefault('issues',[]).append(dict(code='equipment_deposit',pages=sorted(pages),message=message))
 
 
 def deposit_parts(text,raw):

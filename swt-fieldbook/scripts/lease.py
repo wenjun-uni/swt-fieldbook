@@ -4,6 +4,7 @@ import datetime
 import re
 from decimal import Decimal
 from terms import waived
+import installments as rent_plans
 
 RENT = r'\b(?:rent(?:al)?s?|housing|accomm?odations?|lodging|lease|room and board)\b'
 TERM = r'\b(?:season(?:al)?|summer|full term|entire term|contract(?: term)?|lease term|per lease|(?:entire|full|duration of (?:the |your )?|length of (?:the |your )?) ?(?:program|stay|lease|contract|employment))\b'
@@ -73,6 +74,11 @@ def _scan(rows, year):
                 active = True
             if not active and not re.search(DEPOSIT, line):
                 continue
+            if rent_plans.grant_only(line):
+                continue
+            if re.search(r'\b(?:install?ments?|payments?|deductions?)\b',line) and re.search(ROOM,line) and not re.search(PERSON,line):
+                flags.add('room')
+                pages.add(p)
             if re.search(r'\b(?:uniforms?|transportation|commute|wages?|airport|bonus|airfare|meals?|training|bicycle|bike|tips?|hourly|equipment|visa)\b', line) and not housing:
                 continue
             if re.search(r'\b(?:address|arrival instructions|after.hours accommodation|ds.?2019|airport|hostel|taxi|uber|cab|program fee|climate|direct deposit)\b', line):
@@ -201,24 +207,63 @@ def _when(due):
     return {'arrival': '入住', 'unknown': '日期待核'}.get(due, due)
 
 
+def _recurring(rows, fields, weekly, flags, pages):
+    """Only reconcile an explicit multi-week charge with a separate weekly quote."""
+    by_amount={}
+    weeks=r'(?:every |per |each |/ *)(two|three|four|[234])[ -]weeks?\b'
+    for page,row in rows:
+        for line in re.split(r'(?<=[.!?;]) +',row):
+            if not re.search(RENT,line) or not re.search(weeks,line):
+                continue
+            if re.search(r'\b(?:per week|each week|every (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b',line) and re.search(weeks,line).start()<re.search(RENT,line).start():
+                continue
+            flags.add('period')
+            pages.add(page)
+            if re.search(ROOM+r'|\b(?:monthly|per month|day|deposit|bonus|refund\w*|discount\w*|first|last|up to|from \$|between|total|subsid\w*|only|not|cannot|initial|advance)\b',line):
+                return None
+            matches=[m for m in NUMBER.finditer(line) if m['currency']]
+            span=re.search(weeks,line)
+            if len(matches)!=1 or len(re.findall(weeks,line))!=1:
+                return None
+            n={'two':2,'three':3,'four':4}.get(span[1]) or int(span[1])
+            amt=_amount(matches[0])
+            deduct=bool(re.search(r'\b(?:deduct\w*|withheld|withhold\w*)\b',line) and re.search(r'\b(?:paychecks?|pay checks?|payroll|pay|wages?)\b',line))
+            by_amount.setdefault((n,amt,deduct),set()).add(page)
+    value=fields.get('rent')
+    if not value or len(by_amount)!=1 or flags!={'period'}:
+        return None
+    (n,amt,payroll),where=next(iter(by_amount.items()))
+    if amt!=n*Decimal(str(value)) or any(float(q)!=value for q in weekly):
+        return None
+    if any(re.search(RENT,line) and re.search(r'\$|\busd\b',line) and re.search(r'\b(?:monthly|per month|per day|daily|nightly|per night|every other week)\b',line) for _,line in rows):
+        return None
+    flags.discard('period')
+    return dict(weeks=n,amount=float(amt),weekly=value,payroll=payroll,pages=sorted(where))
+
+
 def parse(text, fields, terms):
     """Keep alternatives separate. Never multiply a fixed lease by the weeks worked."""
     fields = fields or {}
     year = fields.get('year')
     year = int(year) if str(year).isdigit() and 1900 <= int(year) <= 2200 else None
-    groups, seen, pages = [[]], set(), set()
+    groups, seen, pages = [[]], {}, set()
     for p, row in _lines(text):
-        if OPTION.search(row):
-            groups.append([])
-        groups[-1].append((p, row))
+        for segment in re.split(r'(?<=[.;]) +(?='+OPTION.pattern[1:]+r')',row):
+            if OPTION.search(segment):
+                groups.append([])
+            groups[-1].append((p, segment))
     issues, options, lines, weekly = [], [], [], set()
+    plans, reconciled, open_options = [], set(), set()
     observed_deposits = []
+    cycle = None
     rent_terms = [t for t in terms or [] if t.get('key') == 'rent']
 
     def issue(code, message, where):
-        record = dict(code=code, message=message, pages=sorted(where))
-        if record not in issues:
-            issues.append(record)
+        for record in issues:
+            if (record['code'],record['message']) == (code,message):
+                record['pages'] = sorted(set(record['pages']).union(where))
+                return
+        issues.append(dict(code=code, message=message, pages=sorted(where)))
 
     for page, page_text in enumerate(text.split('\f'), 1):
         flat = ' '.join(page_text.lower().split())
@@ -226,8 +271,34 @@ def parse(text, fields, terms):
             unit = '小时' if deadline[2].startswith('hour') else '天'
             issue('lease_exit', f'文件列出 {int(deadline[1])} {unit}内搬离的期限，核实触发条件、备用住处和押金结算。', [page])
 
-    for rows in groups:
+    for group_index, rows in enumerate(groups):
         totals, deposits, pays, upfront, rates, pp, basis, flags, daily = _scan(rows, year)
+        schedules = rent_plans.scan(rows, totals, bool(flags & {'room','range','inclusive','mixed'}))
+        if (len(groups)==1 or len(groups)==2 and group_index==1 and not options) and not totals and not schedules and not pays and not daily:
+            cycle=_recurring(rows,fields,rates,flags,pp)
+            if cycle:
+                issue('rent_cycle',f"每 {cycle['weeks']} 周收一次 "+f"${cycle['amount']:g}，与周费栏相符。预算仅作周均摊，另核实实际扣款日、首末周和提前离职是否按天折算。",cycle['pages'])
+        plan = schedules[0] if len(schedules)==1 else None
+        if schedules:
+            for schedule in schedules:
+                pp.update(schedule['pages'])
+            if plan and plan['period'] in ('month','paycheck'):
+                flags.discard('period')
+            if plan and not plan['conflict'] and not flags:
+                # Normalize explicit rent installments, never add both weekly
+                # deductions and the fixed charge. Preserve unrelated quotes.
+                totals = {Decimal(str(plan['personal']))}
+                reconciled.update(float(x) for x in (plan['amount'], plan['stated'], plan['average'],plan['subsidyPerPeriod'])
+                                  if x is not None)
+            else:
+                flags.add('mixed')
+            if plan and plan['timingConflict']:
+                issue('lease_deposit_due','押金付款时点不一致，确认是否抵达前预付。', pp)
+                deposits = [(v,'unknown') for v,d in deposits]
+            if plan:
+                pays = [(d,v,p) for d,v,p in pays if d!='unknown' or float(v)!=plan['amount']]
+        elif group_index and rates and not totals:
+            open_options.update(pp)
         observed_deposits.extend(deposits)
         if daily:
             quoted = set(rates)
@@ -265,7 +336,7 @@ def parse(text, fields, terms):
         if len(set(v for v,d in deposits)) > 1:
             dep_due = 'unknown'
             issue('lease_deposit', '押金金额不一致或分期，核实每笔金额和付款时间。', pp)
-        if dep and dep_due == 'unknown':
+        if dep and dep_due == 'unknown' and not (plan and plan['timingConflict']):
             issue('lease_deposit_due', '押金到期日待确认，不能假设入住当天支付。', pp)
         distinct = {}
         for d, v, p in pays:
@@ -280,15 +351,29 @@ def parse(text, fields, terms):
             complete = False
         if total and not complete:
             issue('lease_schedule', '分期与总租未核齐或日期不明，不能据此推算付款日。', pp)
-        fingerprint = (total,dep,dep_due,tuple(distinct),complete,tuple(sorted(basis)))
+        signature = tuple(tuple((k,v) for k,v in s.items() if k not in ('pages','lines')) for s in schedules)
+        fingerprint = (total,dep,dep_due,tuple(distinct),complete,tuple(sorted(basis)),signature)
         if fingerprint in seen:
+            idx = seen[fingerprint]
+            options[idx]['pages'] = sorted(set(options[idx]['pages']).union(pp))
+            existing = [s for s in plans if s['option']==idx+1]
+            for prev, duplicate in zip(existing,schedules):
+                prev['pages'] = sorted(set(prev['pages']).union(duplicate['pages']))
+                prefix = '第'+'、'.join(map(str,prev['pages']))+'页，'
+                prev['lines'] = [prefix+line.partition('页，')[2] for line in prev['lines']]
             continue
-        seen.add(fingerprint)
+        seen[fingerprint] = len(options)
+        for schedule in schedules:
+            schedule['option'] = len(options)+1
+            plans.append(schedule)
         options.append(dict(pages=sorted(pp), total=float(total) if total is not None else None,
                             deposit=float(dep) if dep is not None else None, depositDue=dep_due,
                             basis=_single(basis) or 'unknown', payments=payments, paidTotal=float(paid),
                             complete=complete))
     total = _single(o['total'] for o in options)
+    if plans and open_options:
+        issue('lease_conflict','另一个住宿选项按周收费，需先确认本人房源，不能套用其他方案的分期。',pages)
+        total = None
     deposit = _single(o['deposit'] for o in options)
     deposit_due = _single(o['depositDue'] for o in options) or 'unknown'
     if not options and fields.get('deposit') is not None:
@@ -307,7 +392,8 @@ def parse(text, fields, terms):
                 weekly.add(quote['value'])
                 if quote.get('page'):
                     pages.add(quote['page'])
-    if total is not None and (any(float(x) != total for x in weekly) or rent not in (None,total)):
+    if total is not None and (any(float(x) != total and float(x) not in reconciled for x in weekly)
+                              or (rent not in (None,total) and rent not in reconciled)):
         issue('lease_conflict', '周租与整季金额同时出现，确认实际适用计费方式。', pages)
         total = None
     if total is not None:
@@ -324,11 +410,14 @@ def parse(text, fields, terms):
         mode = 'other'
     else:
         mode = 'weekly' if weekly or rent is not None else 'none'
+    for plan in plans:
+        lines.extend(plan['lines'])
     for i,o in enumerate(options,1):
         page = '、'.join(map(str,o['pages']))
-        cost = '合同总租待核' if o['total'] is None else f"合同总租 ${o['total']:g}"
+        name = '个人整季租金' if any(s['option']==i and s['subsidy'] for s in plans) else '合同总租'
+        cost = '合同总租待核' if o['total'] is None else f"{name} ${o['total']:g}"
         dep = '押金待核' if o['deposit'] is None else f"押金 ${o['deposit']:g}（{_when(o['depositDue'])}）"
         schedule = '，'.join(f"{_when(a['due'])} ${a['amount']:g}（第{a['page']}页）" for a in o['payments'])
         lines.append(f"住宿选项 {i}（第{page}页）{cost}，{dep}。" + (f"租金付款记录为{schedule}。" if schedule else ''))
     return dict(mode=mode, total=total, deposit=deposit, depositDue=deposit_due, pages=sorted(pages),
-                options=options, issues=issues, lines=lines, suppressWeekly=bool(options))
+                options=options, plans=plans, cycle=cycle, issues=issues, lines=lines, suppressWeekly=bool(options))

@@ -18,9 +18,10 @@ import conditions
 import review
 import stress
 import season
+import settlement
 
 BASE = Path(__file__).resolve().parents[1]
-SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions'}
+SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions','wageCheck'}
 COST_KEYS = set(stress.LABELS) | {'rentTiming','tips','arrivalDate'}
 STRINGS = {'arrivalDate','employer','role','city','state','english','start','end','earliestStart','latestStart','earliestEnd','latestEnd'}
 PERSONAL = r'@|https?://|\b\d{3}[- .]\d\d[- .]\d{4}\b|(?:\+?\d[ .()\-]*){9,}|\b(?:passport|sevis|ssn|social security|e-?mail|name of employee)\b'
@@ -73,6 +74,20 @@ def validated(c):
         raise ValueError('本人输入与假设不能重复填写同一字段。')
     if c.get('county') and not re.fullmatch(r'\d{5}',c['county']):
         raise ValueError('居住县需五位 FIPS。')
+    if 'wageCheck' in c:
+        v=c['wageCheck']
+        if not isinstance(v,dict) or set(v)!={'state','minimum','cashMinimum','url','scope','asOf','checked','noCredit'}:
+            raise ValueError('工资复核须提供州、两种时薪、抵扣资格、适用范围及带日期的来源。')
+        for k in ('minimum','cashMinimum'):
+            v[k]=check_input(k,v[k])
+        if (not v['minimum'] or not v['cashMinimum'] or v['cashMinimum']>v['minimum']
+                or type(v['noCredit'])!=bool or v['noCredit']!=(v['minimum']==v['cashMinimum'])
+                or not re.fullmatch('[A-Z]{2}',str(v['state']))):
+            raise ValueError('工资复核的现金下限、州或抵扣口径有误。')
+        for k in ('asOf','checked'):
+            v[k]=date.fromisoformat(v[k]).isoformat()
+        valid_url(v['url'])
+        v['scope']=clean(v['scope'])
     if 'questions' in c:
         q=c['questions']
         if not isinstance(q,list) or len(q)!=3 or any(not isinstance(row,list) or len(row)!=3 for row in q):
@@ -112,7 +127,7 @@ def validated(c):
 def create(path,context=None,online=False):
     ctx=validated(context or {})
     raw=offer_reader.read_offer(path)
-    contract=raw.get('lease',{})
+    contract=raw.setdefault('lease',{})
     blocked=contract.get('suppressWeekly',False)
     if blocked and any(ctx[k].get(field) is not None for k in ('fields','assumptions','budget')
                        for field in ('rent','minRentWeeks','rentTiming')):
@@ -210,6 +225,9 @@ def create(path,context=None,online=False):
         raise ValueError('押金与原件拆分总额不一致。请先确认本人租约后再测算。')
     if parts and data.get('refund') is not None and (parts.get('conflict') or data['refund']>parts['refundCap']):
         raise ValueError('预计退款高于原件上限或押金条款冲突，请先核实。')
+    pay=settlement.inspect(text,raw,data,ctx)
+    if contract.get('cycle'):
+        data.pop('rentTiming',None)  # A multi-week debit cannot use the weekly cash calendar.
     finance=stress.analyze(data)
     if blocked and 'seasonRent' not in data:
         finance['missing']=['个人租约金额' if s==stress.LABELS['rent'] else s for s in finance['missing']]
@@ -228,23 +246,30 @@ def create(path,context=None,online=False):
                     '押金什么时候交？哪些费用不退？提前搬走、离职或被解雇时还能退多少，何时到账？',
                     'When is the deposit due, which charges are nonrefundable, and what refund and timeline apply if I move out early, quit or am dismissed?']
     meal=(local.get('居住县开销') or {}).get('2025年假设每周自付21餐')
-    if data.get('deposit') and not parts.get('conflict') and data.get('rent') and data.get('payPeriod') and finance['base']['reserve'] is None:
+    if data.get('deposit') and not parts.get('conflict') and not contract.get('cycle') and data.get('rent') and data.get('payPeriod') and finance['base']['reserve'] is None:
         period=data['payPeriod']
         weekly_food=data.get('food') if data.get('food') is not None else meal
         if weekly_food is not None and period<=4:
             basis='输入餐费' if data.get('food') is not None else '县级餐费情景'
             weekly=weekly_food+(0 if data.get('rentTiming')=='payroll' else data['rent'])
             bills='仅先垫餐费' if data.get('rentTiming')=='payroll' else '租餐均先付'
-            clause=f"{basis}每周 "+brief.usd(weekly_food)+'。若押金先交、'+bills+'，等首薪 '
-            clause+='，'.join(str(n)+' 周需 '+brief.usd(data['deposit']+weekly*n) for n in [period,period+1])
+            advance=data['deposit']
+            gear=contract.get('equipmentDeposit')
+            deposits='住房押金'
+            if gear:
+                advance+=gear['amount']
+                deposits='住房与装备两笔押金'
+            clause=f"{basis}每周 "+brief.usd(weekly_food)+'。若'+deposits+'先交、'+bills+'，等首薪 '
+            clause+='，'.join(str(n)+' 周需 '+brief.usd(advance+weekly*n) for n in [period,period+1])
             report['sections'][8]['lines'].append(clause+'。仅列这些项目，不代表首薪日或最低备款。')
     if blocked:
         report['season']=season.analyze(contract,f,data,food=meal,terms=raw.get('terms',[]),windows=travel['windows'])
         review.housing(report,ctx)
+    settlement.integrate(report,raw,ctx,data,pay,meal)
     report.update(date=date.today().isoformat(),data=data,finance=finance)
     report['audit']=audit(report,raw,hist,ctx)
     return dict(status=raw['status'],pages=raw['pages'],fields=f,evidence=ev,issues=issues,report=report,
-                lease=contract,terms=report["review"]["terms"],windows=travel["windows"],activities=report["review"]["activities"])
+                lease=contract,earnings=pay,terms=report["review"]["terms"],windows=travel["windows"],activities=report["review"]["activities"])
 
 
 def audit(report,raw,hist,ctx):
@@ -276,6 +301,7 @@ def audit(report,raw,hist,ctx):
             summed=sum(round(x['amount']*100) for x in opt['payments'])
             if opt['complete'] and (opt['total'] is None or summed!=round(opt['total']*100)):
                 raise ValueError('房源付款表未对平。')
+    settlement.audit(report,raw['pages'])
     rv=report['review']
     for row in rv['terms']+rv['windows']:
         if not 1<=row['page']<=raw['pages']:

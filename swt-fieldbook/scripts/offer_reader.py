@@ -308,6 +308,19 @@ def read_text(text):
         warn("mixed_duties", "前台岗位还涉及布草、清洁或清运，请确认实际部门和轮岗比例。", refs("role")+chores)
     housing = result["lease"] = lease.parse(text, fields, terms.items)
     result["issues"].extend(housing["issues"])
+    cycle=housing.get("cycle")
+    if cycle and cycle["payroll"]:
+        fields["rentTiming"]="payroll"
+        evidence["rentTiming"]=cycle["pages"]
+    if fields.get("deposit") is None and not housing["options"] and not evidence.get("deposit"):
+        for n,body in enumerate(text.lower().split("\f"),1):
+            flat=' '.join(body.split())
+            if (re.search(r'\b(?:rent|housing|lodging)\b',flat)
+                    and re.search(r'\bno (?:housing |security )?deposit (?:is |will be )?(?:required|collected|charged)\b',flat)
+                    and len(re.findall(r'\bdeposit\b',text.lower()))==1):
+                fields["deposit"]=housing["deposit"]=0
+                evidence["deposit"]=[n]
+
     if housing["suppressWeekly"]:
         fields["rent"] = fields["rentTiming"] = None
         # A weekly template label can actually contain a season total. Keep the

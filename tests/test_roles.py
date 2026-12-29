@@ -270,3 +270,70 @@ class DutyLists(unittest.TestCase):
         self.assertEqual(codes(result),{'linen':'listed','clean':'conflict'})
         self.assertEqual(codes(read('Duties include but not limited to: cashiering. Never handle cash.')),
                          {'cashier':'conflict'})
+
+    def test_phone_to_go_and_register_take_priority_over_greeting(self):
+        result=read('Answering the phones. Cashiers are responsible for taking to-go orders over the phone, '
+                    'ringing up sales on a cash register, greeting customers. '
+                    'Assisting staff in delivery food to tables. Clearing dirty dishes from tables.', 'Cashier')
+        tasks={t['code']:t for t in result['activities']}
+        self.assertEqual({k for k,t in tasks.items() if t['priority']=='primary'}, {'orders','cashier'})
+        self.assertEqual(tasks['orders']['label'],'电话外带接单')
+        self.assertIn('phone',result['question'][1])
+        for key in ('welcome','service','runner'):
+            self.assertEqual(tasks[key]['priority'],'support')
+
+    def test_pickup_retail_and_ticket_scanning(self):
+        result=read('Greet customers. Verify pickup order numbers. Scan merchandise. '
+                    'Process credit card payments.', 'Guest Services')
+        self.assertEqual({t['code'] for t in result['activities'] if t['priority']=='primary'},
+                         {'ordercheck','scan','cashier'})
+        self.assertEqual(codes(read('Scan tickets. Greet visitors.')),{'ticket':'listed','welcome':'listed'})
+        self.assertEqual(codes(read('Scan products.')),{'scan':'listed'})
+
+    def test_order_conflicts_and_conditions(self):
+        result=read('Take online orders. Do not\fprocess card payments. Never take online orders. '
+                    'May verify orders. Greet guests.')
+        self.assertEqual(codes(result),dict(orders='conflict',cashier='excluded',ordercheck='conditional',welcome='listed'))
+        self.assertEqual([t['code'] for t in result['activities'] if t['priority']=='primary'],['welcome'])
+
+    def test_transactions_respect_safety_and_guest_subject(self):
+        self.assertNotIn('orders',codes(read('Guests place online orders.')))
+        result=read('Check seat belts. Take phone orders. Ring up items.', 'Cashier')
+        self.assertEqual(result['activities'][0]['code'],'ride')
+
+    def test_order_channels_and_scanning_are_distinct(self):
+        self.assertNotIn('收银',read('Scan merchandise.')['name'])
+        result=read('Responsible for taking orders over the phone and ringing customers up.')
+        self.assertEqual(codes(result),{'orders':'listed','cashier':'listed'})
+        self.assertEqual(codes(read('No phone orders.'))['orders'],'excluded')
+        self.assertNotIn('front',codes(read('Check guest orders for accuracy.')))
+
+    def test_porter_and_pool_support_is_not_lifeguarding(self):
+        result=read('Required Duties:\fMeet and greet all hotel guests. Assist guests with their luggage. '
+                    'Provide guests with towels and chairs. Pick up chairs and towels. '
+                    'Offer information regarding hotel services. Assist the front desk staff by delivering supplies.',
+                    'Bellhop / Pool Attendant')
+        self.assertEqual({t['code'] for t in result['activities'] if t['priority']=='primary'}, {'poolside','luggage'})
+        self.assertIn('泳池',result['name'])
+        self.assertTrue({'rescue','front','sales','linen'}.isdisjoint(codes(result)))
+        self.assertIn('救生认证',result['question'][0])
+
+    def test_food_rotation_without_assumed_alcohol_or_promotion(self):
+        result=read('Clear dirty table settings. \fPreparing and serving hot and cold beverages, '
+                    'taking customer payments. Report unsafe conditions. You may be promoted to Server.',
+                    'Server Assistant / Barback / Barista')
+        levels={t['code']:t['priority'] for t in result['activities']}
+        self.assertEqual(levels,dict(service='primary',cafe='primary',cashier='support',incident='safety'))
+        self.assertIn('吧台支援',str(result['signals']))
+        self.assertIn('晋升',str(result['signals']))
+
+    def test_only_approved_stations_promoted_to_primary(self):
+        result=read('Make coffee. Assist bartenders. Do not clear tables. May process payments.',
+                    'Barista / Barback / Server Assistant')
+        self.assertEqual({t['code']:t['priority'] for t in result['activities']},
+                         dict(cafe='primary',barback='primary',service='excluded',cashier='conditional'))
+        result=read('Carry luggage. May hand out pool towels. Never supervise swimmers.', 'Porter / Pool Attendant')
+        self.assertEqual({t['code']:t['priority'] for t in result['activities']},
+                         dict(luggage='primary',poolside='conditional',rescue='excluded'))
+        result=read('Carry luggage. Hand out pool towels. Monitor swimmers.', 'Porter / Pool Attendant')
+        self.assertEqual(result['activities'][0]['code'],'rescue')

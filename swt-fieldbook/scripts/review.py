@@ -78,6 +78,9 @@ def integrate(raw,ctx,report,role,travel,d,hist):
     for t in terms:
         changed=t['key'] in ctx['fields']
         line=f"第 {t['page']} 页 · "+('初读，已另行复核 · ' if changed else '')+t['message']
+        if blocked and t['key']=='rent' and t['unit']=='USD/week' and raw['lease'].get('plans'):
+            s[6]['lines'].append(brief.pages([t['page']])+' · 周费栏 '+brief.usd(t['value'])+'，按第 6 项核对均摊、实际分期与个人应付额。')
+            continue
         if t['section']==2 and t['op']=='=' and f.get(t['key'])==t['value'] and not changed:
             continue
         if t['key']=='rent' and t['basis']=='unknown' and any(x['key']=='rent' and x['basis']=='person'
@@ -221,7 +224,7 @@ def housing(report,ctx):
     usd=brief.usd
     total=lease['total']
     options=lease['options']
-    if any(o.get('basis')=='unknown' and o.get('total') is not None for o in options):
+    if not lease.get('plans') and any(o.get('basis')=='unknown' and o.get('total') is not None for o in options):
         s[6]['lines'].append('原件未明确计费对象，暂按本人承担全额演算。请核实每人金额。')
     if not options:
         s[6]['lines'][:0]=lease['lines']

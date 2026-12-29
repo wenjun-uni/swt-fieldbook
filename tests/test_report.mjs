@@ -129,7 +129,7 @@ try{
     assert.ok(pdf.length>10000&&pdf.toString('ascii',0,4)==='%PDF');
     assert.deepEqual(issues,[]);
     await page.close();
-    console.log('SWT 7.0 report passed:',file||'synthetic input');
+    console.log('SWT 8.0 report passed:',file||'synthetic input');
   }
   const page=await browser.newPage({offline:true,viewport:{width:360,height:820}});
   const problems=[];
@@ -138,6 +138,10 @@ try{
   delete fixed.data.rent;
   fixed.data.seasonRent=1008;
   fixed.lease={suppressWeekly:true};
+  fixed.earnings={rows:[{label:'Cash',hours:32,cash:320,tips:null,gross:320},
+    {label:'Tips',hours:32,cash:320,tips:250,topUp:0,gross:570}],overtime:{difference:2.5,listed:15,exampleCash:17.5,cash45:487.50}};
+  fixed.comparison={weeks:16,pct:10,deposit:500,examples:[{remaining:[287.52,487.52]},{remaining:[3887.52,4087.52]}],
+    rents:[{label:'A',value:3000},{label:'B',value:2800}],wait:[{weeks:2,needs:915.06,fronted:1165.06},{weeks:3,needs:1247.59,fronted:1497.59}]};
   fixed.season={flows:[7,14].map((day,i)=>({
     option:i+1,start:'2028-06-01',weeks:12,firstDay:day,firstDate:i?'2028-06-14':'2028-06-07',
     peak:i?1500:1220,peakDate:'2028-06-14',beforeFirst:i?1450:1080,
@@ -145,6 +149,14 @@ try{
   }))};
   await page.setContent(template.replace('__REPORT_DATA__',()=>JSON.stringify(fixed).replaceAll('<','\\u003c')));
   const read=id=>page.locator('#'+id).innerText();
+  assert.equal(await read('amount'),'$46.50');
+  assert.equal(await read('view-gross'),'$320.00');
+  assert.equal(await read('view-remaining'),'$287.52');
+  for(const selector of await page.locator('#contrast .selectors>div').all())await selector.locator('button').last().click();
+  assert.equal(await read('view-gross'),'$570.00');
+  assert.equal(await read('view-wait'),'$1,247.59');
+  assert.equal(await read('view-remaining'),'$4,087.52');
+  assert.equal(await read('view-ot'),'$17.50');
   assert.equal(await read('amount'),'$46.50');
   assert.match(await read('detail'),/整季计租一次/);
   assert.equal(await page.locator('#f-minRentWeeks,#flow').count(),0);
@@ -160,5 +172,5 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(problems,[]);
   await page.close();
-  console.log('SWT 7.0 seasonal rent and payment calendar passed');
+  console.log('SWT 8.0 seasonal rent and payment calendar passed');
 } finally {await browser.close()}

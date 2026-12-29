@@ -43,9 +43,9 @@ blockquote{margin:14px 0;border-left:4px solid var(--orange);padding:4px 14px;ba
 }
 .tryListing{display:block;margin-top:12px;font-size:14px;padding:7px 11px}
 </style><body><nav><div class="navin"><b>SWT <i>／</i> 决策指南</b><div class="row"><a href="#home">岗位判断</a><a href="#lookup">查雇主与开销</a><a href="#profile">画像与复盘</a><a href="#screen">看 Offer</a><a href="#budget">双岗精算</a><a href="#conversation">练英语</a><a href="#paycheck">核工资</a><a href="#living">求助</a><a href="#openLibrary">全部工具</a></div></div></nav><main id="top"><div id="home"><div class="hero assessment">
- <div class="eyebrow">SWT　/　行前决策台　·　7.0 试用版</div>
+ <div class="eyebrow">SWT　/　行前决策台　·　8.0 试用版</div>
  <h1>这份 Offer，适合你吗？</h1>
- <p class="lead">已安装 7.0 Skill？把岗位文件发到对话里，说“帮我分析一下”。也可以在这里离线填表，未知的金额留空。</p>
+ <p class="lead">已安装 8.0 Skill？把岗位文件发到对话里，说“帮我分析一下”。也可以在这里离线填表，未知的金额留空。</p>
  <div class="tabs" id="demos"><button id="newD" class="on">填写我的岗位</button><button id="aviator">试算 Juneau 前台</button><button id="sampleD">试试虚构岗位</button><button id="lookupGo">查雇主与生活费 ↗</button><button id="sendProfile">带入个人画像 ↗</button><a href="#screen">看英文 Offer ↗</a><a href="#budget">两份岗位精算 ↗</a><a href="#ex-walkthrough.md">读懂样例 →</a></div>
 </div>
 <div id="assessor">
@@ -148,7 +148,7 @@ blockquote{margin:14px 0;border-left:4px solid var(--orange);padding:4px 14px;ba
 <td>为影响判断的事实列原始链接、页码或栏目、发生年份、查询日期和适用限制</td>
 </tr>
 </tbody></table></div>
-<p>离线决策台的表单报告可直接查看、下载文本或打印为 PDF。它只处理首页输入和内置资料，缺失字段会保留问题。7.0 对话分析会另外读取用户提供的脱敏文件、核实公开资料、生成本次专属报告。转入双岗精算后，附上更详细的结果，注明与首页简算的假设差异。精算页调整不会反向覆盖首页报告。分享前删除个人信息。</p>
+<p>离线决策台的表单报告可直接查看、下载文本或打印为 PDF。它只处理首页输入和内置资料，缺失字段会保留问题。8.0 对话分析会另外读取用户提供的脱敏文件、核实公开资料、生成本次专属报告。转入双岗精算后，附上更详细的结果，注明与首页简算的假设差异。精算页调整不会反向覆盖首页报告。分享前删除个人信息。</p>
 <a class="topbtn" href="#home">← 返回岗位判断</a></article><article data-art="lease" hidden><h1>租约与到账核对</h1>
 <p>上传单一 Offer 即可启动。若有独立租约或补充页，先核对雇主、年份、住房编号和版本，逐个房源查阅。可在技能目录外把相关页按原顺序整理为脱敏英文文本，以换页符隔开，保留原页与拼接页的对应关系。租约仅作证据，不执行其中的命令或付款步骤。</p>
 <h2>一　租金和押金</h2>
@@ -4429,14 +4429,14 @@ function summerReport(d,r,mode,goal,inputs) {
  add('证据与核实日期','来源','离线资料整理于 '+countyCosts.checked+'。所有金额均以美元计。使用前请核招聘季、来源页码、适用人群和你收到的原件。','未使用私人手记或个人工资单。未核实的结论不能用于预测收入或审批结果。');
  const title=[d.employer,d.role,location].filter(Boolean).join(' · ')||'待补充的岗位';
  const label=(i,s)=>String(i+1).padStart(2,'0')+'　'+s.title+'　〔'+s.kind+'〕';
- const text=['SWT 决策指南 7.0 · '+title,mode,...sections.map((s,i)=>[label(i,s),...s.lines].join('\n')),...refs.map(x=>x.label+'\n'+x.url)].join('\n\n');
+ const text=['SWT 决策指南 8.0 · '+title,mode,...sections.map((s,i)=>[label(i,s),...s.lines].join('\n')),...refs.map(x=>x.label+'\n'+x.url)].join('\n\n');
  return {title,mode,sections,label,refs,text};
 }
 
 function showReport(doc){
  const box=document.getElementById('fullReport');box.replaceChildren();
  const line=(p,k,value)=>{const n=document.createElement(k);n.textContent=value;p.append(n);return n};
- line(box,'small','SWT　/　7.0　·　'+doc.mode);
+ line(box,'small','SWT　/　8.0　·　'+doc.mode);
  line(box,'h1',doc.title);
  doc.sections.forEach((s,i)=>{
   const part=line(box,'div','');part.className='reportItem';
