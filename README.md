@@ -1,15 +1,25 @@
 # SWT Fieldbook · 美国暑期带薪项目选岗指南
 
-**收到美国 J-1 Summer Work Travel（SWT）的 Job Offer，想知道值不值得去？** 把岗位文件交给装好这个 Skill 的助手，说一句 **“帮我分析一下”**。它会用中文帮你读条款、算收支，并列出签约前最该向雇主确认的三件事。
+**收到美国 J-1 Summer Work Travel（SWT）的 Job Offer，想知道值不值得去？** 把岗位文件交给装好这个 Skill 的 AI，说一句 **“帮我分析一下”**。它会用中文帮你读条款、算收支，并列出签约前最该向雇主确认的三件事。
 
-[**下载最新版 ZIP**](https://github.com/wenjun-uni/swt-fieldbook/archive/refs/heads/main.zip) · [安装到 Codex](#安装到-codex) · [不安装，先试算](#离线试算) · [第一次使用](#第一次使用) · [常见问题](#常见问题)
+**不需要 GPT，也不用注册 GitHub 就能下载。** Skill 是给 AI 用的一套操作说明、参考资料和计算工具。选你平时用的助手就好，不用把下面的软件都装一遍。
 
-**仓库已公开，下载不需要 GitHub 账号。** 当前为 11.0 试用版。第一次用，选下面一条路就行。
+| 你的情况 | 从这里开始 |
+| --- | --- |
+| 我用 Kimi，想直接发链接安装 | [复制安装口令](#发链接安装)，也适用于 QoderWork CN |
+| 我用腾讯 WorkBuddy、Qoder CN、百度搭子、TRAE 或钉钉悟空 | [下载 ZIP，在技能菜单导入](#导入技能包) |
+| 我用 DeepSeek、豆包、千问、元宝等聊天 App，或手头只有手机 | [直接复制一段话做初步分析](#普通聊天怎么用)，不用下载技能包 |
+| 我用 DeepSeek Harness、Kimi Code、Qwen Code、CodeBuddy Code 或扣子 | [安装本地文件夹](#安装本地文件夹) |
+| 我用 Codex | [让 Codex 帮你装](#安装到-codex) |
+| 我不想把合同传给 AI | [离线试算](#离线试算)，只需要电脑和浏览器 |
 
-| 你想做什么 | 用哪种方式 | 需要准备什么 |
-| --- | --- | --- |
-| 交给 AI 读文件、查雇主、做报告 | [安装到 Codex](#安装到-codex) | 支持本地技能的 Codex，能读取你的文件。查最新资料还需要联网 |
-| 先看看效果，或自己比较两个岗位 | [离线试算](#离线试算) | 电脑和浏览器。下载解压后就能用，不需要安装 Codex 或 Python |
+**11.0 试用版下载**　[独立安装包 · 解压用](https://github.com/wenjun-uni/swt-fieldbook/raw/refs/heads/main/downloads/SWT-Fieldbook-11.0-Skill.zip)　·　[导入包 · 直接上传 ZIP](https://github.com/wenjun-uni/swt-fieldbook/raw/refs/heads/main/downloads/SWT-Fieldbook-11.0-Import.zip)　·　[完整项目源码](https://github.com/wenjun-uni/swt-fieldbook/archive/refs/heads/main.zip)
+
+两个安装包各约 1.2 MB，内含相同的 98 个文件，区别只在于最外面有没有文件夹。**只需下载教程里指定的那个包。** 如果直链打不开，可以到 [下载目录](downloads) 点击文件名，再点右上角的下载图标，或请朋友把 ZIP 原样转发给你。
+
+[功能介绍](#它能帮你看什么) · [装好后自测](#装好后自测) · [第一次使用](#第一次使用) · [常见问题](#常见问题)
+
+> **上传前先打码。** 遮住姓名、出生日期、证件号、签名、电话、个人住址、二维码和私人链接。保留英文雇主名、工作城市和州、岗位、日期、工时、工资和住宿条款。只把材料发给自己选用的助手，别传到公开的 GitHub 仓库。
 
 ## 它能帮你看什么
 
@@ -21,56 +31,156 @@
 
 **举个例子。** 一份虚构的洗衣房岗位时薪 16 美元，预计每周 32 小时，周租 140 美元。周税前工资是 512 美元，扣完房租还剩 372 美元，接下来还要考虑税费、吃饭、交通和前期投入。假如一周只排 24 小时，税前就少了 128 美元。此时最值得问雇主的是 **“32 小时是预计值，还是书面保证的最低工时？”**
 
-## 安装到 Codex
+## 国内 AI 怎么选
 
-Codex 是能在电脑上读文件、运行工具的 AI 助手。这个 Skill 给它提供 SWT 分析步骤、参考资料和计算工具。还没用过 Codex？可以先[在浏览器里试算](#离线试算)，或参考 [Codex 入门指南](https://developers.openai.com/codex/quickstart/)。
+同一家的聊天 App 和电脑助手，功能可能不同。例如，用网页版 DeepSeek 可以直接粘贴下面的提问，使用 DeepSeek Harness 才需要看本地文件夹的步骤。
 
-**以下两种安装方法任选一种**，已经装好就直接看[第一次使用](#第一次使用)。
+下面的安装路径依据各家官方说明整理。**本项目已用虚构岗位测试两个 ZIP 中的计算脚本，尚未在每款客户端逐一跑完安装和分析。** 读附件要看应用是否支持该格式，生成报告文件需要执行 Python 脚本，查最新招聘和当地开销还需要联网。
 
-### 方法一　让 Codex 帮你装
+## 发链接安装
 
-如果你已经在用 Codex，打开一个本地对话，把下面整段复制到**对话输入框**里发送。无需自己下载 ZIP。
+1. **Kimi 用户**打开 [Kimi 网页版](https://www.kimi.com/) 或[下载 Kimi](https://www.kimi.com/products/download)。已有 **QoderWork CN** 的用户直接打开应用。新版 **Qoder CN** 请走[导入技能包](#导入技能包)。
+2. 新建对话，复制下面整段并发送。看到确认提示时，先核对来源为 `wenjun-uni/swt-fieldbook`，按需授权。
 
 ```text
-$skill-installer 请从 https://github.com/wenjun-uni/swt-fieldbook/tree/main/swt-fieldbook 安装 swt-fieldbook 到我的个人技能目录。只安装这个子目录。如果已有同名版本，请先告诉我，不要覆盖我的修改。装好后请检查 SKILL.md 和 scripts/analyze_offer.py 是否可读。
+请帮我安装这个技能，名称是 swt-fieldbook。
+https://github.com/wenjun-uni/swt-fieldbook/tree/main/swt-fieldbook
+
+如果只接受仓库地址，请用 https://github.com/wenjun-uni/swt-fieldbook
+只安装仓库内的 swt-fieldbook 子文件夹，保留里面的全部文件。
+如果已安装同名版本，先告诉我，不要直接覆盖。
+请确认技能是否出现在列表中。如果只能阅读网页，请明确告诉我。
 ```
 
-等 Codex 提示安装完成，再新开一个对话。如果当前环境找不到安装器，或无法直接访问 GitHub，用下面的手动方法。
+3. 新开一个对话，输入 `/`，找 **swt-fieldbook** 或 **SWT 决策指南 11.0**，选中后做[一次自测](#装好后自测)。只收到项目介绍、列表里没有技能时，改用下面的导入方法。
 
-### 方法二　下载 ZIP，手动复制
+[Kimi 官方说明](https://www.kimi.com/features/skills)支持通过技能链接安装。[QoderWork CN 官方说明](https://docs.qoder.cn/qoderwork/user-guide/scalability/skills)也支持对话安装。旧版如果连不上 GitHub，可以解压[独立安装包](https://github.com/wenjun-uni/swt-fieldbook/raw/refs/heads/main/downloads/SWT-Fieldbook-11.0-Skill.zip)，到“扩展 → 技能 → 安装技能”导入里面的文件。准备升级可看[迁移说明](https://qoder.cn/download)。
 
-1. 用电脑[下载 ZIP](https://github.com/wenjun-uni/swt-fieldbook/archive/refs/heads/main.zip)，也可以在仓库首页点绿色 **Code → Download ZIP**。
-2. 找到下载的 `swt-fieldbook-main.zip`。Windows 右键选“全部解压”，Mac 双击解压。打开解压出来的 `swt-fieldbook-main`。
-3. 找到里面的 **`swt-fieldbook` 文件夹**。打开它，能直接看到 `SKILL.md`、`agents`、`assets`、`examples`、`references` 和 `scripts`。退回一层，复制这个完整的 `swt-fieldbook` 文件夹。
-4. 按下表打开个人技能目录，粘贴刚才复制的文件夹。如果提示找不到路径，先按表中最后一列创建目录。
+使用 [MiniMax Code 桌面版](https://code.minimax.cn/about) 的读者，如果助手可以下载仓库并管理本地文件，也可以尝试上面的口令。[官方示例](https://code.minimax.cn/docs/techblog/coding-agent-workflow-and-skills)演示过让助手安装其他 GitHub 技能。请用下文的自测确认本项目能否运行。
+
+## 导入技能包
+
+1. 在电脑上[下载导入包](https://github.com/wenjun-uni/swt-fieldbook/raw/refs/heads/main/downloads/SWT-Fieldbook-11.0-Import.zip)。把 **`SWT-Fieldbook-11.0-Import.zip` 原样保存，不要解压**。如果浏览器自动解压了，请到下载记录中找回 ZIP，或换浏览器重新下载。
+2. 点下表左栏进入官网，按自己的电脑系统下载并安装应用。打开应用后按对应那一行操作，选择刚下载的 ZIP。只需装一次。
+3. 在技能列表确认 **swt-fieldbook** 已启用，再新开对话，发送 **“请用 swt-fieldbook 帮我分析一下这份 SWT Job Offer。”** 没有材料时可以先[用虚构岗位试一下](#装好后自测)。
+
+| 电脑客户端与下载入口 | 在哪里选择 ZIP |
+| --- | --- |
+| [Kimi Work](https://www.kimi.com/products/kimi-work) | 在桌面端通过[本地技能上传](https://www.kimi.com/features/skills)选 ZIP，装好后输入 `/` 选择技能 |
+| [腾讯 WorkBuddy](https://www.codebuddy.cn/app/) | [专家·技能·连接器 → 技能 → 添加技能 → 上传技能](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)。导入后到“已安装”查看，聊天里的自动安装只搜技能市场 |
+| [阿里 Qoder CN 桌面版](https://qoder.cn/download) | [扩展 → 技能 → 添加技能 → 上传 Skill](https://docs.qoder.cn/qoder/skills)，在对话框输入 `/` 选择 |
+| [百度搭子 DuMate](https://dumate.baidu.com/app) | [专家套件·技能 → 添加 → 安装技能 → 文件上传](https://cloud.baidu.com/doc/Dumate/s/9mrdg87nq)。部分版本在“技能”页右上角点[安装技能](https://cloud.baidu.com/discover/dumate-personal-skill-manage.html) |
+| [字节 TRAE 中国版](https://www.trae.cn/download) | IDE 界面进入[设置 → 技能与命令 → 技能 → 创建 → 全局](https://docs.trae.cn/ide_skills?lang=zh)，在窗口顶部上传并保存。若界面是 TraeWork，走[插件市场 → 技能 → 上传技能 → 确认](https://docs.trae.cn/work_skills?_lang=zh) |
+
+**提示找不到 `SKILL.md`？** 用压缩软件打开导入包，第一层就能看到 `SKILL.md`、`agents`、`assets`、`examples`、`references` 和 `scripts`。如果只能看到一个 `swt-fieldbook` 文件夹，你拿的是独立安装包。只上传单个 `SKILL.md` 会漏掉数据和脚本。
+
+<details>
+<summary>我用钉钉悟空、讯飞 AstronClaw 或火山引擎 ArkClaw</summary>
+
+- [钉钉悟空](https://wukong.dingtalk.com/docs/quick-start/install-and-launch/)　打开[更多 → 技能中心 → 上传技能 → 上传](https://wukong.dingtalk.com/docs/core-features/skills-center/)，选择[导入包](https://github.com/wenjun-uni/swt-fieldbook/raw/refs/heads/main/downloads/SWT-Fieldbook-11.0-Import.zip)，在“我的技能”里检查是否启用。
+- [讯飞 AstronClaw](https://www.xfyun.cn/doc/spark/AstronClaw/02-%E6%A0%B8%E5%BF%83%E4%BC%98%E5%8A%BF.html)　进入“个人中心 → 设置 → 我的技能 → 新建”。仅在文件选择框支持 ZIP 时尝试导入。若不支持 ZIP，使用[普通聊天方法](#普通聊天怎么用)。
+- [火山引擎 ArkClaw](https://docs.volcengine.com/docs/arkclaw/learn-and-use-skills?lang=zh)　它要求压缩包里有一层同名文件夹。请选[独立安装包](https://github.com/wenjun-uni/swt-fieldbook/raw/refs/heads/main/downloads/SWT-Fieldbook-11.0-Skill.zip)，**保持压缩状态**。在目标 Claw 的“Agent 中心 → 我的 Agent”打开对应助手的详情，选“技能 → 添加 → 上传技能”，按提示应用。
+
+装好后，在对应助手的对话里明确说“请用 swt-fieldbook 分析这份美国暑期岗位”。
+
+</details>
+
+## 普通聊天怎么用
+
+**只有手机、没有技能菜单，或者不想安装？** 直接用你喜欢的 AI 读条款、做初步估算。单独发送下面的提问不会安装技能，也不会自动加载本项目的计算脚本和雇主档案。
+
+1. 已经装了 App 就直接打开。还没有的，可以从下表进入官网，选择网页版或官网提供的应用下载入口。手机上找不到“上传文件”时，复制合同原文也可以。
+2. 新建对话，点输入框旁的 **“+”或回形针**，选择已打码的 Job Offer 和住宿页。若有[离线试算](#离线试算)导出的文字报告，也可以一起发。
+3. 复制下方文字，和岗位材料一起发送。想换一份工作比较，可以在同一对话里再发第二份材料。
+
+| 常用产品 | 官网或下载 |
+| --- | --- |
+| DeepSeek、豆包、千问（通义）、腾讯元宝 | [DeepSeek 网页与下载](https://www.deepseek.com/) · [豆包](https://www.doubao.com/chat/) / [电脑版](https://www.doubao.com/download) · [千问](https://www.qianwen.com/) / [下载](https://www.qianwen.com/quarkchat/download) · [元宝](https://yuanbao.tencent.com/) |
+| Kimi、百度文心（文心一言 / 文小言）、讯飞星火、智谱清言（GLM） | [Kimi](https://www.kimi.com/) · [文心](https://xiaoyan.baidu.com/) · [星火](https://xinghuo.xfyun.cn/) · [智谱清言](https://chatglm.cn/) |
+| MiniMax、阶跃 AI（跃问）、小米 MiMo | [MiniMax](https://code.minimax.cn/) / [桌面版](https://code.minimax.cn/about) · [阶跃 AI](https://chat.stepfun.com/) / [桌面版](https://chat.stepfun.com/download) · [小米 MiMo 桌面版](https://mimo.xiaomimimo.com/desktop/) |
+| 其他常用助手与搜索工具 | [夸克](https://www.quark.cn/) · [360 纳米 Work](https://work.n.cn/) · [秘塔 AI 搜索](https://metaso.cn/) |
+
+```text
+请用中文帮我分析这份美国 J-1 Summer Work Travel 岗位。先说最影响选择的三件事。
+请标出工资、预计工时、保证工时、开工日期和住宿条款的原文或页码。
+按预计工时和每周少排 8 小时分别算税前工资、扣租后余额，列出算式。
+小费、加班、补贴、押金和分期房租分开列，算首薪前要垫多少钱，避免重复扣租。
+结合班次看晚班怎么回家。如果能联网，请查同地点、同岗位的往年招聘和当地生活费，
+给出年份与来源链接。不能联网就说明。缺少的数字标成待核实，不要猜。
+最后给我三条可以直接发给雇主的中英文问题。
+```
+
+想按本项目的 15 项结构提问，可以打开[报告提纲](swt-fieldbook/references/report.md)，把表格复制到同一对话，请助手逐项回答，缺资料的地方保留“待核实”。
+
+没有附件时可以在末尾加一句试试。比如 **“虚构岗位，马里兰州 Ocean City 酒店洗衣房，时薪 16 美元，预计每周 32 小时，周租 140 美元。”**
+
+## 安装本地文件夹
+
+**先解压。** 用电脑[下载独立安装包](https://github.com/wenjun-uni/swt-fieldbook/raw/refs/heads/main/downloads/SWT-Fieldbook-11.0-Skill.zip)。Windows 右键点“全部解压”，Mac 双击 ZIP。找到名为 **`swt-fieldbook`** 的文件夹，打开后应直接看到 `SKILL.md`、`scripts` 和 `references` 等内容。退回一层，复制这个完整文件夹。
+
+**用扣子（TRAE 轻量版）？** [下载桌面端](https://lite.trae.cn/)，按[官方步骤](https://docs.coze.cn/cozespace_using_skills)在“设置”里允许访问本地文件，进入“本机技能扫描 → 管理目录 → 添加”，选刚才的 `swt-fieldbook` 文件夹。回到云端 Agent 对话，点“+ → 技能 → 从个人设备添加技能”，选中它。使用时保持电脑和桌面端在线。**完成后跳到[自测](#装好后自测)。**
+
+**用下表中的助手或 Codex？** 它们可以共用一个技能目录。打开对应位置，粘贴刚才复制的文件夹。
 
 | 系统 | 打开个人技能目录 | 找不到路径时 |
 | --- | --- | --- |
 | Windows | 打开文件资源管理器，在地址栏粘贴 `%USERPROFILE%\.agents\skills`，按回车 | 先在地址栏打开 `%USERPROFILE%`，新建 `.agents` 文件夹，再在里面建 `skills` |
 | macOS | 在访达按 `Command + Shift + G`，输入 `~/.agents/skills`，按回车 | 在“终端”运行 `mkdir -p ~/.agents/skills`，再回到访达打开刚才的路径 |
-| Linux 或 WSL | 在运行 Codex 的 Linux 环境中打开 `~/.agents/skills` | 在该环境的终端运行 `mkdir -p ~/.agents/skills` |
+| Linux 或 WSL | 在运行该助手的 Linux 环境中打开 `~/.agents/skills` | 在该环境的终端运行 `mkdir -p ~/.agents/skills` |
 
-手动安装成功后，文件层级应当是 **`.agents/skills/swt-fieldbook/SKILL.md`**。如果看到两层 `swt-fieldbook`，或把最外层的 `swt-fieldbook-main` 一起复制进去了，请调整目录。
+检查最后两层是 **`swt-fieldbook/SKILL.md`**。完整路径应以 `.agents/skills/swt-fieldbook/SKILL.md` 结尾。重启助手，打开新对话，按下表调用。
 
-### 怎么知道装好了
+| 你用的客户端与安装入口 | 装好后怎么用 |
+| --- | --- |
+| [DeepSeek Harness 桌面端](https://www.deepseek.com/zh/harness/) | 在启用[文件技能插件](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.md)的本地环境里，说“请调用 swt-fieldbook 分析这份 Offer”，检查是否加载该技能 |
+| [Kimi Code 桌面端](https://www.kimi.com/help/kimi-code/desktop-getting-started) 或 [Kimi Code CLI](https://www.kimi.com/code/docs/kimi-code-cli/getting-started.html) | 读取[个人技能目录](https://www.kimi.com/code/docs/kimi-code-cli/customization/skills.html)，输入 `/skill:swt-fieldbook`，或[输入斜杠选择](https://www.kimi.com/code/docs/kimi-code-desktop/settings-and-extensions.html) |
+| [通义千问 Qwen Code](https://qwenlm.github.io/qwen-code-docs/zh/users/quickstart/) | 输入 `/swt-fieldbook`，也可用 [`/skills` 打开技能面板](https://qwenlm.github.io/qwen-code-docs/zh/users/features/skills/) |
+| [腾讯 CodeBuddy Code 命令行](https://www.codebuddy.cn/docs/cli/quickstart) | 在[受信任的工作区](https://www.codebuddy.cn/docs/cli/skills)输入 `/swt-fieldbook`，再说明要分析的文件名 |
 
-新开一个对话。在 Codex 命令行或编辑器扩展里输入 `$`，选择 `swt-fieldbook`，也可以用 `/skills` 检查列表。若使用支持本地技能的 ChatGPT 桌面端，输入 `@` 查找 **SWT 决策指南 11.0**。找不到时先重启客户端，再查[常见问题](#常见问题)。[OpenAI 官方技能说明](https://learn.chatgpt.com/docs/build-skills)
+命令行客户端通常需要先安装运行环境并登录，按左栏官方指南操作即可。如果不熟悉命令行，可以选上面的 [Kimi](#发链接安装) 或 [WorkBuddy](#导入技能包)。
 
-没有自己的 Offer 也能试。把下面这段发给助手，桌面端也可以先选中技能再发送正文。
+## 安装到 Codex
+
+已经在用 Codex 的用户，打开一个本地对话，复制下面这段发给它。还没有客户端可以看 [Codex 入门指南](https://developers.openai.com/codex/quickstart/)。
 
 ```text
-$swt-fieldbook 这是一份虚构的 SWT 岗位。马里兰州 Ocean City，酒店洗衣房，时薪 16 美元，预计每周 32 小时，周租 140 美元。帮我分析一下，并算算淡季只有 24 小时会怎样。
+$skill-installer 请从 https://github.com/wenjun-uni/swt-fieldbook/tree/main/swt-fieldbook 安装 swt-fieldbook 到我的个人技能目录。只安装这个子目录。如果已有同名版本，请先告诉我，不要覆盖我的修改。装好后请检查 SKILL.md 和 scripts/analyze_offer.py 是否可读。
 ```
 
-你可以用上面例子的 **512 美元周税前工资** 和 **少排 8 小时少赚 128 美元** 复核结果。
+等它提示安装完成，新开对话。在 Codex 命令行或编辑器扩展里输入 `$`，选择 `swt-fieldbook`，也可以用 `/skills` 检查列表。若使用支持本地技能的 ChatGPT 桌面端，输入 `@` 查找 **SWT 决策指南 11.0**。[OpenAI 官方技能说明](https://learn.chatgpt.com/docs/build-skills)
+
+如果找不到安装器或无法连接 GitHub，用[安装本地文件夹](#安装本地文件夹)的步骤手动复制即可。
+
+## 装好后自测
+
+新开对话，先选中 **swt-fieldbook**，再把下面整段发给助手。用这个虚构岗位就能测试，不用上传真实合同。
+
+```text
+请用 swt-fieldbook 分析下面的虚构岗位，不需要联网。
+请用技能里的 scripts/analyze_offer.py 生成报告，给我可以打开的 report.html。
+如果不能运行脚本，请直接说明。再算算每周只排 24 小时会怎样。
+
+Employer: Sample Lodge
+Position: Laundry Attendant
+Location: Ocean City, MD
+Year: 2027
+Pay Rate: USD 16
+Average Hours/Week: 32
+Estimated Weekly Cost: USD 140
+Tipped Position: No
+```
+
+- **看技能。** 技能列表里应能找到它。只看到聊天窗口解释 GitHub 项目，说明还需要检查安装。
+- **看计算。** 32 小时的周税前工资是 **512 美元**，扣周租后是 **372 美元**。24 小时的周税前工资是 **384 美元**，扣周租后是 **244 美元**。尚未扣税和生活费。
+- **看工具。** 如果能查看工具记录，确认执行过 `scripts/analyze_offer.py`，并打开生成的 `report.html` 检查 15 项内容。只算对数字无法证明脚本运行过。没有脚本权限时仍可在对话里分析，或用[离线试算](#离线试算)。
 
 ## 第一次使用
 
 ### 1. 交给助手一份岗位材料
 
-先遮住姓名、出生日期、证件号、签名、电话、个人住址、二维码和私人链接。保留英文雇主名、工作城市和州、岗位、日期、工时、工资以及住宿条款。
+新开一个对话，避免把自测数字带进你的报告。把合同中的个人信息打码，保留岗位、工资、工时、日期和住宿页。
 
-把脱敏的 PDF、清晰截图或照片发到支持附件的对话里。也可以把文件放进 Codex 打开的工作文件夹，告诉它文件名，或直接粘贴英文原文。住宿合同另有附件时可以一起提供。
+把脱敏的 PDF、清晰截图或照片发到支持附件的对话里。也可以把文件放进助手能读取的工作文件夹，告诉它文件名，或直接粘贴英文原文。住宿合同另有附件时可以一起提供。
 
 > 帮我分析一下。
 
@@ -102,7 +212,7 @@ $swt-fieldbook 这是一份虚构的 SWT 岗位。马里兰州 Ocean City，酒�
 
 ## 离线试算
 
-**只想体验一下？** [下载 ZIP](https://github.com/wenjun-uni/swt-fieldbook/archive/refs/heads/main.zip) 并解压，依次打开 **swt-fieldbook-main → swt-fieldbook → assets → index.html**。双击 `index.html`，用浏览器打开。看到“这份 Offer，适合你吗？”就对了。
+**只想体验一下？** 电脑上[下载独立安装包](https://github.com/wenjun-uni/swt-fieldbook/raw/refs/heads/main/downloads/SWT-Fieldbook-11.0-Skill.zip)并解压，打开 **swt-fieldbook → assets**，双击 `index.html`，用浏览器打开。无需 AI 账号或 Python。看到“这份 Offer，适合你吗？”就对了。
 
 1. **先看示例。** 首页预填的是虚构岗位。点“试试虚构岗位”，在“攒钱”目标下，参考档每周 32 小时，全季结余 608 美元。低工时档每周 24 小时，全季亏损 544 美元。[查看完整假设和算式](swt-fieldbook/examples/walkthrough.md)
 2. **再填自己的数据。** 点“填写我的岗位”清空示例。先填基础时薪和参考工时。不知道的金额留空，确认免费再填 0。只有英文文字时，可以点“看英文 Offer”→“清空全部”，粘贴脱敏原文，逐行检查后点“核对后带入岗位判断”。
@@ -124,9 +234,17 @@ $swt-fieldbook 这是一份虚构的 SWT 岗位。马里兰州 Ocean City，酒�
 
 可以直接下载和使用离线表单。使用对话分析时，你需要能使用相应的 AI 客户端。下载 ZIP 后，把它作为聊天附件发送并不会自动安装技能。
 
+**朋友发来的压缩包叫 swt-fieldbook-main.zip，应该打开哪一层？**
+
+这是完整源码。解压后进入 `swt-fieldbook-main → downloads`，选 `Import.zip` 结尾的文件用于菜单导入，或选 `Skill.zip` 结尾的文件用于解压复制。想直接试算，也可从 `swt-fieldbook-main → swt-fieldbook → assets` 打开 `index.html`。
+
 **装完找不到技能怎么办？**
 
-确认复制的是含 `SKILL.md` 的完整文件夹，且安装在实际运行 Codex 的用户环境里。重启客户端后再查技能列表。如果安装器提示已有同名版本，先找到原来的安装位置，备份自己的修改，再更新那一份。避免同时放两份同名技能。
+确认复制的是含 `SKILL.md` 的完整文件夹，且安装在实际运行助手的用户环境里。如果用的是 ZIP 导入，请到“已安装”里确认已启用。重启客户端后再查技能列表。如果安装器提示已有同名版本，先找到原来的安装位置，备份自己的修改，再更新那一份。避免同时放两份同名技能。
+
+**能选到技能，为什么没有生成报告文件？**
+
+先确认助手能读到 `references/report.md` 和 `scripts/analyze_offer.py`。找不到文件时，请重新导入完整包。运行脚本需要助手所在的环境支持 Python 3.9 或更新版本，并允许执行脚本和写文件。若当前客户端没有这些功能，可以直接在对话里问，或改用[离线试算](#离线试算)。
 
 **为什么只看到代码，或者没生成 PDF？**
 
