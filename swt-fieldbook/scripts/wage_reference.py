@@ -56,11 +56,57 @@ def lookup(state):
     }
 
 
+# Dated statewide general-adult schedules, separate from the point-in-time DOL
+# table. Bounds are inclusive and deliberately finite. Rates are cents/hour.
+_AK = 'https://labor.alaska.gov/lss/forms/Pam100.pdf#page=22'
+_ANNUAL = {
+    'ME': ('https://www.maine.gov/labor/labor_laws/minimumwagefaq/',
+           {2026:(1510,755), 2027:(1570,785)}),
+    'MI': ('https://www.michigan.gov/leo/bureaus-agencies/ber/wage-and-hour/frequently-asked-questions/wage-and-hour/minimum-wage-and-overtime-faq',
+           {2026:(1373,549), 2027:(1500,630)}),
+    'MN': ('https://dli.mn.gov/minwage',
+           {2026:(1141,1141), 2027:(1187,1187)}),
+    'CA': ('https://www.dir.ca.gov/DIRNews/2026/2026-106.html',
+           {2026:(1690,1690), 2027:(1740,1740)}),
+    'WA': ('https://www.lni.wa.gov/workers-rights/wages/minimum-wage/',
+           {2026:(1713,1713), 2027:(1773,1773)}),
+    'RI': ('https://dlt.ri.gov/regulation-and-safety/labor-standards/minimum-wage',
+           {2027:(1700,389)}),
+    'VA': ('https://doli.virginia.gov/wp-content/uploads/2026/11/Min-Wage-Quick-Guide.pdf#page=1',
+           {2027:(1375,213)}),
+    'SD': ('https://dlr.sd.gov/employment_laws/minimum_wage.aspx',
+           {2027:(1230,615)}),
+}
+_DATED = {
+    'AK': [('2025-07-01','2026-06-30',1300,1300,_AK),
+           ('2026-07-01','2027-06-30',1400,1400,_AK),
+           ('2027-07-01','2027-12-31',1500,1500,_AK)],
+    'FL': [('2025-09-30','2026-09-29',1400,1098,'https://sa14.fl.gov/wp-content/uploads/2025/11/2025-2026-FL-Min-Wage.pdf#page=1'),
+           ('2026-09-30','2027-12-31',1500,1198,'https://pinellas.gov/wp-content/uploads/2021/11/min-wage-fla-eng.pdf#page=1')],
+}
+
+
+def periods(state):
+    """Dated floors only. 'daily' is the modeled trigger, not an exemption ruling."""
+    url, years = _ANNUAL.get(state,(None,{}))
+    rows = [(f'{year}-01-01',f'{year}-12-31',total,cash,url)
+            for year,(total,cash) in years.items()] or _DATED.get(state,[])
+    return [dict(state=state,start=start,end=end,minimum=total/100,cashMinimum=cash/100,
+                 noCredit=total==cash,daily=8 if state in ('AK','CA') else None,
+                 url=source,checked=_CHECKED,scope='州级一般成人标准')
+            for start,end,total,cash,source in rows]
+
+
 def for_season(state,year):
-    """Only use a dated rate where the state has announced it."""
-    if (state,year)==('ME',2027):
-        return dict(state='ME',minimum=15.70,cashMinimum=7.85,noCredit=False,
-                    url='https://www.maine.gov/labor/labor_laws/minimumwagefaq/',
-                    asOf='2027-01-01',checked=_CHECKED,
-                    scope='缅因州劳动部门公布的 2027 年一般标准。现金下限仅供符合抵扣条件的服务岗位参考，另核对市镇和实际职责。')
+    """Single-week scenarios use a labeled reference, never a season-wide claim."""
+    if year:
+        options = [p for p in periods(state) if p['start'][:4]<=str(year)<=p['end'][:4]]
+        if options:
+            p=options[0]
+            ref={k:p[k] for k in ('state','minimum','cashMinimum','noCredit','checked','url')}
+            scope=f"仅演示 {p['start']} 至 {p['end']} 的州级一般标准。"
+            if len(options)>1:
+                scope+='期间届满后费率有变，后段请看逐日试算。'
+            scope+='小费另计，不得抵扣。' if p['noCredit'] else '小费现金下限仅适用于符合抵扣条件的班次。'
+            return dict(ref,asOf=p['start'],scope=scope)
     return lookup(state)

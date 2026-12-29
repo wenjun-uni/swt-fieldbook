@@ -1,6 +1,6 @@
 interface:
-  display_name: "SWT 决策指南 8.0"
-  short_description: "上传美国暑期带薪项目的岗位文件，核查分期与补贴、小费、加班、职责、历年招聘和当地开销，生成个人决策报告"
+  display_name: "SWT 决策指南 9.0"
+  short_description: "上传美国暑期带薪项目的岗位文件，逐页核查雇主、房租、调薪与加班，比较每次发薪和当地开销，生成选岗报告"
   default_prompt: "请用 $swt-fieldbook 帮我分析一下这份 Job Offer。"
 policy:
   allow_implicit_invocation: true

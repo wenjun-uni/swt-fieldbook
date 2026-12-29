@@ -69,6 +69,30 @@ try{
       await el('reset').click();
       assert.equal(await el('f-hours').inputValue(),'');
     }
+    const path=await page.evaluate(()=>r.seasonPath);
+    if(path?.cases?.length){
+      const box=el('season-path');
+      const choices=box.locator('.picks button');
+      assert.equal(await choices.count(),path.cases.length);
+      await box.locator('summary').click();
+      for(const [i,item] of path.cases.entries()){
+        await choices.nth(i).click();
+        assert.equal(await choices.nth(i).getAttribute('aria-pressed'),'true');
+        assert.equal(await box.locator('details tbody tr').count(),item.weekly.length+item.checks.length);
+        const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+        assert.equal(await box.locator('strong').first().innerText(),usd(item.gross));
+        if(item.remaining!=null){
+          for(const toggle of await box.locator('.options input').all()){
+            await toggle.check();
+            const value=(Math.round(item.remaining*100)+Number(await toggle.getAttribute('value')))/100;
+            assert.equal(await box.locator('strong').last().innerText(),usd(value));
+            await toggle.uncheck();
+          }
+        }
+      }
+      await choices.first().click();
+      await box.locator('summary').click();
+    }
     const start=await text('live'),summary=await text('facts');
     const net=await page.evaluate(()=>r.finance.base.net);
     if(net!=null){
@@ -129,7 +153,7 @@ try{
     assert.ok(pdf.length>10000&&pdf.toString('ascii',0,4)==='%PDF');
     assert.deepEqual(issues,[]);
     await page.close();
-    console.log('SWT 8.0 report passed:',file||'synthetic input');
+    console.log('SWT 9.0 report passed:',file||'synthetic input');
   }
   const page=await browser.newPage({offline:true,viewport:{width:360,height:820}});
   const problems=[];
@@ -172,5 +196,5 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(problems,[]);
   await page.close();
-  console.log('SWT 8.0 seasonal rent and payment calendar passed');
+  console.log('SWT 9.0 seasonal rent and payment calendar passed');
 } finally {await browser.close()}

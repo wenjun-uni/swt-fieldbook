@@ -19,9 +19,14 @@ import review
 import stress
 import season
 import settlement
+import narrative
+import pay_calendar
+import season_path
+import investigate
+import portable_pdf
 
 BASE = Path(__file__).resolve().parents[1]
-SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions','wageCheck'}
+SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions','wageCheck','payCalendar','shiftHours'}
 COST_KEYS = set(stress.LABELS) | {'rentTiming','tips','arrivalDate'}
 STRINGS = {'arrivalDate','employer','role','city','state','english','start','end','earliestStart','latestStart','earliestEnd','latestEnd'}
 PERSONAL = r'@|https?://|\b\d{3}[- .]\d\d[- .]\d{4}\b|(?:\+?\d[ .()\-]*){9,}|\b(?:passport|sevis|ssn|social security|e-?mail|name of employee)\b'
@@ -212,7 +217,10 @@ def create(path,context=None,online=False):
     data={k:f[k] for k in f if k in COST_KEYS and f[k]!=None}
     data.update(ctx['assumptions'])
     data.update(ctx['budget'])
-    if f.get('trainingRate') is not None and data.get('trainingWeeks') and f['trainingRate']!=data.get('rate'):
+    facts=narrative.inspect(text,raw,ctx)
+    training_price=f.get('trainingRate') if f.get('trainingRate') is not None or 'trainingRate' in ctx['fields'] else facts.get('trainingRate')
+    training_length=data.get('trainingWeeks')
+    if training_price is not None and training_length and training_price!=data.get('rate'):
         data.pop('trainingWeeks',None)
         issues.append(dict(code='training',message='培训时薪与参考时薪不同，须按实际分期另算。',pages=ev.get('trainingRate',[])))
     if data.get('tips')=='included':
@@ -225,6 +233,10 @@ def create(path,context=None,online=False):
         raise ValueError('押金与原件拆分总额不一致。请先确认本人租约后再测算。')
     if parts and data.get('refund') is not None and (parts.get('conflict') or data['refund']>parts['refundCap']):
         raise ValueError('预计退款高于原件上限或押金条款冲突，请先核实。')
+    model=pay_calendar.model(dict(f,rate=data.get('rate'),tips=data.get('tips')),ctx)
+    first=pay_calendar.single_reference(model)
+    if first and not ctx.get('wageCheck'):
+        ctx=dict(ctx,wageCheck=first)
     pay=settlement.inspect(text,raw,data,ctx)
     if contract.get('cycle'):
         data.pop('rentTiming',None)  # A multi-week debit cannot use the weekly cash calendar.
@@ -267,7 +279,21 @@ def create(path,context=None,online=False):
         review.housing(report,ctx)
     settlement.integrate(report,raw,ctx,data,pay,meal)
     report.update(date=date.today().isoformat(),data=data,finance=finance)
+    narrative.integrate(report,facts,ctx)
+    model['rate']=data.get('rate')
+    pay_calendar.integrate(report,model)
+    dated=dict(data,trainingWeeks=training_length)
+    path_result=season_path.analyze(f,dated,ctx,report,travel['windows'],meal)
+    season_path.integrate(report,path_result)
+    plan=investigate.plan(f,local,hist,ctx,online=online)
+    report['investigation']=plan
+    investigate.integrate(report,plan)
+    investigate.check_context(report,raw,text,ctx)
     report['audit']=audit(report,raw,hist,ctx)
+    report['audit'].append('本次核算 · 正文条款 '+str(len(facts['items']))+' 项，分段工时情景 '+str(len(path_result['cases']))+' 档。'+plan['archive']['status']+'。')
+    topics=plan['topics']
+    pending=[t['label'] for t in topics if not (t['sourceCount'] or t['gaps'])]
+    report['audit'].append('未提供专项来源或未说明查证结果的主题 · '+('、'.join(pending) if pending else '无。仍需逐项确认来源能支持结论。'))
     return dict(status=raw['status'],pages=raw['pages'],fields=f,evidence=ev,issues=issues,report=report,
                 lease=contract,earnings=pay,terms=report["review"]["terms"],windows=travel["windows"],activities=report["review"]["activities"])
 
@@ -302,6 +328,8 @@ def audit(report,raw,hist,ctx):
             if opt['complete'] and (opt['total'] is None or summed!=round(opt['total']*100)):
                 raise ValueError('房源付款表未对平。')
     settlement.audit(report,raw['pages'])
+    if any(not 1<=p<=raw['pages'] for item in report['narrative']['items'] for p in item['pages']):
+        raise ValueError('正文核对页超出原件。')
     rv=report['review']
     for row in rv['terms']+rv['windows']:
         if not 1<=row['page']<=raw['pages']:
@@ -318,7 +346,7 @@ def audit(report,raw,hist,ctx):
             f"初读留存 {len(rv['terms'])} 项条款、{len(rv['activities'])} 项职责线索和 {len(rv['windows'])} 组日期，已检查页码范围。请对照原件确认语义。",
             '关键字段待确认 · '+('、'.join(missing) or '无空项，仍需核对矛盾和适用期'),
             f'档案在线比对 {len(checks)} 份，PDF 一致 {ok} 份。'+
-            (f"另附对话核查来源 {len(ctx['sources'])} 条，核对时间见各项。" if ctx.get('sources') else '未附新网页调查，须补查当季条款。')]
+            (f"另附对话核查来源 {len(ctx['sources'])} 条，核对时间见各项。" if ctx.get('sources') else '未附助手独立网页核查记录。公开目录另列，须补查当季条款。')]
 
 
 def render(report):
@@ -333,9 +361,12 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('offer',type=Path)
     p.add_argument('--context',type=Path)
-    p.add_argument('--online',action='store_true',help='仅复核匹配的内置公开招聘链接')
+    p.add_argument('--online',action='store_true',help='复核内置公开原件并查询公开岗位目录，不发送附件')
     p.add_argument('--out',type=Path,help='输出目录，拒绝覆盖已有报告')
+    p.add_argument('--pdf',action='store_true',help='用本机浏览器在输出目录另存 PDF')
     args=p.parse_args()
+    if args.pdf and not args.out:
+        p.error('--pdf 需要 --out 指定本次报告目录。')
     if not args.offer.is_file():
         p.error('请指定本人提供的 Offer 文件。')
     try:
@@ -346,6 +377,8 @@ def main():
             args.out.mkdir(parents=True,exist_ok=True)
             with (args.out/'report.html').open('x',encoding='utf-8') as dest:
                 dest.write(html)
+            if args.pdf:
+                result['pdf']=portable_pdf.export(html,args.out)
         print(json.dumps(result,ensure_ascii=False,allow_nan=False))
     except FileExistsError:
         p.error('报告已存在，请指定新的输出目录。')

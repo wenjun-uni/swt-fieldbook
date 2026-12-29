@@ -51,6 +51,7 @@ TASKS = (
     ('rooms', '客房与公共区清洁', 'housekeeping',
      r'(?:clean|sanitize|service|inspect|turn over|vacuum)(?:s|ing)? (?:the |all |assigned )?(?:guest ?rooms?|rooms?|bathrooms?|public areas?|restrooms?|toilets?|cabins?)|make (?:the |guest )?beds'),
     ('clean', '工作区或设备清洁', 'cleaning the work area or equipment',
+     r'(?:clean|sanitize|sweep|mop|vacuum)(?:ing)? (?:of )?(?:the |all |our |multiple areas (?:of|in) the )?(?:(?:movie )?theat(?:er|re)s?|cinemas?|lobby|lobbies|auditoriums?|screening rooms?|concession areas?|foyers?|exhibition halls?)|'
      r'(?:maintain|ensure|maintaining|ensure the|responsible for)\s+(?:a )?(?:cleanliness|clean (?:and (?:safe|sanitary|organized|tidy) )?(?:work ?(?:station|area|space)|environment|counter|appearance of the store))|(?:clean|sanitize|disinfect|wipe down|sweep|mop|scrub|tidy)(?:ing)? (?:the |all |assigned |your )?(?:floors?|equipment|tables?|counters?|shelves|displays?|store|shop|surfaces?|tools|stations?|work ?(?:areas?|stations?|spaces?)|machines?|kitchen)|(?:property|grounds|site) clean[ -]?up|(?:remove|empty|take out|clear)(?:ing)? (?:the )?(?:garbage|trash|debris|litter)|trash removal|(?:perform|handle|carry out)(?:s|ing)? (?:general |daily |routine )?cleaning (?:duties|tasks)|keep (?:the |all |your )?(?:areas?|work ?areas?|equipment|stations?|counters?|shop|store|floor) (?:stocked and )?clean'),
     ('runner','传菜送餐','running food to tables',
      r'(?:assist|help)(?:s|ing)? (?:the )?(?:food )?servers? (?:in |with )?(?:the )?delivery of (?:food|orders|meals)|'
@@ -67,6 +68,7 @@ TASKS = (
     ('cafe', '调制饮品', 'making drinks',
      r'(?:brew|prepare|make|mix|pour)(?:s|ing)? (?:and serve )?(?:hot and cold |cold and hot |hot |cold |specialty )?(?:coffee|espresso|drinks?|beverages|smoothies|cocktails)|operate (?:the |an )?espresso machine'),
     ('ticket', '售验票或入场', 'ticketing and admission',
+     r'(?:take|taking|sell|selling|check|checking|scan|scanning) and (?:check|checking|scan|scanning|sell|selling|collect|collecting) (?:admission |entry )?tickets?|'
      r'(?:sell|scan|check|issue|take|collect|validate|verify|redeem)(?:ing)? (?:admission |guest |entry |season |ride |event )?(?:tickets?|passes|wristbands?)|(?:process|handle|manage) admissions'),
     ('ride', '游乐设施安全或乘客引导', 'ride safety and passenger assistance',
      r'(?:operate|dispatch|monitor|inspect|start|stop|test|oversee)(?:s|ing)? (?:the |a |amusement |assigned )?(?:rides?|tracks?|attractions?|roller coasters?|go[ -]?karts?|slides?|zip[ -]?lines?)\b'
@@ -203,6 +205,8 @@ def clauses(page,reverse):
             core_scope=False
         # "Fold as needed, collect ..." differs from "As needed, collect ...".
         line=re.sub(r'(?<=\w )(as needed|when required),\s+(?=(?:collects?|picks? up)\b)',r'\1; ',line,flags=re.I)
+        # A trailing catch-all qualifies only the unspecified extra work.
+        line=re.sub(r',\s+(?:and )?(?=(?:any )?other (?:duties|tasks|responsibilities)\b)','; ',line,flags=re.I)
         for chunk in re.split(r'[;!?]|\.(?!\d)|,\s+(?=(?:but |and )?(?:no |not |must |may |will |you ))|\s+(?:but|however|instead|while(?= (?:you|guests|visitors|supervisors|managers)\b)|and(?= (?:may|might|must|never|sometimes|occasionally|do not|will|if needed|when needed|as needed)\b))\s+',line.lower()):
             if chunk.strip() and not TOURIST.search(chunk):
                 yield ('core tasks: ' if core_scope else '')+normalize_actions(chunk.strip())
@@ -333,6 +337,11 @@ def extract(pages):
         if key=='service' and any(re.search(r'\b(?:clear(?:ing)?|bus(?:sing)?) (?:the |dirty |used )?(?:tables|dishes|plates)',line)
                                   for n in evidence[state] for line in body[n-1]):
             label='收台与清理餐具'
+            if any(re.search(r'\b(?:take|taking) (?:food |customer |guest |drink )?orders\b',line) and
+                   re.search(r'\b(?:bus(?:sing)?|clear(?:ing)?) (?:the |dirty |used )?(?:tables|dishes|plates)\b',line)
+                   for n in evidence[state] for line in body[n-1]):
+                label='点单、送餐与收台' if any(re.search(r'\bdeliver (?:food|meals|orders)\b',line)
+                                    for n in evidence[state] for line in body[n-1]) else '点单与收台'
         if key=='demo' and any(re.search(r'\btastings?\b',line) and PATTERNS[key].search(line) for lines in body for line in lines):
             label='协助客人品尝产品'
         result.append(dict(code=key,label=label,pages=sorted(set().union(*evidence.values())),status=state,core_pages=sorted(core[key])))
@@ -420,7 +429,13 @@ def profile(title, activities, defaults):
     # Combine stations only when supported by listed actions. A slash in
     # the title alone does not prove rotation, tipped status or authority.
     joint=set()
-    if {'luggage','poolside'} <= active:
+    if {'ticket','clean','cashier'} <= active and not (active & set(SPECIFIC)):
+        joint={'ticket','clean','cashier'}
+        item=('售验票、收银与场地清洁','分开核对售验票、收款和清洁的排班。确认散场后清扫、盘点和交接的计薪及离场时间。',
+              '练习解释票种、核对付款、处理退换票，以及与同事协调清场。',
+              ('每班在票务、收银和清洁各多久？谁处理退款和差账，散场后清扫到几点？',
+               'How much time goes to tickets, checkout and cleaning each shift? Who handles refunds and discrepancies, and when does cleanup finish?'))
+    elif {'luggage','poolside'} <= active:
         joint={'luggage','poolside'}
         station='泳池服务' if re.search(r'\bpool(?:side)?\b|泳池',title,re.I) else '休闲区服务'
         item=('行李接待与'+station,'核实行李搬运、寄存和毛巾躺椅服务的分班，分别确认小费资格和恶劣天气安排。',
@@ -442,7 +457,10 @@ def profile(title, activities, defaults):
     # Preserve explicitly assigned specialist work and safety duties above it.
     transactions=active & set(COUNTER)
     counter=transactions and (transactions & explicit or not explicit or explicit <= {'welcome','phone','assist'})
-    if counter and not (explicit & set(SPECIFIC)) and not (anchor - {'service','runner'}):
+    # Do not let collecting payments eclipse directly stated table duties.
+    if 'service' in active and title and re.search(r'\b(?:servers?|waiters?|waitress(?:es)?)\b|服务员',title,re.I) and not (transactions & explicit or transactions & {'orders','ordercheck'}):
+        counter=False
+    if counter and not joint and not (explicit & set(SPECIFIC)) and not (anchor - {'service','runner'}):
         if transactions & {'orders','ordercheck'}:
             name=next((t['label'] for t in activities if t['code']=='orders' and 'orders' in transactions),'订单核对')
             if 'cashier' in transactions:

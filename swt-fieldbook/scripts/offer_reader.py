@@ -148,6 +148,12 @@ def read_text(text):
     for p, raw in enumerate(parts, 1):
         clean = re.sub(r"[\ue000-\uf8ff\u200b]", "", unicodedata.normalize("NFKC", raw))
         lines = [" ".join(line.split()) for line in re.split(r"[\r\n]|;\s*(?=[a-zA-Z /]{2,35}:)", clean) if line.strip()]
+        # On value-before-label forms an empty price box at the top of a
+        # page must not consume the preceding “2/6” page counter as $2.
+        # Restrict the short numeric form to a margin to preserve dates.
+        counter = re.compile(rf"(?i)(?:page *)?0*{p} *(?:/|of) *[1-9]\d{{0,2}}")
+        lines = [line for i,line in enumerate(lines)
+                 if not ((i < 2 or i == len(lines)-1) and counter.fullmatch(line))]
         lines = join_wrapped(lines)
         for i, label_line in enumerate(lines):
             if label_line.lower()=="state:" and i and re.fullmatch("[A-Z]{2}",lines[i-1]):

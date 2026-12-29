@@ -166,7 +166,7 @@ def _schedule(flat, page, add):
         msg = ('需在周末和节假日工作' if re.search(r'weekends and holidays (?:is |are )?required', flat)
                else '排班涉及周末')
         add(5, page, msg+'，确认轮休日及请假规则。')
-    variable = (r'\bschedules? (?:may |can |will )?(?:vary|change) (?:daily|weekly|from week to week)|'
+    variable = (r'\bschedules? (?:may |can |will )?(?:vary|change) (?:daily|weekly|from week to week|depending on)|'
                 r'\b(?:varying|rotating|variable) shifts?\b|'
                 r'\b(?:no|cannot guarantee a|not be possible to have a) (?:set|fixed) schedule')
     if re.search(variable, flat) and not re.search(r'\b(?:no|without|not) (?:varying|rotating|variable) shifts?',flat):
@@ -180,6 +180,120 @@ def _schedule(flat, page, add):
 _COUNTS = {word: i for i,word in enumerate(
     'zero one two three four five six seven eight nine ten eleven twelve'.split()) if i}
 _COUNT = r'(?:[1-9]|1\d|'+'|'.join(_COUNTS)+r')'
+
+
+_ENDPOINT=re.compile(
+    r'\b(?:(?:some|your|our|early|late|evening|morning|night|closing|opening|work|first|last) )?'
+    r'shifts? (?:(?:may|can|could|will|typically|sometimes|often|usually) )?'
+    r'(start|begin|end|finish|conclude)s? (?:at |by |as (?:early|late) as |around |up to )?'
+    rf'({_CLOCK})(?!\w)')
+_DURATION=re.compile(r'(?<![-\d])\b(\d{1,3}|'+ '|'.join(_COUNTS)+r'|fifteen|twenty|thirty)'
+                     r'[ -]*(?:mins?\.?|minutes?)[ -]+(bike(?: ride)?|bicycle(?: ride)?|walk(?:ing)?)\b')
+
+
+def _endpoints(flat,page,add):
+    """Standalone shift limits may describe different days or assignments."""
+    ends=set()
+    for m in _ENDPOINT.finditer(flat):
+        prefix=re.split(r'[.!?;]',flat[max(0,m.start()-75):m.start()])[-1]
+        if re.search(r"\b(?:no|not|never|cannot|won't|without|airport|train|shuttle|bus|office|check.in|pickup|visitor|guest|manager|supervisor|security)\b",prefix):
+            continue
+        clock=_clock(m[2])
+        if clock is None:
+            continue
+        start=m[1] in ('start','begin')
+        event='开始' if start else '结束'
+        night=clock<5*60 or clock>=21*60
+        if night and not start:
+            ends.add(clock)
+        suffix='。确认是否还需收尾、交接和等车。' if not start else '。不同班次的起止时间不能拼成一班或据此计算工时。'
+        qualifier='可早至' if 'as early as' in m[0] else '可晚至' if 'as late as' in m[0] else '可能在'
+        add(5,page,'部分班次'+qualifier+' '+_hm(clock)+' '+event+suffix)
+    return ends
+
+
+def _route(flat,page,add):
+    """Pair only modes in the same commute sentence. Exclude local attractions."""
+    times={}
+    summaries=[]
+    if re.search(r'\b(?:no public (?:transportation|transit)|public (?:transportation|transit) is not available)\b',flat):
+        add(7,page,'材料称当地缺少公共交通。核实当季线路、夜间返程和采购安排，到岗接送与下班交通分开确认。')
+    for sentence in re.split(r'[!?;]|\.(?!\d)',flat):
+        if not (re.search(r'\b(?:housing|dorm(?:itory)?|home|apartment|lodging|commute)\b',sentence)
+                and re.search(r'\b(?:work(?:site|place| location)?|job site|employer|host company|company)\b',sentence)):
+            continue
+        if re.search(r'\b(?:not|never|cannot|no|unsafe|unavailable|from the airport|to the airport|beach|grocery|store|bus stop|shopping|tour|downtown|at least|more than|up to|within)\b',sentence):
+            continue
+        dist=re.search(r'(?<![-.\d])\b(\d{1,2}(?:\.\d+)?) *(miles?|km)\b',sentence)
+        summary=[]
+        if dist and not re.search(r'\d+ *(?:-|to) *$',sentence[:dist.start()]):
+            n=float(dist[1])
+            summary.append(f'{n:g} 公里' if dist[2]=='km' else f'{n:g} 英里（约 {n*1.609344:.2f} 公里）')
+        for m in _DURATION.finditer(sentence):
+            if re.search(r'\d+ *(?:-|to) *$',sentence[:m.start()]):
+                continue
+            mode='步行' if m[2].startswith('walk') else '骑车'
+            value=int(m[1]) if m[1].isdigit() else {**_COUNTS,'fifteen':15,'twenty':20,'thirty':30}[m[1]]
+            if not 0<value<=180:
+                continue
+            times.setdefault(mode,set()).add(value)
+            summary.append(f'{mode}约 {value} 分钟')
+        if summary:
+            summaries.append(tuple(summary))
+    for summary in dict.fromkeys(summaries):
+        if not any(set(summary)<set(other) for other in summaries):
+            add(7,page,'住处与工作点的通勤说明 · '+'、'.join(summary)+'。核对实际起终点、出入口及单程用时。')
+    distinct_routes={item for summary in summaries for item in summary if '英里' in item or '公里' in item}
+    if len(distinct_routes)>1 or any(len(options)>1 for options in times.values()):
+        add(7,page,'有多条路线或不同用时，未指定住处前暂停推算抵达时间。')
+        return {}
+    return times
+
+
+def _return_home(ends,routes,add):
+    if not ends:
+        return
+    refs=set(ends)|set(routes)
+    pages='、'.join(map(str,sorted(refs)))
+    clocks=set().union(*ends.values())
+    if len(clocks)!=1 or len(routes)>1:
+        add(7,pages,'有多组晚班或住处线索，先按本人班次和床位配对，再单独核算返程。')
+        return
+    clock=next(iter(clocks))
+    times=next(iter(routes.values()),{})
+    options=[]
+    for mode,mins in times.items():
+        if len(mins)==1:
+            when=clock+next(iter(mins))
+            options.append(mode+'约 '+('次日 ' if when>=1440 else '')+_hm(when%1440))
+    if options:
+        add(7,pages,'若 '+_hm(clock)+' 结束后立即离场、返程与去程用时相同，预计到住处时间为'+'、'.join(options)+
+            '。未计收尾、等候或绕行，不能据此判断夜间路线安全。核实照明、人行道、过街点和备用接送。')
+
+
+def _house(flat,page,add):
+    if not re.search(r'\b(?:housing|dormitory|house|bedrooms?|apartment|accom+odation)\b',flat):
+        return
+    total=re.search(rf'\b(?:a total of )?({_COUNT}) (?:participants|students|residents|people|employees) (?:will )?share (?:the |a |this )?(?:housing|house|apartment|home)\b',flat)
+    split=re.search(rf'\b({_COUNT}) (?:people|students|residents|participants) sharing a (?:bed)?room in ({_COUNT}) of the (?:bed)?rooms?,? and '
+                    rf'({_COUNT}) (?:people|students|residents|participants) sharing the (?:master |main |other |last )?(?:bed)?room\b',flat)
+    def count(x):
+        return int(x) if x.isdigit() else _COUNTS[x]
+    if total and not re.search(r'\b(?:not|no|up to) $',flat[:total.start()]):
+        number=count(total[1])
+        layout=''
+        if split:
+            per,rooms,other=map(count,split.groups())
+            bedrooms=re.search(rf'\b({_COUNT}) bedrooms? in (?:the |a |this )?(?:house|home|apartment)', flat)
+            if per*rooms+other==number and (not bedrooms or count(bedrooms[1])==rooms+1):
+                layout='，'+str(rooms+1)+' 间卧室分配为 '+' + '.join(map(str,[per]*rooms+[other]))+' 人'
+            else:
+                layout='，卧室分配与总数待核'
+        add(6,page,f'整套住宿由 {number} 人合住'+layout+'。确认分配到哪间房、卫浴共用人数和储物空间。')
+    if re.search(r'\bfull kitchen\b',flat) and not re.search(r'\b(?:no|without|not|lack of) (?:a )?full kitchen|full kitchen (?:is )?(?:closed|unavailable|not available)',flat):
+        add(6,page,'住宿列有完整厨房，核实炊具、冰箱空间和多人共用时段。')
+    if re.search(r'\b(?:washers?|washing machines?) (?:and|&|/) (?:a )?dryers?\b',flat) and not re.search(r'\b(?:no|not|without|lack of) (?:a )?(?:washer|washing machine)|dryers? (?:are |is )?(?:not available|closed|unavailable)',flat):
+        add(6,page,'住宿提及洗衣机和烘干机，另核使用费、开放时间和洗涤用品。')
 
 
 def _occupants(flat, page, add):
@@ -326,6 +440,7 @@ def inspect(text, fields):
     }
     shift_pages, no_ride, unknown_distance, meals, dispatch, bools = [], [], [], [], [], {}
     zero = []
+    late_ends, routes = {}, {}
     ferry = False
     arrival = False
     included = []
@@ -337,6 +452,11 @@ def inspect(text, fields):
             if not m:
                 continue
             key = m[1].strip().lower()
+            if key in ('gender restrictions','housing gender restrictions') and re.search(r'\b(?:housing|dormitory|house|bedrooms?|apartment|accom+odation)\b',flat):
+                value=_value(rows,i,m[2],reverse,r'(female|male|women|men)s?[ -]only\.?')
+                if value:
+                    limited='女性' if value[1].lower() in ('female','women') else '男性'
+                    add(6,page,'住宿限制栏写明仅限'+limited+'入住。仅描述该房源，其他房源与适用性需确认。')
             if key in bool_fields:
                 val = _value(rows, i, m[2], reverse, r'(yes|no)\.?')
                 if not val:
@@ -400,6 +520,16 @@ def inspect(text, fields):
                 add(5,page,'班次时段线索 '+interval+'。不等于连续带薪工时，需另核收尾和交接。')
                 if end >= 21*60 or end < start:
                     shift_pages.append(page)
+                    if end >= 21*60 or end < 5*60:
+                        late_ends.setdefault(page,set()).add(end)
+        ends=_endpoints(flat,page,add)
+        if ends:
+            late_ends.setdefault(page,set()).update(ends)
+            shift_pages.append(page)
+        route=_route(flat,page,add)
+        if route:
+            routes[page]=route
+        _house(flat,page,add)
         _schedule(flat, page, add)
         _occupants(flat, page, add)
         _remote(flat, rows, page, add)
@@ -438,9 +568,10 @@ def inspect(text, fields):
         warn('meal_scope','材料同时有包餐与未包餐说明，先确认适用住宿、班次及日期再调整餐费。',included+meals)
     for p in meals:
         add(8,p,'材料提示无配餐计划或未包餐，确认员工餐与自付餐数。')
-    if shift_pages and (no_ride or unknown_distance or zero or fields.get('commute') == 0):
+    _return_home(late_ends,routes,add)
+    if shift_pages and (late_ends or routes or no_ride or unknown_distance or zero or fields.get('commute') == 0):
         warn('late_commute','时段涉及晚归，通勤报价或交通栏不能证明下班后有车。请确认最后离场时间与备用返程。',
-             shift_pages+no_ride+unknown_distance+zero)
+             shift_pages+no_ride+unknown_distance+zero+list(routes))
     question = None
     if unknown_distance:
         question = ['距离栏的单位和具体起终点是什么？最晚班或恶劣天气后能怎样回宿舍，谁承担费用？',
@@ -448,6 +579,9 @@ def inspect(text, fields):
     elif ferry:
         question = ['抵达当天应从哪个码头乘哪一班船？错过末班后在哪里过夜，次日如何领钥匙和报到？',
                     'Which dock and sailing should I use on my arrival date? If I miss the last ferry, where can I stay and how do I check in the next day?']
+    elif late_ends:
+        question = ['晚班含清场和交接后最晚几点离开？夜间返程有员工车、结伴或备用接送吗，谁承担费用？',
+                    'When do late shifts actually finish after cleanup and handover? Is there a shuttle, buddy system or backup ride after closing, and who pays?']
     elif arrival:
         question = ['到岗接送要提前多久预约，有什么前置条件？若赶不上，谁承担临时住宿和后续交通？',
                     'How do I book arrival pickup, and what must I complete first? If I miss it, who covers lodging and onward travel?']

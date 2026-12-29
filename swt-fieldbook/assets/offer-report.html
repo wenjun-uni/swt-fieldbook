@@ -179,12 +179,34 @@ tr{break-inside:avoid}
 #contrast .caption{font-size:14px}
 @media(max-width:540px){#contrast b{width:100%}#contrast .selectors>div{margin:12px 0}}
 @media print{#contrast{display:none}}
+#season-path{padding:clamp(16px,3vw,30px) clamp(16px,3vw,40px);background:var(--chalk);border:1px solid var(--line);border-radius:12px;margin:14px 0}
+#season-path .kicker{color:var(--rust)}
+#season-path h2{font-size:clamp(19px,2vw,25px);margin:6px 0}
+#season-path .picks,#season-path .options{display:flex;flex-wrap:wrap;gap:8px 12px;margin:14px 0}
+#season-path [aria-pressed=true]{background:var(--pine);color:#fff}
+#season-path label{display:flex;align-items:center;gap:6px}
+#season-path input{margin:0;width:17px;height:17px;accent-color:var(--green)}
+#season-path .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(212px,100%),1fr));gap:10px;margin:12px 0}
+#season-path .metrics div{background:#eef1e6;color:var(--pine);font-size:14px;padding:14px;border-radius:8px}
+#season-path .metrics div:last-child{background:#ffeadc}
+#season-path strong{display:block;font:500 29px/1.4 Georgia,serif}
+#season-path details{border-top:1px solid var(--line);padding-top:9px;margin-top:14px}
+#season-path details p{margin:8px 0}
+#season-path .table{margin:9px 0}
+#season-path .paper{display:none}
+@media print{
+#season-path{padding:8pt 12pt;margin:7pt 0;background:white;break-inside:avoid}
+#season-path h2{font-size:13pt}
+#season-path .caption{font-size:9pt}
+#season-path .options,#season-path .metrics,#season-path .picks,#season-path details,#season-path>.metrics~p{display:none}
+#season-path .paper{display:block}
+}
 </style>
 </head>
 <body id="start">
 <div class="wrap">
 <header class="top">
-<a href="#start" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#113e35"/><path d="M23 5 18 18 9 27 14 14Z" fill="#f5e7ce"/><path d="M23 5 18 18 14 14Z" fill="#ff925b"/></svg>SWT Fieldbook <small>OFFER REVIEW · 08</small></a>
+<a href="#start" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#113e35"/><path d="M23 5 18 18 9 27 14 14Z" fill="#f5e7ce"/><path d="M23 5 18 18 14 14Z" fill="#ff925b"/></svg>SWT Fieldbook <small>OFFER REVIEW · 09</small></a>
 <button id="print" type="button">打印 / 存为 PDF</button>
 </header>
 <div class="hero">
@@ -202,6 +224,7 @@ tr{break-inside:avoid}
 <div class="mast"><div class="head"><div class="kicker">SUMMER WORK TRAVEL · 岗位分析</div><h1 id="title"></h1><div id="where"></div></div><a class="cta" href="#try">调整预算试算 ↓</a></div>
 </div>
 <div id="facts" aria-label="参考情景，金额均为美元"></div>
+<section id="season-path" hidden aria-label="按工作日期分段试算"></section>
 <section id="contrast" hidden aria-label="收入与垫款情景"></section>
 <section id="rent-plan" hidden aria-label="住宿付款与首薪"></section>
 <section id="readout" hidden aria-label="文件识别和待核事项"></section>
@@ -209,13 +232,13 @@ tr{break-inside:avoid}
 <aside><details id="toc"><summary>报告目录</summary><nav id="nav" aria-label="报告章节"></nav></details></aside>
 <main id="report"></main>
 </div>
-<footer class="foot"><span>SWT Fieldbook · 8.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
+<footer class="foot"><span>SWT Fieldbook · 9.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
 </div>
 <template id="calculator">
 <section id="try" aria-label="个人预算试算">
 <div class="kicker">WHAT IF · 个人试算</div>
 <div class="row"><h2>换成你的条件</h2><button id="reset" type="button">恢复原值</button></div>
-<p class="caption">只调整下方试算。报告原文、风险判断和现金流保持不变。留空表示待确认，免费请填 0。金额单位为美元。</p>
+<p class="caption">此处为独立的固定时薪试算，不含跨期调薪和加班溢价。只调整下方试算。报告原文、风险判断和现金流保持不变。留空表示待确认，免费请填 0。金额单位为美元。</p>
 <div id="bounds" hidden></div><div class="fields" id="primary"></div>
 <details id="more"><summary>培训、计租、生活费与一次性支出</summary><div class="fields" id="secondary"></div></details>
 <label class="toggle"><input type="checkbox" id="off">少一个常规有薪周，房租与生活费照付</label>
@@ -239,6 +262,86 @@ function add(parent,tag,text,cls){
 const usd=n=>n==null?'待核实':n.toLocaleString('en-US',{style:'currency',currency:'USD'});
 const d=r.data,b=r.finance.base;
 const seasonal=d.seasonRent!=null,unresolved=r.lease?.suppressWeekly&&!seasonal;
+const pathData=r.seasonPath;
+if(pathData?.cases?.length){
+  const x=pathData,box=by('season-path');
+  box.hidden=false;
+  add(box,'div','PAY CALENDAR　/　分段试算','kicker');
+  add(box,'h2',x.weeks+' 周的工资能覆盖多少开销？');
+  add(box,'p',x.start+' — '+x.end+'　·　示例日期及工时　·　预扣 '+x.pct+'%　·　实际工作周待核','caption');
+  const picks=add(box,'div',null,'picks');
+  const options=add(box,'div',null,'options');
+  const grid=add(box,'div',null,'metrics');
+  grid.setAttribute('aria-live','polite');
+  const note=add(box,'p',null,'caption');
+  const warning=add(box,'p',null,'caption');
+  const days=add(box,'details');
+  add(days,'summary','逐周工资和每笔发薪明细');
+  const detail=add(days,'div');
+  const tags=[];
+  if(x.cases[0].remaining!=null){
+    if(x.deposit>0)tags.push(['押金全损',-x.deposit]);
+    if(x.bonusAfter>0)tags.push(['若房费全部返还并同率预扣',x.bonusAfter]);
+    if(x.mealSaving>0&&!x.shiftHours)tags.push(['若每班一餐免费',x.mealSaving]);
+  }
+  let index=0;
+  for(const [label,change] of tags){
+    const holder=add(options,'label');
+    const opt=add(holder,'input');opt.type='checkbox';opt.value=Math.round(change*100);
+    opt.onchange=()=>{if(opt.checked)for(const peer of options.querySelectorAll('input'))if(peer!==opt)peer.checked=false;drawPath()};
+    add(holder,'span',label+' '+(change>0?'+':'')+usd(change));
+  }
+  function simpleTable(parent,cols,rows){
+    const wrap=add(parent,'div',null,'table');wrap.tabIndex=0;
+    const table=add(wrap,'table'),row=add(add(table,'thead'),'tr');
+    for(const text of cols)add(row,'th',text).scope='col';
+    const body=add(table,'tbody');
+    for(const arr of rows){
+      const tr=add(body,'tr');
+      for(const value of arr)add(tr,'td',value);
+    }
+  }
+  function drawPath(){
+    const c=x.cases[index];
+    [...picks.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    grid.replaceChildren();detail.replaceChildren();
+    const delta=Number(options.querySelector(':checked')?.value||0);
+    function metric(label,value){
+      const tile=add(grid,'div');
+      add(tile,'span',label);
+      add(tile,'strong',usd(value));
+    }
+    metric('税前工资',c.gross);
+    metric('模拟预扣后',c.after);
+    if(c.remaining!=null)metric(delta?'调整后可覆盖其他费用':'可覆盖其他费用',(Math.round(c.remaining*100)+delta)/100);
+    note.textContent=(c.remaining==null?'住房或餐费未确认，仅比较工资。':
+      '已计租金 '+usd(x.rent)+'、每周餐费 '+usd(x.food)+(x.gear!=null?'、装备 '+usd(x.gear):'')+
+      '。还要考虑项目费、机票、通勤和其他花销。')+
+      (tags.length?'每次只改一项，发薪明细保留原情景。':'')+' 计算前提见第 9 项。';
+    warning.textContent=(c.weekly.some(w=>!w.covered)?'部分日期缺工资标准，仅按报价演示。':'')+
+      (x.wait.length?' 等首薪时只算已列开支　'+x.wait.map(w=>w.weeks+' 周 '+usd(w.needs)).join('　/　'):'')+
+      (c.tipTest?' 另看小费情景，每班多留 $10，税前合计变化 '+usd(c.tipIncrease)+'。':'');
+    if(c.checks.length){
+      if(x.outsidePayroll)add(detail,'p','另有 '+usd(x.outsidePayroll)+' 租金不在下列代扣内，已计入上方总支出。');
+      add(detail,'p',x.payroll?'按同期房租从工资扣除演算。付款时点待核。':'房租另付，以下工资未扣租。');
+      simpleTable(detail,['涵盖周次','代扣房租','模拟到账'],c.checks.map(b=>[
+        b.first===b.last?b.first:b.first+'–'+b.last,usd(b.held),usd(b.amount)]));
+    }
+    simpleTable(detail,['周起点','工时','加班时数','加班溢价','税前','模拟预扣后'],c.weekly.map(w=>[
+      w.start,w.hours+' h',w.ot+' h',usd(w.premium),usd(w.gross),usd(w.after)]));
+    add(detail,'p','加班溢价已含在税前工资内。小费、返款、二工均未加进工资。','caption');
+  }
+  x.cases.forEach((c,i)=>{
+    const b=add(picks,'button',c.hours+' h · '+c.label);
+    b.type='button';b.onclick=()=>{index=i;drawPath()};
+  });
+  drawPath();
+  const printOnly=add(box,'div',null,'paper');
+  simpleTable(printOnly,['周工时示例','税前工资','预扣后','可覆盖其他费用'],x.cases.map(c=>[
+    c.hours+' h',usd(c.gross),usd(c.after),usd(c.remaining)]));
+  add(printOnly,'p','不含小费、返款、二工。扣除项目及未计费用见第 9 项。','caption');
+}
+
 const pay=r.earnings,alt=r.comparison||{};
 if(pay&&(alt.checkPair||pay.rows.length>1||alt.wait?.length||pay.overtime?.difference)){
   const box=by('contrast'),ot=pay.overtime;
@@ -330,10 +433,13 @@ by('title').textContent=r.title;
 if(r.location)add(by('where'),'span',r.location);
 if(r.date)add(by('where'),'time','分析日期 '+r.date).dateTime=r.date;
 by('print').onclick=()=>window.print();
+const firstWait=pathData?.wait?.[0],foodWait=pathData?.partialWait?.[0];
 for(const [label,num,show] of [
  ['基础时薪',d.tips==='included'?null:d.rate,usd],[r.review?.hoursText?'文件周工时 · 非保底':'常规周工时',r.review?.hoursText||b.regularHours||(d.hours??null),n=>typeof n==='number'?n+' h':n],
- seasonal?['整季租金 · 一次计入',d.seasonRent,usd]:['参考情景 · 全季净结余',b.net,usd],
- seasonal?['单列押金',d.deposit,usd]:['首薪前需备资金',b.reserve,usd]]){
+ seasonal?['整季租金 · 一次计入',d.seasonRent,usd]:b.net==null&&d.rent!=null?['表列或输入周租',d.rent,usd]:['固定时薪 · 预算结余',b.net,usd],
+ seasonal?['单列押金',d.deposit,usd]:b.reserve!=null?['首薪前需备资金',b.reserve,usd]:
+ firstWait?['等薪 '+firstWait.weeks+' 周 · 已列垫款',firstWait.needs,usd]:
+ foodWait?['等薪 '+foodWait.weeks+' 周 · 仅餐费',foodWait.food,usd]:['首薪前需备资金',b.reserve,usd]]){
   const box=add(by('facts'),'div');
   add(box,'span',label);
   add(box,'b',num==null?'待核实':show(num),num==null?'empty':num<0?'loss':'');

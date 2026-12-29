@@ -133,7 +133,7 @@ def integrate(raw,ctx,report,role,travel,d,hist):
         s[14]['rows'][0]=['人事与薪资','加班说明前后不一。新人淡周实际有多少带薪工时？加班怎样批准和结算？',
             'The overtime descriptions differ. How many paid hours do new hires get in a slow week and how is overtime approved and paid?']
     if f.get('overtimeRate') is not None:
-        s[9]['lines'].append('表列加班时薪 '+usd(f['overtimeRate'])+'。费率不能证明有加班机会，未计入收入。')
+        s[9]['lines'].append('表列加班时薪 '+usd(f['overtimeRate'])+'。费率不能证明有加班机会，基础时薪对照不含加班溢价。')
     if f.get('seasonAverageMinimum'):
         avg=f['seasonAverageMinimum']
         line=brief.pages(raw['evidence'].get('seasonAverageMinimum'))+f' · 材料写整个项目平均每周至少 {avg:g} 小时。单周可以低于该值，核实统计周期及淡周补班。'

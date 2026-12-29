@@ -2,6 +2,8 @@
 import re
 from decimal import Decimal, ROUND_HALF_UP
 
+import narrative
+
 NUM = r'(?:\d{1,3},\d{3}|\d{1,5})(?:\.\d{1,3})?(?!\d|[.,]\d)'
 USD = r'(?:usd\s*\$?|\$)\s*'
 TIP = r'\b(?:tips?|gratuities|gratuity)\b'
@@ -54,8 +56,10 @@ def scan(text,role=None):
         flag('ot',r'\b(?:overtime|ot)\b')
         for m in SCHEDULE.finditer(body):
             a,b = int(m[1]),int(m[2] or m[1])
-            if 0 < a <= b <= (7 if m[3][0]=='d' else 21) and not re.search(r'(?:open|operates?|available)\s*$',body[max(0,m.start()-15):m.start()]):
+            if 0 < a <= b <= (7 if m[3][0]=='d' else 21) and narrative.work_schedule(m):
                 schedules.add((a,b,m[3][0]))
+        for days in narrative.weekly_rotations(body):
+            schedules.add((days,days,'d'))
         for m in OT.finditer(body):
             if different_job(m):
                 found['otherOT'].add(page)
