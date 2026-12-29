@@ -5,7 +5,7 @@ import local_costs
 import re
 
 TITLES = '判断与条件|Offer 核对|雇主历史|职责与培训|工作城市与季节|住宿|交通|生活费|收入与现金流|回本与目标|第二份工作|语言与体验|风险压力测试|匹配与行动|证据与局限'.split('|')
-NAMES = dict(stress.LABELS,minimumAge='岗位最低年龄',seasonAverageMinimum='全季平均工时下限',overtimeRate='表列加班时薪',overtimeAvailable='有加班机会',employer='雇主',role='岗位',state='州',city='工作城市',year='招募年',tips='小费资格',
+NAMES = dict(stress.LABELS,arrivalDate='入住日',seasonRent='整季租金',minimumAge='岗位最低年龄',seasonAverageMinimum='全季平均工时下限',overtimeRate='表列加班时薪',overtimeAvailable='有加班机会',employer='雇主',role='岗位',state='州',city='工作城市',year='招募年',tips='小费资格',
     rentTiming='扣租方式',english='英语要求',guaranteed='书面保障工时',previousHours='上年季节员工填报周均',
     trainingRate='培训时薪',uniform='制服费',airportLow='抵达交通低档',airportHigh='抵达交通高档',
     commute='表列通勤费用',commuteLow='通勤分钟下限',commuteHigh='通勤分钟上限',noticeDays='建议预备天数',
@@ -41,7 +41,7 @@ def value(k,v):
         return num(v)+'%'
     if k in ('weeks','minRentWeeks','trainingWeeks','payPeriod'):
         return num(v)+' 周'
-    if k in stress.LABELS or k in ('trainingRate','airportLow','airportHigh','commute','uniform','overtimeRate'):
+    if k=='seasonRent' or k in stress.LABELS or k in ('trainingRate','airportLow','airportHigh','commute','uniform','overtimeRate'):
         return usd(v)
     return num(v)
 
@@ -195,7 +195,7 @@ def partial(s,risk,d,finance,food):
         s['lines'].append('指定周数下全季基础税前 '+usd(finance['base']['gross'])+'，模拟预扣后 '+usd(finance['base']['after'])+'。')
 
 
-def money_sections(s,d,fin,ctx,meal):
+def money_sections(s,d,fin,ctx,meal,blocked=False):
     b=fin['base']
     th=fin['thresholds']
     scenarios={item['code']:item for item in fin['cases']}
@@ -203,7 +203,8 @@ def money_sections(s,d,fin,ctx,meal):
         if ctx[k]:
             s[9]['lines'].append(title+' · '+'，'.join(label(x)+' '+value(x,v) for x,v in ctx[k].items()))
     if b['net']==None:
-        partial(s[9],s[13],d,fin,meal)
+        if not blocked:
+            partial(s[9],s[13],d,fin,meal)
         s[9]['lines'].append('全季结余待补 · '+'、'.join(fin['missing']))
         s[10]['lines'].append('先将一次性费用、全程租金、生活费和不退押金相加。减去培训预计到手，除以常规有薪周数和预扣后时薪，即为常规周回本工时。')
         if b['weeklyGross']!=None and d.get('rent')!=None:
@@ -219,11 +220,12 @@ def money_sections(s,d,fin,ctx,meal):
                 rows.append([r['label'],num(r['hours']),usd(r['gross']),usd(r['after']),usd(r['totalCost']),usd(r['net'])])
             if r['code']!='base':
                 risk.append([r['label'],usd(r['net']),usd(r['net']-b['net']),usd(r['reserve']),usd(r['peak'])])
-        s[9]['lines'].append('参考情景 · 计租 '+str(b['rentWeeks'])+' 周，首薪前需备 '+usd(b['reserve'])+'，全程最高需备 '+usd(b['peak'])+'，对比本人现金的最大缺口 '+usd(b['peakGap'])+'。')
+        if not blocked:
+            s[9]['lines'].append('参考情景 · 计租 '+str(b['rentWeeks'])+' 周，首薪前需备 '+usd(b['reserve'])+'，全程最高需备 '+usd(b['peak'])+'，对比本人现金的最大缺口 '+usd(b['peakGap'])+'。')
         if b['back']!=None:
             s[9]['lines'].append('计入末次发薪与费用后，从第 '+str(b['back'])+' 天起累计收支持续不低于零。到账可能晚于离职日。')
         s[10]['lines'].extend(['培训后常规每周至少 '+num(th['breakEven'])+' 小时可回本。按全期平均折合 '+num(th['allWeeksBreakEven'])+' 小时 / 周。每个常规周都少一小时，全季少 '+usd(th['hourImpact'])+'。',
-            '回本上限 · 周租 '+usd(th['maxRent'])+' 或行前项目费与机票 '+usd(th['maxUpfront'])+'。每次只改变一项。'])
+            ('回本上限 · 整季租金 ' if blocked else '回本上限 · 周租 ')+usd(th['maxRent'])+' 或行前项目费与机票 '+usd(th['maxUpfront'])+'。每次只改变一项。'])
         if d.get('target')!=None:
             s[10]['lines'].append('若目标净攒 '+usd(d['target'])+'，常规每周需要 '+num(th['targetHours'])+' 小时，参考结余离目标还差 '+usd(max(d['target']-b['net'],0))+'。')
         s[13]['lines'].append('缩短行程与人仍在当地却整周无薪的支出不同。延长工作须先核本人许可日期与实际班次。逐项试算不等于最坏情况。')
@@ -329,7 +331,9 @@ def build(raw,ctx,m,region,hist,role,d,fin,cal):
         s[5]['lines'].append('工作州核查 · '+region.get('wageNote','核实工作期适用的工资规定。'))
         for k,name in [('labor','州劳动部门'),('wage','联邦工资表'),('tax','州税务')]:
             link(s[5],name+' · 查询入口 '+region.get('checked',''),region.get(k))
-    s[6]['lines'].append('文件周费 '+usd(f.get('rent'))+'，押金 '+usd(f.get('deposit'))+'，支付方式 '+value('rentTiming',f.get('rentTiming'))+'。签前确认每人还是每房、床位、最低租期、水电、提前退宿和失去岗位后搬离时限。')
+    if not raw.get('lease',{}).get('suppressWeekly'):
+        s[6]['lines'].extend(raw.get('lease',{}).get('lines',[]))
+        s[6]['lines'].append('文件周费 '+usd(f.get('rent'))+'，押金 '+usd(f.get('deposit'))+'，支付方式 '+value('rentTiming',f.get('rentTiming'))+'。签前确认每人还是每房、床位、最低租期、水电、提前退宿和失去岗位后搬离时限。')
     if f.get('commute')!=None:
         s[7]['lines'].append('材料通勤报价 '+usd(f['commute'])+'，核实计费单位和适用班次，未自动带入个人预算。')
     if f.get('commuteLow')!=None:
@@ -340,7 +344,7 @@ def build(raw,ctx,m,region,hist,role,d,fin,cal):
     meal=locality(s,m,f)
     if f.get('noticeDays')!=None:
         s[9]['lines'].append('建议备 '+num(f['noticeDays'])+' 天生活费，首薪到账日需另查。工资代扣与提前交租应分开。')
-    money_sections(s,d,fin,ctx,meal)
+    money_sections(s,d,fin,ctx,meal,raw.get('lease',{}).get('suppressWeekly'))
     s[11]['lines'].append('先向本人 Sponsor 确认额外岗位、雇主审核、准许开工时间和证明要求，未确认前不要开工。核对主岗临时调班、休息时间、通勤和额外扣费后再看净增加。主岗测算不含二工。')
     link(s[11],'核查入口 · 美国国务院 Summer Work Travel','https://j1visa.state.gov/programs/summer-work-travel/')
     s[12]['lines'].extend(['文件英语要求 · '+num(f.get('english'))+'。'+role['language'],'问新人能参加哪些员工活动，休息日能否与同事错峰安排，活动费和回程是否另付。'])

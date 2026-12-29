@@ -23,7 +23,7 @@ REQUIRED = ('rate','hours','weeks','trainingWeeks','pct') + COSTS
 
 def _normalize(data, notes):
     d = {}
-    for key, label in LABELS.items():
+    for key, label in dict(LABELS,seasonRent='整季租金').items():
         x = data.get(key)
         d[key] = None
         if x is None:
@@ -56,7 +56,13 @@ def _normalize(data, notes):
     if d['trainingWeeks'] and d['weeks'] and d['trainingWeeks'] > d['weeks']:
         d['trainingWeeks'] = None
         notes.append('培训周数超过在岗周数，请核对。')
-    if d['minRentWeeks'] is None and data.get('minRentWeeks') is not None:
+    if data.get('seasonRent') is not None:
+        if d['seasonRent'] is None or data.get('rent') is not None:
+            d['rent'] = d['seasonRent'] = None
+            notes.append('整季与逐周计价冲突或金额无效，暂停租金计算。')
+        else:
+            notes.append('按整季总额只计一次，缩短工期仍按原价演算。延长住宿须另核费用。')
+    elif d['minRentWeeks'] is None and data.get('minRentWeeks') is not None:
         d['rent'] = None
         notes.append('最低租期无效，暂不计算租金合计。')
     elif d['minRentWeeks'] is None:
@@ -73,7 +79,7 @@ def _available(d, *keys):
 
 
 def _can_time(d):
-    return (_available(d, 'payPeriod', 'firstPayDay', 'rentTiming', 'weeks')
+    return (d['seasonRent'] is None and _available(d, 'payPeriod', 'firstPayDay', 'rentTiming', 'weeks')
             and d['firstPayDay'] >= 7*min(d['payPeriod'], d['weeks'])
             and (d['refund'] == 0 or d['refundDay'] is not None))
 
@@ -123,12 +129,14 @@ def _row(d, code, label, off=False, quote=False):
     row['gross'] = money.cents(gross)
     if d['pct'] is not None:
         row['after'] = money.cents(gross*(1-d['pct']/100))
-    if not _available(d, *COSTS):
+    if not _available(d, *COSTS[1:]) or d['rent'] is None and d['seasonRent'] is None:
         return row
     billed = max(w,d['minRentWeeks'] or 0)
-    row['rentWeeks'] = billed
+    fixed = d['seasonRent'] is not None
+    row['rentWeeks'] = None if fixed else billed
+    rent = d['seasonRent'] if fixed else billed*d['rent']
     cost = (d['upfront']+d['gear']+d['arrival']+d['departure']+d['travel']+d['deposit']-d['refund']
-            + w*(d['food']+d['transport']+d['other']) + billed*d['rent'])
+            + w*(d['food']+d['transport']+d['other']) + rent)
     row['totalCost'] = cost
     if row['after'] is not None:
         row['net'] = row['after'] - cost
@@ -144,9 +152,10 @@ def _thresholds(d, base, notes):
     rate = d['rate']*(1-d['pct']/100)
     t, w, cost = d['trainingWeeks'], d['weeks'], base['totalCost']
     result['allWeeksBreakEven'] = money.need_hours(cost,rate*w)
-    room = base['net'] + d['rent']*base['rentWeeks']
+    periods = base['rentWeeks'] or 1
+    room = base['net'] + (d['seasonRent'] if d['seasonRent'] is not None else d['rent']*periods)
     if room >= 0:
-        result['maxRent'] = (room/base['rentWeeks']).quantize(money.CENT,rounding=ROUND_FLOOR)
+        result['maxRent'] = (room/periods).quantize(money.CENT,rounding=ROUND_FLOOR)
     else:
         notes.append('即使全季免租，按参考工时仍不能回本。')
     if base['net'] + d['upfront'] >= 0:
@@ -180,10 +189,12 @@ def analyze(data):
     """Flat input; outputs are JSON-compatible. None means unknown, not zero."""
     notes = ['统一基础时薪，仅计主岗，不含小费、加班溢价、二工及退税。预扣只作假设。各情景单独变动，不赋概率。']
     d = _normalize(data,notes)
-    missing = [LABELS[k] for k in REQUIRED if d[k] is None]
+    missing = [LABELS[k] for k in REQUIRED if d[k] is None and not (k=='rent' and d['seasonRent'] is not None)]
     if d['trainingWeeks'] and d['trainingHours'] is None:
         missing.append(LABELS['trainingHours'])
-    if not _can_time(d):
+    if d['seasonRent'] is not None:
+        notes.append('固定租金的付款时点单独核算，见第 6、13 项。')
+    elif not _can_time(d):
         notes.append('首薪时间、发薪周期、付款方式或退款日期不全，或首薪早于首个周期结束，暂不输出现金低点。')
     if d['cash'] is None:
         notes.append('未提供可用资金，无法计算相对本人资金的缺口。')

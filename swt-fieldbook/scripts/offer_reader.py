@@ -9,6 +9,7 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 import conditions
+import lease
 from terms import Terms, join_wrapped
 
 REF = Path(__file__).resolve().parents[1] / "references"
@@ -305,7 +306,25 @@ def read_text(text):
             warn("swim_distance", f"泳测同时写 {n} 码（约 {n*0.9144:.1f} 米）与 {n} 米，请核对泳池单位及分岗要求。", swimmers[n,"m"] | swimmers[n,"y"])
     if chores and re.search(r"(?i)reception|front desk|guest service|front office", fields["role"] or ""):
         warn("mixed_duties", "前台岗位还涉及布草、清洁或清运，请确认实际部门和轮岗比例。", refs("role")+chores)
-    missing = [k for k in ("employer","role","city","state","rate","hours","rent") if fields[k] is None]
+    housing = result["lease"] = lease.parse(text, fields, terms.items)
+    result["issues"].extend(housing["issues"])
+    if housing["suppressWeekly"]:
+        fields["rent"] = fields["rentTiming"] = None
+        # A weekly template label can actually contain a season total. Keep the
+        # discrepancy in lease.issues, never pass the number to weekly budgets.
+        if housing["total"] is not None:
+            terms.items[:] = [t for t in terms.items if t["key"] != "rent" or t["unit"] != "USD/week"]
+            evidence["seasonRent"] = housing["pages"]
+        if housing["deposit"] is not None:
+            if fields["deposit"] not in (None,housing["deposit"]) or "conflict_deposit" in {i["code"] for i in problems}:
+                warn("lease_deposit", "表格与正文的押金金额不一致，请先核实本人应付金额。", housing["pages"])
+                fields["deposit"] = housing["deposit"] = None
+            else:
+                fields["deposit"] = housing["deposit"]
+                evidence["deposit"] = housing["pages"]
+        elif any(i["code"]=="lease_deposit" for i in problems) or any(o["deposit"] is not None for o in housing["options"]):
+            fields["deposit"] = None
+    missing = [k for k in ("employer","role","city","state","rate","hours","rent") if fields[k] is None and not (k=="rent" and housing["total"] is not None)]
     if missing:
         warn("missing_fields", "未确认字段（不可补零）：" + "、".join(missing), [])
     return result

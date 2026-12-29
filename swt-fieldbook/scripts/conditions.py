@@ -79,6 +79,7 @@ def details(text,raw):
     """Examples from schedules and tip ranges are separate from contractual pay."""
     work_checks(text,raw)
     terms=raw.setdefault('terms',[])
+    deposit_parts(text,raw)
     for p,page in enumerate(text.split('\f'),1):
         line=' '.join(page.lower().split())
         def add(key,value,unit,section,message,**extra):
@@ -86,6 +87,25 @@ def details(text,raw):
             item.update(extra)
             if item not in terms:
                 terms.append(item)
+        city=raw.get('fields',{}).get('city')
+        if city:
+            for match in re.finditer(r'\b(?i:social security office|orientation|check[- ]?in)\b[^.]{0,85}\barrival (?:in|to) ([A-Z][A-Za-z-]*(?: [A-Z][A-Za-z-]*){0,3})[.!\n]',page):
+                if match[1].casefold()!=city.casefold() and match[1].lower() not in ('us','usa','the united states','america','united states'):
+                    raw['issues'].append(dict(code='arrival_city',pages=[p],message='报到或社保指引中的抵达城市与工作城市不同。可能是中转或旧模板，订票前向项目方核对。'))
+                    break
+        for m in re.finditer(r'\b(?:you|employees|participants|staff) (?:will |can expect to )?average (\d{1,3}) (?:hours?|hrs?) (?:per|a|each) week\b',line):
+            avg=int(m[1])
+            if 0<avg<=168:
+                add('statedAverage',avg,'h/week',5,f'正文写平均每周 {avg} 小时。核对统计期间及实际带薪时间，不能当作单周保底。')
+                bounds=[t for t in terms if t['key']=='hours' and t['basis'] in ('average','estimated') and
+                        (t['op']=='=' and t['value']!=avg or t['op'] in ('>','<') and t['value']==avg)]
+                if bounds:
+                    raw['issues'].append(dict(code='average_mismatch',pages=sorted({p,*[t['page'] for t in bounds]}),
+                        message=f'正文平均 {avg} 小时与工时栏口径不同，核实实际付薪、淡周与统计周期。'))
+        for m in re.finditer(r'\b([1-7]) days? (?:per |a |each |/)week\s*[,;x×·-]?\s*(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2}) hours? (?:per |a |each |/)day\b',line):
+            days,low,high=map(int,m.groups())
+            if 0<low<=high<=24 and not re.search('(?:not |up to |to |[-–])$',line[:m.start()]):
+                add('scheduleRange',low*days,'h/week',5,f'典型班表按 {days} 天 × 每天 {low}–{high} 小时折合 {days*low}–{days*high} 小时。休息和临时调班会影响付薪，不能据此增加预算。',op='range',high=days*high)
         for m in re.finditer(r'\b(\d{1,2}(?:\.\d+)?)\s*(?:hrs?|hours?)\s*(?:per|a|each|/)\s*day\s*[,;x×·-]?\s*(\d)\s*days?\s*(?:per|a|each|/)\s*week\b',line):
             length,days=float(m[1]),int(m[2])
             if not (0<length<=24 and 1<=days<=7) or re.search(r'[-–\d.]$|up to $|not $|to $',line[:m.start()]):
@@ -102,9 +122,56 @@ def details(text,raw):
                 break
         if re.search(r'(?:move out|leave|vacate|refus\w*|not to move into)[^.]{0,115}(?:housing|dorm|accommodation)[^.]{0,85}(?:required to resign|terminat\w*|lose (?:your|their) job)',line):
             raw['issues'].append(dict(code='housing_job',pages=[p],message='拒住或提前搬离可能影响工作资格。签约前核实住宿绑定、解约、转岗和搬离期限。'))
-        if re.search(r'(?:not (?:be )?eligible for (?:a )?refund of (?:the )?(?:housing |security )?deposit|forfeit (?:the|your|their) (?:housing |security )?deposit|deposit (?:will not be refunded|will be forfeited))',line):
+        if re.search(r'(?:not (?:be )?eligible for (?:a )?refund of (?:(?:the|their|your) )?(?:housing |security )?deposit|forfeit (?:the|your|their) (?:housing |security )?deposit|deposit (?:will not be refunded|will be forfeited)|(?:not be|won[’\']t be|cannot be) refunded (?:your |the |their )?(?:housing |security )?deposit)',line):
             add('refundRisk',None,'unknown',6,'文件列有不退押金情形，核对提前离职、搬离、损坏等条件及押金总额。')
         if re.search(r'deposit[^.]{0,95}(?:returned|refunded)[^.]{0,85}(?:if|provided|subject to)[^.]{0,65}(?:clean|damage)',line):
             add('refundCondition',None,'unknown',6,'退押金附清洁或无损条件。入住、退宿时保留检查记录，核实季末与提前离职的退款规则。')
         if re.search(r'(?:uniform|supplies|equipment)[^.]{0,170}(?:over|from|across|in) (?:the )?(?:first )?(?:several|multiple|a few|two|three|four|\d+) (?:paychecks?|pay checks?|pay periods?)',line):
             add('installments',None,'unknown',9,'制服或用品费提及分次扣款，需确认各期金额。不能将其当作房租代扣。')
+
+
+def deposit_parts(text,raw):
+    """Reconcile components only against one identified deposit, never gross up a fee."""
+    from terms import CUR,NUM
+    terms=raw['terms']
+    total=raw.get('fields',{}).get('deposit')
+    if not total:
+        return
+    parts={'fee':set(),'refund':set()}
+    pages=set(raw.get('evidence',{}).get('deposit',[]))
+    for t in terms:
+        if t['basis']=='included_fee' and t['op']=='=':
+            parts['fee'].add(t['value'])
+            pages.add(t['page'])
+        if t['key']=='deposit' and t['basis']=='nonrefundable' and t['value']==total:
+            parts['fee'].add(total)
+            pages.add(t['page'])
+    for p,page in enumerate(text.split('\f'),1):
+        line=' '.join(page.lower().split())
+        for m in re.finditer(CUR+'('+NUM+r') (?:usd )?(?:of|from) (?:the |your |this )?(?:(?:housing|security|rental) )?deposit (?=(.{1,80}))',line):
+            phrase=re.split(r'[\$.;]',m[2])[0]
+            value=float(m[1].replace(',',''))
+            if re.match(r'(?:(?:is|will be|shall be) )?(?:(?:a |an )?non[- ]?refundable|not refundable)',phrase):
+                parts['fee'].add(value)
+            elif re.match(r'(?:(?:is|will be|may be|shall be|can be) )?(?:refund(?:able|ed)|returned)',phrase):
+                parts['refund'].add(value)
+            else:
+                continue
+            pages.add(p)
+    if not any(parts.values()):
+        return
+    fee=next(iter(parts['fee']),None)
+    refund=next(iter(parts['refund']),None)
+    if (any(len(v)>1 for v in parts.values()) or max(fee or 0,refund or 0)>total or
+        (fee is not None and refund is not None and round(fee+refund,2)!=total)):
+        raw['issues'].append(dict(code='deposit_breakdown',pages=sorted(pages),
+            message='押金内扣费、退款与总额未对平。分开核实，不把费用再扣一次。'))
+        raw['depositTerms']=dict(total=total,conflict=True,pages=sorted(pages))
+        return
+    cap=round(total-fee,2) if fee is not None else refund
+    raw['depositTerms']=dict(total=total,nonrefundable=fee,refundCap=cap,pages=sorted(pages),conflict=False)
+    msg=f'押金共 {total:g} 美元。'
+    if fee is not None:
+        msg+=f'内含不退部分 {fee:g} 美元，不再另扣。'
+    msg+=f'按已列条款至多退 {cap:g} 美元，须核实履约条件及退款日期。'
+    raw['issues'].append(dict(code='deposit_limit',pages=sorted(pages),message=msg))

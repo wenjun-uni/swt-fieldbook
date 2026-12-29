@@ -26,6 +26,14 @@ UNITS = {"h/week":" 小时", "USD/week":" 美元/周", "USD/month":" 美元/月"
          "USD/hour":" 美元/小时", "USD":" 美元", "mi":" 英里", "km":" 公里", "unknown":"（单位待核）"}
 
 
+def waived(line):
+    """Only an explicit waiver in the deposit clause. A refund is a separate question."""
+    return bool(re.search(r'\b(?:no (?:security |housing |rental )?deposit (?:is )?required|'
+                          r'(?:security |housing |rental )?deposit(?: of)?(?: (?:usd\s*|\$)\s*[\d.,]+)? '
+                          r'(?:(?:is|will be) )?(?:not required|waived)|'
+                          r'(?:usd\s*|\$)\s*[\d.,]+ (?:security |housing |rental )?deposit (?:is |will be )?(?:not required|waived))\b',line))
+
+
 def quote(s):
     m = QUOTE.match(s.strip())
     if not m:
@@ -123,7 +131,7 @@ class Terms:
         if RENT.fullmatch(label) and re.search(r"rent|housing|accommodation|per week|estimated weekly",label):
             rent = value
         else:
-            m = re.search(r"\b(?:rent|housing|accommodation)(?: costs?| is| will be)\s+((?:up to )?(?:usd|\$).*)",line)
+            m = re.search(r"\b(?:rent|housing|accommodation)(?: costs?| is| will (?:be|cost))\s+((?:(?:up to|approximately|about|around|estimated) )?(?:usd|\$).*)",line)
             rent = m[1] if m else ""
         q = quote(rent)
         if rent in ("free","provided free","no charge"):
@@ -139,7 +147,7 @@ class Terms:
             elif q[0] == "range":
                 self.warn("rent_range","住宿价格有区间，需确认房型及实际周租。",[p])
 
-        deposit = re.search(r"\bdeposit(?: amount)?(?: of| is| will be| required)?\s*[:=-]?\s*(.*)",line)
+        deposit = re.search(r"\bdeposit(?: amount)?(?: of| is(?: required)?| will be(?: required)?| required)?\s*[:=-]?\s*(.*)",line)
         if label in ("deposit","housing deposit","security deposit","housing deposit amount","amount of deposit"):
             d = value
         elif deposit and not re.search(r"\b(?:direct|key|uniform|equipment|bike|bicycle|cash|damage to equipment) deposit",line):
@@ -150,6 +158,9 @@ class Terms:
         if not q:
             pre = re.search(r"("+CUR+NUM+r") (?:non[- ]?)?(?:refundable )?(?:housing |security )?deposit\b",line)
             q = quote(pre[1]) if pre else None
+        if waived(line) and not re.search(r"\b(?:key|uniform|equipment|bike|direct) deposit",line):
+            self.put("deposit",0,p)
+            q = None
         if d in ("no","none"):
             self.put("deposit",0,p)
         if q and not re.match(r"\d+ (?:days?|weeks?|months?)\b",d):

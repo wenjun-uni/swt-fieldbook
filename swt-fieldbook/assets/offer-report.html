@@ -148,6 +148,16 @@ tr{break-inside:avoid}
 #audit{font-size:9pt}
 }
 #readout{margin:15px 0 5px;padding:19px clamp(16px,3vw,40px);border:1px solid #cadbcf;border-radius:12px;background:#edf2e9}
+#rent-plan{border:1px solid #d7d7c6;padding:20px clamp(16px,3vw,40px);border-radius:12px;margin-top:12px;background:var(--chalk)}
+#rent-plan .kicker{color:var(--rust)}
+#rent-plan h2{font-size:20px;margin:6px 0}
+#rent-plan p{margin:6px 0}
+#rent-plan ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:10px;list-style:none;padding:0;margin:16px 0}
+#rent-plan li{background:#f1f3ea;padding:12px;border-radius:6px;border-top:3px solid var(--green)}
+#rent-plan strong{display:block;font:500 24px/1.5 Georgia,serif}
+#rent-plan button{margin:6px 6px 4px 0}
+#rent-plan [aria-pressed=true]{background:var(--pine);color:white}
+@media print{#rent-plan{display:none}}
 #readout .kicker{color:var(--rust);margin-bottom:5px}
 #readout strong{font-size:18px;color:var(--pine)}
 #readout p{margin:4px 0}
@@ -160,7 +170,7 @@ tr{break-inside:avoid}
 <body id="start">
 <div class="wrap">
 <header class="top">
-<a href="#start" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#113e35"/><path d="M23 5 18 18 9 27 14 14Z" fill="#f5e7ce"/><path d="M23 5 18 18 14 14Z" fill="#ff925b"/></svg>SWT Fieldbook <small>OFFER REVIEW · 06</small></a>
+<a href="#start" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#113e35"/><path d="M23 5 18 18 9 27 14 14Z" fill="#f5e7ce"/><path d="M23 5 18 18 14 14Z" fill="#ff925b"/></svg>SWT Fieldbook <small>OFFER REVIEW · 07</small></a>
 <button id="print" type="button">打印 / 存为 PDF</button>
 </header>
 <div class="hero">
@@ -178,12 +188,13 @@ tr{break-inside:avoid}
 <div class="mast"><div class="head"><div class="kicker">SUMMER WORK TRAVEL · 岗位分析</div><h1 id="title"></h1><div id="where"></div></div><a class="cta" href="#try">调整预算试算 ↓</a></div>
 </div>
 <div id="facts" aria-label="参考情景，金额均为美元"></div>
+<section id="rent-plan" hidden aria-label="住宿付款与首薪"></section>
 <section id="readout" hidden aria-label="文件识别和待核事项"></section>
 <div class="layout">
 <aside><details id="toc"><summary>报告目录</summary><nav id="nav" aria-label="报告章节"></nav></details></aside>
 <main id="report"></main>
 </div>
-<footer class="foot"><span>SWT Fieldbook · 6.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
+<footer class="foot"><span>SWT Fieldbook · 7.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
 </div>
 <template id="calculator">
 <section id="try" aria-label="个人预算试算">
@@ -195,7 +206,7 @@ tr{break-inside:avoid}
 <label class="toggle"><input type="checkbox" id="off">少一个常规有薪周，房租与生活费照付</label>
 <div id="live" role="status" aria-live="polite" aria-atomic="true"><div id="outTitle"></div><strong id="amount"></strong><p id="detail"></p><p id="note"></p></div>
 <div id="analysis"></div>
-<p class="caption">只按主岗基础时薪估算，培训同薪。预扣仅用于模拟，不计小费、加班溢价、二工或退税。未列最低租期时暂按在岗周数计租。试算不代表可获批的工作时长。</p>
+<p class="caption">只按主岗基础时薪估算，培训同薪。预扣仅用于模拟，不计小费、加班溢价、二工或退税。周租按在岗周数与最低租期中的较长者计费，季租只计一次。试算不代表可获批的工作时长。</p>
 </section>
 </template>
 <noscript>请在允许本地 JavaScript 的浏览器打开此报告。</noscript>
@@ -212,6 +223,38 @@ function add(parent,tag,text,cls){
 }
 const usd=n=>n==null?'待核实':n.toLocaleString('en-US',{style:'currency',currency:'USD'});
 const d=r.data,b=r.finance.base;
+const seasonal=d.seasonRent!=null,unresolved=r.lease?.suppressWeekly&&!seasonal;
+const flows=r.season?.flows||[];
+if(flows.length){
+  const box=by('rent-plan');
+  box.hidden=false;
+  add(box,'div','住宿付款日历　/　独立演算','kicker');
+  add(box,'h2','首薪什么时候到账，会改变要先垫多少钱');
+  add(box,'p','以下按第 9 项所列成本演算，未列费用另备。切换方案不会叠加房租。','caption');
+  const picker=add(box,'div'),out=add(box,'div');
+  out.setAttribute('aria-live','polite');
+  function draw(x){
+    for(const button of picker.children)button.setAttribute('aria-pressed',String(button.item===x));
+    out.replaceChildren();
+    add(out,'p',x.start+' 起算 '+x.weeks+' 周，首笔工资'+(x.firstDate?'假设于 '+x.firstDate+' 到账':'时间待核')+'。');
+    const list=add(out,'ol');
+    for(const pay of x.payments){
+      const item=add(list,'li');
+      add(item,'span',pay.date,'caption');
+      add(item,'strong',usd(pay.total));
+      add(item,'span','租金 '+usd(pay.rent)+(pay.deposit?' ＋ 押金 '+usd(pay.deposit):''),'caption');
+    }
+    add(out,'b','首薪前需备 '+usd(x.beforeFirst)+'　·　最高需备 '+usd(x.peak)+'（'+x.peakDate+'）');
+    if(x.gap!=null)add(out,'p','对比输入的可用资金，缺口 '+usd(x.gap)+'。');
+    add(out,'p','同日先付款再计工资。原件和押金条件见第 6 项，逐项假设与其他发薪情景见第 9、13 项。','caption');
+  }
+  for(const x of flows){
+    const button=add(picker,'button','方案 '+x.option+' · 第 '+x.firstDay+' 天发薪');
+    button.type='button';button.item=x;
+    button.onclick=()=>draw(x);
+  }
+  draw(flows[0]);
+}
 document.title=r.title+' · SWT Fieldbook';
 by('title').textContent=r.title;
 if(r.location)add(by('where'),'span',r.location);
@@ -219,7 +262,8 @@ if(r.date)add(by('where'),'time','分析日期 '+r.date).dateTime=r.date;
 by('print').onclick=()=>window.print();
 for(const [label,num,show] of [
  ['基础时薪',d.tips==='included'?null:d.rate,usd],[r.review?.hoursText?'文件周工时 · 非保底':'常规周工时',r.review?.hoursText||b.regularHours||(d.hours??null),n=>typeof n==='number'?n+' h':n],
- ['参考情景 · 全季净结余',b.net,usd],['首薪前需备资金',b.reserve,usd]]){
+ seasonal?['整季租金 · 一次计入',d.seasonRent,usd]:['参考情景 · 全季净结余',b.net,usd],
+ seasonal?['单列押金',d.deposit,usd]:['首薪前需备资金',b.reserve,usd]]){
   const box=add(by('facts'),'div');
   add(box,'span',label);
   add(box,'b',num==null?'待核实':show(num),num==null?'empty':num<0?'loss':'');
@@ -230,7 +274,9 @@ if(r.review){
   add(box,'div','文件初读　/　'+({title:'岗位名称',duties:'按职责推断',unknown:'岗位待确认'}[x.basis]||'待核实'),'kicker');
   add(box,'strong',x.role);
   const active=x.activities.filter(a=>a.status==='listed');
-  if(active.length)add(box,'p',active.map(a=>a.label).join('　·　'));
+  const primary=active.filter(a=>a.priority==='primary'),safety=active.filter(a=>a.priority==='safety');
+  if(active.length)add(box,'p',(primary.length?'优先核实　':'')+(primary.length?primary:active).map(a=>a.label).join('　·　'));
+  if(safety.length&&primary.length)add(box,'p','安全责任　'+safety.map(a=>a.label).join('　·　'));
   if(x.checks.length)add(box,'p','先核实　'+x.checks[0]);
   const more=add(box,'details');
   add(more,'summary','查看核实清单和原件页码　·　'+x.checks.length+' 项待核实');
@@ -240,7 +286,7 @@ if(r.review){
   if(x.activities.length||x.terms.length){
     add(more,'p','以下仅列自动识别的线索。复核变更及本次试算取值见第 2、15 项。','caption');
     const items=add(more,'ul');
-    for(const a of x.activities)add(items,'li','第 '+a.pages.join('、')+' 页 · '+statuses[a.status]+' · '+a.label);
+    for(const a of x.activities)add(items,'li','第 '+a.pages.join('、')+' 页 · '+(a.reason||statuses[a.status])+' · '+a.label);
     for(const t of x.terms)add(items,'li','第 '+t.page+' 页 · '+t.message);
   }
 }
@@ -310,6 +356,10 @@ const fields={
  minRentWeeks:'最低租期 (周)',food:'每周餐费',transport:'每周通勤',other:'每周杂费',
  arrival:'到达交通',gear:'装备费',departure:'离开交通',travel:'额外旅行费',deposit:'押金',refund:'预计退押金额'
 };
+if(seasonal||unresolved){
+  fields.rent=seasonal?'整季房租（总额）':'租约未确认';
+  delete fields.minRentWeeks;
+}
 const initial={},weekFields=['weeks','trainingWeeks','minRentWeeks'];
 for(const [i,[key,label]] of Object.entries(fields).entries()){
   const input=add(add(by(i<4?'primary':'secondary'),'label',label),'input');
@@ -319,6 +369,8 @@ for(const [i,[key,label]] of Object.entries(fields).entries()){
   input.step=weekFields.includes(key)?'1':'0.01';
   input.placeholder=key==='minRentWeeks'?'按在岗周数':'待填';
   initial[key]=key==='rate'&&d.tips==='included'?'':d[key]??'';
+  if(key==='rent'&&seasonal)initial.rent=d.seasonRent;
+  if(key==='rent'&&unresolved){input.disabled=true;input.placeholder='待核实合同'}
   input.addEventListener('input',recalc);
 }
 function show(title,amount,detail,note){
@@ -455,6 +507,10 @@ function recalc(){
   if(invalid.length)return show('请核对数值','',invalid.join('、'),'周数填整数，其他项目最多两位小数。');
   if(x.trainingWeeks>x.weeks&&x.weeks!=null)return show('请核对培训周数','','','培训周数不能超过在岗周数。');
   if(x.deposit!=null&&x.refund>x.deposit)return show('请核对押金','','','预计退押金额不能大于押金。');
+  const parts=r.lease?.depositTerms;
+  if(parts?.conflict)return show('押金明细待核','','','押金内扣费和退款未对平，暂不计算净结余。');
+  if(parts?.refundCap!=null&&x.deposit===Math.round(parts.total*100)&&x.refund>Math.round(parts.refundCap*100))
+    return show('请核对退押金额','','','按原件最多可退 '+usd(parts.refundCap)+'，不能把不退的费用加回。');
   if(x.deposit===0&&x.refund==null)x.refund=0;
   const need=['rate','weeks','hours','trainingWeeks'];
   if(x.trainingWeeks>0)need.push('trainingHours');
@@ -468,7 +524,8 @@ function recalc(){
   const grossText='全季 '+h/100+' 小时 · 税前 '+usd(Number((gross+50n)/100n)/100);
   if(x.pct==null)return show('预扣比例待确认','',grossText,'填写预扣假设后计算预扣后收入。');
   const after=Number((gross*BigInt(10000-x.pct)+500000n)/1000000n);
-  const billed=Math.max(x.minRentWeeks??0,w);
+  if(unresolved)return show('租约待确认','',grossText,'住房金额或计价单位未确认，已暂停按周计费与结余试算。');
+  const billed=seasonal?1:Math.max(x.minRentWeeks??0,w);
   const costs={rent:billed,food:w,transport:w,other:w,upfront:1,arrival:1,gear:1,departure:1,travel:1,deposit:1,refund:-1};
   let spent=0;
   for(const [key,n] of Object.entries(costs)){
@@ -476,7 +533,7 @@ function recalc(){
     if(key==='refund'&&x.deposit==null)continue;
     spent+=x[key]*n;
   }
-  const detail=grossText+' · 预扣后 '+usd(after/100)+' · 计租 '+billed+' 周 · '+(absent.length?'已知支出 ':'净支出 ')+usd(spent/100);
+  const detail=grossText+' · 预扣后 '+usd(after/100)+(seasonal?' · 整季计租一次 · ':' · 计租 '+billed+' 周 · ')+(absent.length?'已知支出 ':'净支出 ')+usd(spent/100);
   const left=after-spent;
   if(absent.length){
     return show(left>=0?'可覆盖其余费用的金额':'已知支出超出收入',usd(Math.abs(left)/100),detail,
@@ -490,7 +547,8 @@ function recalc(){
   const range=n&&d.hoursHigh!=null&&target>d.hoursHigh?'所需工时超出材料预计高档。':'';
   show('试算 · 全季净结余',usd(left/100),detail,(skip?'第 '+(t+1)+' 周无薪。':'')+threshold+range);
   sensitivity(x,n,unit,fixed,spent);
-  timeline(x,skip,left);
+  if(!seasonal)timeline(x,skip,left);
+  else add(by('analysis'),'p','这里只调整总支出。上方付款日历和第 13 项保留报告生成时的发薪假设。','caption');
 }
 by('off').onchange=recalc;
 function reset(){

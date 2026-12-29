@@ -17,11 +17,12 @@ import logistics
 import conditions
 import review
 import stress
+import season
 
 BASE = Path(__file__).resolve().parents[1]
 SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions'}
-COST_KEYS = set(stress.LABELS) | {'rentTiming','tips'}
-STRINGS = {'employer','role','city','state','english','start','end','earliestStart','latestStart','earliestEnd','latestEnd'}
+COST_KEYS = set(stress.LABELS) | {'rentTiming','tips','arrivalDate'}
+STRINGS = {'arrivalDate','employer','role','city','state','english','start','end','earliestStart','latestStart','earliestEnd','latestEnd'}
 PERSONAL = r'@|https?://|\b\d{3}[- .]\d\d[- .]\d{4}\b|(?:\+?\d[ .()\-]*){9,}|\b(?:passport|sevis|ssn|social security|e-?mail|name of employee)\b'
 
 
@@ -111,6 +112,11 @@ def validated(c):
 def create(path,context=None,online=False):
     ctx=validated(context or {})
     raw=offer_reader.read_offer(path)
+    contract=raw.get('lease',{})
+    blocked=contract.get('suppressWeekly',False)
+    if blocked and any(ctx[k].get(field) is not None for k in ('fields','assumptions','budget')
+                       for field in ('rent','minRentWeeks','rentTiming')):
+        raise ValueError('检测到非周租或租约冲突，请移除逐周计租输入。先核对整季合同与付款表。')
     f,issues,ev=raw['fields'],raw['issues'],raw['evidence']
     for k,v in f.items():
         if k not in STRINGS and v is not None:
@@ -145,8 +151,14 @@ def create(path,context=None,online=False):
         f['rent']=None
         issues.append(dict(code='per_room',message='租金可能按整房计价，未作为个人周租。请确认每人应付额。',pages=ev.get('rent',[])))
     conditions.details(text,raw)
+    parts=contract['depositTerms']=raw.get('depositTerms',{})
     travel=logistics.inspect(text,f)
-    issues.extend(travel['issues'])
+    for issue in travel['issues']:
+        existing=next((a for a in issues if a['code']==issue['code'] and a['message']==issue['message']),None)
+        if existing:
+            existing['pages']=sorted(set(existing['pages']+issue['pages']))
+        else:
+            issues.append(issue)
     role=roles.evaluate(f,text)
     for n,lines in travel['lines'].items():
         travel['lines'][n]=[line for line in lines if line not in ctx.get('excludeSignals',[])]
@@ -190,13 +202,49 @@ def create(path,context=None,online=False):
         issues.append(dict(code='training',message='培训时薪与参考时薪不同，须按实际分期另算。',pages=ev.get('trainingRate',[])))
     if data.get('tips')=='included':
         data.pop('rate',None)
+    if contract.get('total') is not None:
+        data['seasonRent']=check_input('seasonRent',contract['total'])
+    if blocked and contract.get('deposit') is not None and data.get('deposit')!=contract['deposit']:
+        raise ValueError('输入押金与合同不同，请先核实金额。模拟押金不退时请改填 refund。')
+    if parts and data.get('deposit')!=parts['total']:
+        raise ValueError('押金与原件拆分总额不一致。请先确认本人租约后再测算。')
+    if parts and data.get('refund') is not None and (parts.get('conflict') or data['refund']>parts['refundCap']):
+        raise ValueError('预计退款高于原件上限或押金条款冲突，请先核实。')
     finance=stress.analyze(data)
+    if blocked and 'seasonRent' not in data:
+        finance['missing']=['个人租约金额' if s==stress.LABELS['rent'] else s for s in finance['missing']]
+        finance['notes']=[s for s in finance['notes'] if '暂以在岗周数计租' not in s]
     report=brief.build(raw,ctx,local,region,hist,role,data,finance,cal)
     report['review']=review.integrate(raw,ctx,report,role,travel,data,hist)
+    report['lease']=contract
+    if parts:
+        entry=next(i for i in issues if i['code'] in ('deposit_limit','deposit_breakdown'))
+        msg=brief.pages(entry['pages'])+' · '+entry['message']
+        report['sections'][5]['lines'].insert(0,msg)
+        if not parts['conflict']:
+            report['sections'][12]['lines'].append('押金全损与按上限退还两种结果相差 '+brief.usd(parts['refundCap'])+'。退付日期未定时不能拿它支付眼前的账单。')
+            if not ctx.get('questions') and not blocked:
+                report['sections'][13]['rows'][2]=['住宿负责人',
+                    '押金什么时候交？哪些费用不退？提前搬走、离职或被解雇时还能退多少，何时到账？',
+                    'When is the deposit due, which charges are nonrefundable, and what refund and timeline apply if I move out early, quit or am dismissed?']
+    meal=(local.get('居住县开销') or {}).get('2025年假设每周自付21餐')
+    if data.get('deposit') and not parts.get('conflict') and data.get('rent') and data.get('payPeriod') and finance['base']['reserve'] is None:
+        period=data['payPeriod']
+        weekly_food=data.get('food') if data.get('food') is not None else meal
+        if weekly_food is not None and period<=4:
+            basis='输入餐费' if data.get('food') is not None else '县级餐费情景'
+            weekly=weekly_food+(0 if data.get('rentTiming')=='payroll' else data['rent'])
+            bills='仅先垫餐费' if data.get('rentTiming')=='payroll' else '租餐均先付'
+            clause=f"{basis}每周 "+brief.usd(weekly_food)+'。若押金先交、'+bills+'，等首薪 '
+            clause+='，'.join(str(n)+' 周需 '+brief.usd(data['deposit']+weekly*n) for n in [period,period+1])
+            report['sections'][8]['lines'].append(clause+'。仅列这些项目，不代表首薪日或最低备款。')
+    if blocked:
+        report['season']=season.analyze(contract,f,data,food=meal,terms=raw.get('terms',[]),windows=travel['windows'])
+        review.housing(report,ctx)
     report.update(date=date.today().isoformat(),data=data,finance=finance)
     report['audit']=audit(report,raw,hist,ctx)
     return dict(status=raw['status'],pages=raw['pages'],fields=f,evidence=ev,issues=issues,report=report,
-                terms=report["review"]["terms"],windows=travel["windows"],activities=report["review"]["activities"])
+                lease=contract,terms=report["review"]["terms"],windows=travel["windows"],activities=report["review"]["activities"])
 
 
 def audit(report,raw,hist,ctx):
@@ -214,6 +262,20 @@ def audit(report,raw,hist,ctx):
         if row['net'] is not None and abs(row['net']-(row['after']-row['totalCost']))>.005:
             raise ValueError('结余未通过核算。')
     missing=[brief.label(k) for k in ('employer','role','city','state','rate','hours','rent') if raw['fields'].get(k) is None]
+    contract=report['lease']
+    if contract.get('suppressWeekly'):
+        if report['data'].get('rent') is not None or report['data'].get('seasonRent')!=contract['total']:
+            raise ValueError('计价单位冲突，暂停输出。')
+        if contract['total'] is not None:
+            missing.remove(brief.label('rent'))
+        else:
+            missing[missing.index(brief.label('rent'))]='个人租约金额'
+        for opt in contract['options']:
+            if any(not 1<=p<=raw['pages'] for p in opt['pages']):
+                raise ValueError('房源页码超出原件。')
+            summed=sum(round(x['amount']*100) for x in opt['payments'])
+            if opt['complete'] and (opt['total'] is None or summed!=round(opt['total']*100)):
+                raise ValueError('房源付款表未对平。')
     rv=report['review']
     for row in rv['terms']+rv['windows']:
         if not 1<=row['page']<=raw['pages']:

@@ -8,6 +8,8 @@ import unicodedata
 TASKS = (
     ('welcome', '迎宾与接待', 'welcoming visitors',
      r'(?:greet|welcom(?:e|ing)|receive|greeting|meet and greet)(?:s)? (?:and (?:welcome|assist|seat) )?(?:all |incoming |our |arriving )?(?:guests?|visitors?|customers?|patrons?|clients?)\b'),
+    ('assist', '协助顾客', 'assisting customers',
+     r'(?:assist|help)(?:s|ing)? (?:the |our |all )?(?:customers?|visitors?|guests?|patrons?|clients?)(?=,|$| and | as needed| when needed)'),
     ('advice', '协助选购', 'helping customers select products',
      r'(?:assist|help|advise|guide)(?:ing)? (?:with )?(?:guest|client|customer)s? (?:with |in |on )?(?:their )?(?:product |menu |gift )?(?:selections?|choos(?:e|ing)|select(?:ing)?|pick(?:ing)? out)|(?:recommend|suggest|explain|describe)(?:ing)? (?:our |the )?(?:products?|flavors?|ingredients?|menu items|options|pairings?)'),
     ('demo', '试用、试饮或产品演示', 'assisting with samples or demonstrations',
@@ -21,11 +23,11 @@ TASKS = (
     ('print', '制作或交付照片', 'preparing prints',
      r'(?:edit|print|process|download|package|prepare|retouch)(?:ing)?\b[^.;]{0,35}\b(?:photo(?:graph)?s?|images?|pictures?)\b|photo (?:preparation|printing|editing)'),
     ('sales', '推介销售', 'selling to guests',
-     r'(?:sell(?:ing)?|upsell(?:ing)?|promote|offer(?:ing)?|present)\b[^.;]{0,46}\b(?:packages?|merchandise|products?|services|photos?|pictures?|prints?|souvenirs?|tickets?|upgrades?|passes|memberships?|add-ons?|tours?)|(?:make|making|drive|meet)\s+(?:daily )?sales\b|sales (?:targets?|quotas?|goals?)|(?:no|not responsible for|do not handle|may handle) sales\b'),
+     r'sell(?:ing)? (?:our |the |fresh |homemade )?(?:food|snacks?|drinks?|candy|candies|ice cream|chocolates?|fudge|cookies|apparel|clothing|gifts?|toys?|meals?|crafts?)|(?:sell(?:ing)?|upsell(?:ing)?|promote|offer(?:ing)?|present)\b[^.;]{0,46}\b(?:packages?|merchandise|products?|services|photos?|pictures?|prints?|souvenirs?|tickets?|upgrades?|passes|memberships?|add-ons?|tours?)|(?:make|making|drive|meet)\s+(?:daily )?sales\b|sales (?:targets?|quotas?|goals?)|(?:no|not responsible for|do not handle|may handle) sales\b'),
     ('cashier', '收银与结算', 'processing payments',
-     r'(?:operat(?:e|ing)|use|using|run|manage|work|balance|count)\s+(?:at |on )?(?:(?:a|the|an|our|your) )?(?:cash register|till\b|pos\b|checkout\b|point.of.sale)|cash handling|handl(?:e|ing) (?:customer )?(?:cash|payments?|transactions?)|(?:collect|accept|process|ring up|take)(?:ing)?\s+(?:customer |guest |cash |credit card |all )?(?:payments?|transactions?|fees|sales)|(?:complete|process|finalize|record|ring up) sales\b|(?:with|through|using|via) (?:the (?:use|help) of )?(?:a |the )?(?:cash register|pos system)|enter sales into pos|(?:no|not required to do) (?:cashier(?:ing)?|cash handling)'),
+     r'cashiering(?! (?:skills?|experience|training|background))|(?:operat(?:e|ing)|use|using|run|manage|work|balance|count)\s+(?:at |on )?(?:(?:a|the|an|our|your) )?(?:cash register|till\b|pos\b|checkout\b|point.of.sale)|cash handling|handl(?:e|ing) (?:customer )?(?:cash|payments?|transactions?)|(?:collect|accept|process|ring up|take)(?:ing)?\s+(?:customer |guest |cash |credit card |all )?(?:payments?|transactions?|fees|sales)|(?:complete|process|finalize|record|ring up) sales\b|(?:with|through|using|via) (?:the (?:use|help) of )?(?:a |the )?(?:cash register|pos system)|enter sales into pos|(?:no|not required to do) (?:cashier(?:ing)?|cash handling)'),
     ('stock', '库存管理或补货', 'stocking merchandise',
-     r'(?:re-?)?stock(?:ing)? (?:the )?(?:shelves|displays?|merchandise|inventory|products?)|(?:assist(?:ing)? with|help with|take|track|count|manage|monitor|replenish|update|maintain|check|organize|rotate|audit) (?:the |store |daily |product )?(?:stock|inventory)\b'),
+     r'keep(?:ing)? (?:the )?(?:store|shop|shelves|displays|counter) (?:fully |clean and )?stocked|(?:re-?)?stock(?:ing)? (?:the )?(?:shelves|displays?|merchandise|inventory|products?)|(?:assist(?:ing)? with|help with|take|track|count|manage|monitor|replenish|update|maintain|check|organize|rotate|audit) (?:the |store |daily |product )?(?:stock|inventory)\b'),
     ('front', '前台接待与预订', 'reception and reservations',
      r'(?:check(?:ing)?|register(?:s|ing)?) (?:in |out )?(?:hotel )?guests?\b|(?:make|book|process|handling|handle|taking|take|manage|confirm) (?:hotel |room |guest |phone )?(?:reservations?|bookings?)|check[ -]in.{0,8}check[ -]out|reconcile guest folios'),
     ('phone', '接听电话', 'handling calls',
@@ -33,9 +35,9 @@ TASKS = (
     ('linen', '布草与洗衣', 'laundry and linens',
      r'(?:collect|chang(?:e|ing)|clean|strip|pick(?:s|ing)? up|wash|fold|deliver|sort|dry|transport|replace|load)(?:s|ing)?\b[^.;]{0,36}\b(?:linens?|laundry|bedding|sheets?|towels?)\b|operate (?:the )?(?:washers?|dryers?|laundry machines?)'),
     ('rooms', '客房与公共区清洁', 'housekeeping',
-     r'(?:clean|sanitize|service|inspect|turn over|vacuum)(?:s|ing)? (?:the |all |assigned )?(?:guest ?rooms?|rooms?|bathrooms?|public areas?|restrooms?|toilets?|cabins?)|make (?:the |guest )?beds|(?:remove|empty|take out) (?:the )?(?:garbage|trash)|trash removal'),
+     r'(?:clean|sanitize|service|inspect|turn over|vacuum)(?:s|ing)? (?:the |all |assigned )?(?:guest ?rooms?|rooms?|bathrooms?|public areas?|restrooms?|toilets?|cabins?)|make (?:the |guest )?beds'),
     ('clean', '工作区或设备清洁', 'cleaning the work area or equipment',
-     r'(?:maintain|ensure|maintaining|ensure the|responsible for)\s+(?:a )?(?:cleanliness|clean (?:and (?:safe|sanitary|organized|tidy) )?(?:work ?(?:station|area|space)|environment|counter|appearance of the store))|(?:clean|sanitize|disinfect|wipe down|sweep|mop|scrub|tidy)(?:ing)? (?:the |all |assigned |your )?(?:floors?|equipment|tables?|counters?|shelves|displays?|store|shop|surfaces?|tools|stations?|work ?(?:areas?|stations?|spaces?)|machines?|kitchen)|(?:property|grounds|site) clean[ -]?up|(?:remove|clear) (?:trash|debris|litter)|keep (?:the |all |your )?(?:areas?|work ?areas?|equipment|stations?|counters?|shop|store|floor) clean'),
+     r'(?:maintain|ensure|maintaining|ensure the|responsible for)\s+(?:a )?(?:cleanliness|clean (?:and (?:safe|sanitary|organized|tidy) )?(?:work ?(?:station|area|space)|environment|counter|appearance of the store))|(?:clean|sanitize|disinfect|wipe down|sweep|mop|scrub|tidy)(?:ing)? (?:the |all |assigned |your )?(?:floors?|equipment|tables?|counters?|shelves|displays?|store|shop|surfaces?|tools|stations?|work ?(?:areas?|stations?|spaces?)|machines?|kitchen)|(?:property|grounds|site) clean[ -]?up|(?:remove|empty|take out|clear)(?:ing)? (?:the )?(?:garbage|trash|debris|litter)|trash removal|(?:perform|handle|carry out)(?:s|ing)? (?:general |daily |routine )?cleaning (?:duties|tasks)|keep (?:the |all |your )?(?:areas?|work ?areas?|equipment|stations?|counters?|shop|store|floor) (?:stocked and )?clean'),
     ('service', '餐饮服务或收台', 'taking and serving orders',
      r'(?:take|taking|place|deliver|serve) (?:customer |guest |food |drink |meal )?orders|(?:serve|serving|run|deliver|bring) (?:meals|food|drinks?|beverages|plates)|(?:clear|bus|reset)(?:sing|ing)? (?:the |used |dirty )?(?:tables|dishes|plates)|(?:serve|work) (?:at |during )?(?:weddings?|banquets?|receptions?)\b'),
     ('kitchen', '备餐与烹饪', 'food preparation',
@@ -46,18 +48,25 @@ TASKS = (
      r'(?:brew|prepare|make|mix|pour)(?:ing)? (?:hot |cold |specialty )?(?:coffee|espresso|drinks?|beverages|smoothies|cocktails)|operate (?:the |an )?espresso machine'),
     ('ticket', '售验票或入场', 'ticketing and admission',
      r'(?:sell|scan|check|issue|take|collect|validate|verify|redeem)(?:ing)? (?:admission |guest |entry |season |ride |event )?(?:tickets?|passes|wristbands?)|(?:process|handle|manage) admissions'),
-    ('ride', '游乐设备与乘客引导', 'ride operations',
-     r'(?:operate|operating|dispatch|monitor|inspect|start|stop|test) (?:the |a |amusement |assigned )?(?:rides?|attractions?|roller coasters?|go[ -]?karts?|slides?|zip[ -]?lines?)\b|(?:check|secure|fasten|inspect) (?:guest |safety )?(?:restraints?|seat ?belts)|(?:load|unload) (?:ride )?passengers'),
+    ('ride', '游乐设施安全或乘客引导', 'ride safety and passenger assistance',
+     r'(?:operate|dispatch|monitor|inspect|start|stop|test|oversee)(?:s|ing)? (?:the |a |amusement |assigned )?(?:rides?|tracks?|attractions?|roller coasters?|go[ -]?karts?|slides?|zip[ -]?lines?)\b'
+     r'|(?:check|secure|fasten|inspect)(?:s|ing)? (?:the |guest |safety |rider )?(?:restraints?|seat ?belts|lap bars?)|(?:load|unload)(?:ing)? (?:ride )?passengers'
+     r'|(?:assist|help|direct|guide)(?:s|ing)? (?:guests|customers|riders|passengers|visitors) (?:on(?: and off)?|off|onto|boarding|during|at|around|to board) (?:the |a |amusement )?(?:rides?|tracks?|go[ -]?karts?|attractions?)'
+     r'|(?:provide|give|explain|enforce|communicate)(?:s|ing)? (?:the )?(?:safety and )?(?:track|ride|rider|go[ -]?kart|attraction) (?:safety )?(?:instructions?|rules?|procedures?|regulations?)'),
+    ('incident', '异常情况响应与上报', 'incident response',
+     r'(?:respond|react|report|handle)(?:s|ing)? (?:quickly |immediately )?(?:to )?(?:any |all )?(?:unusual situations|emergencies|power failures?|equipment failures?|malfunctions?|smoke alarms?|breakdowns?|accidents?|incidents?)'),
     ('rescue', '水域安全与监护', 'water supervision and rescue',
-     r'(?:enforce|monitor)(?: and enforce)? (?:the )?(?:pool|waterpark|water park|water safety) rules|(?:monitor|watch|supervise|scan)(?:ing)? (?:the |all )?(?:swimmers|pools?|bathing areas?|water safety|swimming areas?)|(?:perform|provide|conduct) (?:water |aquatic )?rescues|(?:rescue|rescuing) (?:swimmers|guests|patrons)'),
+     r'(?:enforce|monitor)(?:s|ing)?(?: and enforce)? (?:the )?(?:pool|waterpark|water park|water safety) rules|(?:monitor|watch|supervise|scan)(?:s|ing|ning)? (?:the |all )?(?:swimmers|pools?|bathing areas?|water safety|swimming areas?)|(?:perform|provide|conduct) (?:water |aquatic )?rescues|(?:rescue|rescuing) (?:swimmers|guests|patrons)'),
     ('rental', '租借与归还设备', 'equipment rentals',
-     r'(?:rent(?:ing)?(?: out)?|issue|return|fit|check out|hand out) (?:the )?equipment|(?:rent(?:ing)?(?: out)?|issue|return|fit|distribute|check out|hand out|inspect|clean|repair) (?:rental |the |sports? )?(?:bikes?|bicycles?|kayaks?|canoes?|paddle ?boards?|rental equipment|golf carts?|helmets?|life jackets?|skis|boats?)|(?:handle|process|coordinate|manage|check in) (?:rental |[a-z]+ )?(?:rentals?|rental returns?)'),
+     r'(?:assist|help)(?:ing)? (?:guests|customers|visitors) (?:with )?(?:renting|rent) (?:bikes?|golf carts?|bicycles?|kayaks?|boats?|canoes?|skis|equipment)|(?:rent(?:ing)?(?: out)?|issue|return|fit|check out|hand out) (?:the )?equipment|(?:rent(?:ing)?(?: out)?|issue|return|fit|distribute|check out|hand out|inspect|clean|repair) (?:rental |the |sports? )?(?:bikes?|bicycles?|kayaks?|canoes?|paddle ?boards?|rental equipment|golf carts?|helmets?|life jackets?|skis|boats?)|(?:handle|process|coordinate|manage|check in) (?:rental |[a-z]+ )?(?:rentals?|rental returns?)'),
     ('dock', '码头与船艇服务', 'dock operations',
      r'(?:launch|tie up|moor|load|unload|fuel|dock|secure)(?:ing)? (?:the |rental |guest )?(?:boats?|vessels?|canoes?|kayaks?|rafts?|pontoons?)|(?:assist|help) (?:guests|passengers|customers) (?:with |in )?(?:boarding|embarking|launching)|handle (?:dock lines?|boats?)'),
     ('guide', '导览与解说', 'giving tours',
      r'(?:lead|conduct|give|host|deliver|provide)(?:ing)? (?:daily |guided |group |walking |educational |nature |museum |cave |historic |historical )*(?:tours?|talks?|demonstrations?|presentations?)|(?:guide|escort)(?:ing)? (?:guests|visitors|groups|tourists) (?:through|on|around)|(?:explain|interpret) (?:the )?(?:exhibits?|history|displays?|artifacts?)'),
     ('recreation', '活动组织与带领', 'leading activities',
      r'(?:plan|lead|host|run|organize|supervise|coordinate|facilitate|conduct)(?:ning|ing)? (?:daily |guest |group |team |recreational |social |outdoor |family |evening |sports? )*(?:activities|games|events|crafts|tournaments|competitions|programs)|(?:set up|supervise) game booths?|supervise events?'),
+    ('arcade', '游戏厅现场服务', 'arcade floor service',
+     r'(?:work(?:ing)?|be stationed|be assigned) (?:at|in|to) (?:the |a |an |brand new |new |indoor |family |video |game )*arcade'),
     ('games', '游戏摊位与奖品', 'running game booths',
      r'(?:operate|run|host|explain) (?:a |the |carnival |arcade |midway )?(?:games?|game booths?|game rules|rules of the game)|(?:award|redeem|distribute|hand out|give out) (?:tickets for )?prizes'),
     ('event', '活动布场或撤场', 'event setup and cleanup',
@@ -115,6 +124,14 @@ NONWORK=re.compile(r'^(?:(?:local |area |company |host company |city |housing |c
 TOURIST=re.compile(r'\b(?:in (?:your|their) (?:spare|free) time|you can (?:visit|explore|rent|go|buy|enjoy)|(?:guests|visitors|tourists|students) (?:can|may) (?:enjoy|visit|explore|rent|buy|take|go)|(?:visitors|tourists|guests) (?:take photos|enjoy|sample|can sample|rent|explore)|(?:we|the area|the park|our (?:company|resort)) (?:offer|provide|organize|host)s?|during (?:your|their) time off|off[ -]duty|free admission|days? off|our guests enjoy|things to do|nearby (?:you can|attractions))\b',re.I)
 
 
+# A customer operating equipment or a colleague providing supervision is not
+# an assignment to the applicant. Scope the subject to the current clause.
+OTHER_ACTOR=re.compile(
+    r'\b(?:guests?|customers?|visitors?|riders?|passengers?|tourists?|parents?|supervisors?|managers?|instructors?|technicians?|other (?:staff|employees)|maintenance staff|drivers?) '
+    r'(?:(?:can|may|must|will|shall|should|also|alone|only|themselves|are responsible for|are required to|are allowed to|are trained to|to|who|are|can only) )*$')
+CORE=re.compile(r'\b(?:primary|main|principal|core) (?:responsibilit(?:y|ies)|dut(?:y|ies)|roles?|tasks?|focus|functions?)\b|\b(?:primarily|mainly|responsible for|in charge of|majority of (?:your|the) (?:time|shift))\b')
+
+
 def clauses(page,reverse):
     """Retain work descriptions, excluding tourism blurbs and employee perks."""
     lines=[' '.join(t.split()).strip(' -•') for t in re.split(r'[\r\n•]',unicodedata.normalize('NFKC',page))]
@@ -145,21 +162,36 @@ def clauses(page,reverse):
             work[-1]+=' '+line
         else:
             work.append(line)
+    core_scope=False
     for line in work:
-        for chunk in re.split(r'[;!?]|\.(?!\d)|,\s+(?=(?:but |and )?(?:no |not |must |may |will |you |collects? |picks? up ))|\s+(?:but|however|instead|and(?= (?:may|must|never|sometimes|occasionally|do not|will)\b))\s+',line.lower()):
+        # Preserve "On days off, you ..." as a single non-work clause.
+        line=re.sub(r'\b(?:on (?:your )?days? off|during (?:your )?(?:free time|time off)|off[ -]duty|after work),', 'off duty',line,flags=re.I)
+        # A waived talent threshold can be followed by a positive expectation.
+        # Keep the action as context for an elliptical “but you must try”.
+        line=re.sub(r"\b(?:do not|don['’]t) (?:need|have) to be (?:very )?good at ((?:sing(?:ing)?|danc(?:e|ing))(?: (?:and|or) (?:sing(?:ing)?|danc(?:e|ing)))?),? but (?:you )?(?:(?:are )?required to|must|need to) (?:try|participate)\b",
+                    r'required to try \1',line,flags=re.I)
+        if not reverse and re.fullmatch(r'(?:main|primary|core) (?:duties|tasks|responsibilities):?',line,re.I):
+            core_scope=True
+            continue
+        if WORK_HEADER.search(line) or re.fullmatch(r'[A-Za-z ?/&-]{2,53}:',line):
+            core_scope=False
+        # "Fold as needed, collect ..." differs from "As needed, collect ...".
+        line=re.sub(r'(?<=\w )(as needed|when required),\s+(?=(?:collects?|picks? up)\b)',r'\1; ',line,flags=re.I)
+        for chunk in re.split(r'[;!?]|\.(?!\d)|,\s+(?=(?:but |and )?(?:no |not |must |may |will |you ))|\s+(?:but|however|instead|while(?= (?:you|guests|visitors|supervisors|managers)\b)|and(?= (?:may|might|must|never|sometimes|occasionally|do not|will|if needed|when needed|as needed)\b))\s+',line.lower()):
             if chunk.strip() and not TOURIST.search(chunk):
-                yield normalize_actions(chunk.strip())
+                yield ('core tasks: ' if core_scope else '')+normalize_actions(chunk.strip())
 
 
 def status(line,pos):
     context=line[max(0,pos-85):pos].split(',')[-1]
+    context=re.sub(r'\bnot (?:limited|restricted|confined) to\b','',context)
     context=re.sub(r'\bno(?: [a-z]+){0,3} experience(?: is)?(?: needed|required|necessary)?','',context)
-    if (re.match(r'^(?:duties: )?(?:no|do not|never|must not)\b',line) and ',' in line[:pos] and not re.search(r'\b(?:but|except|instead|must|will)\b',line[10:pos])
+    if (re.match(r'^(?:(?:duties|core tasks): )?(?:no|do not|never|must not)\b',line) and ',' in line[:pos] and not re.search(r'\b(?:but|except|instead|must|will)\b',line[10:pos])
         or re.search(r'^[a-z /-]{1,48}:\s*(?:no|none|n/a)\b',line[pos:])
         or re.search(r'\b(?:no|never|not|without|exclude[sd]?|cannot|won.t|don.t|doesn.t|prohibited from|not permitted to)\b(?! only)[^.]{0,49}$',context)
         or re.search(r'^(?:no|not) |^(?:cash handling|sales|photography|[a-z ]{1,24}) (?:is |are )?(?:not (?:required|permitted|allowed)|prohibited|excluded)',line[pos:])):
         return 'excluded'
-    if re.search(r'\b(?:may|might|occasionally|sometimes|possible|potentially|if needed|when needed|as needed|anywhere needed|wherever needed|when required|if required|depending on|as assigned|if requested|as necessary|as requested)\b',line):
+    if re.search(r'\b(?:may|might|occasionally|sometimes|possible|potentially|only if|if assigned|if trained|during peak (?:hours|periods)|on request|as backup|if needed|when needed|as needed|anywhere needed|wherever needed|when required|if required|depending on|as assigned|if requested|as necessary|as requested)\b',line):
         return 'conditional'
     return 'listed'
 
@@ -168,8 +200,48 @@ def affirmative(pattern,line):
     return any(status(line,m.start())!='excluded' for m in re.finditer(pattern,line))
 
 
+# Retain the action and any frequency qualifier separately. An absence of
+# artistic prerequisites says nothing about whether participation is expected.
+LIVE_MODES={
+    '唱歌或跟唱':r'sing(?:ing)?(?: along)?(?! (?:voice|ability|experience|skills?|talent|lessons?|classes?))',
+    '舞蹈':r'dance(?! (?:floor|studio|hall|club|party|lessons?|classes?|experience|skills?|ability|talent))',
+    '现场主持':r'(?:host|emcee|mc|present|announce)(?:s|ing)? (?:a |an |the |live |interactive |daily |stage |trivia |karaoke |talent )*(?:shows?|contests?|performances?|ceremonies|competitions?|trivia|karaoke)|(?:act|serve) as (?:an? |the )?(?:emcee|mc|host)',
+    '带动观众':r'(?:engage|entertain|energize|involve|interact with|encourage|invite|lead|motivate|rally)(?:s|ing)? (?:the |our |a |an )?(?:audiences?|crowds?|spectators?)|(?:encourage|lead|invite|involve|prompt|facilitate)(?:s|ing)? (?:audience|crowd|guest|visitor) participation|(?:encourage|invite|lead|prompt|ask) (?:the |our )?(?:guests|customers|visitors) to (?:participate|join in|sing|dance|clap|cheer)|entertain (?:the |our )?(?:visitors|guests|customers)',
+    '现场示范':r'(?:perform|give|lead|conduct|present|host|run) (?:a |an |the )?(?:live|interactive|on.stage) (?:[a-z]+ )?demo(?:nstration)?s?|demonstrate (?:the |a )?(?:routine|moves?|steps?|dance|tricks?)',
+    '参与演出':r'(?:participate in|take part in|join|be part of|perform in|help with) (?:a |the |our |team |live |interactive |daily |stage )*(?:shows?|performances?|skits?|entertainment|routines?)',
+}
+LIVE_PATTERNS={label:re.compile(r'\b(?:'+pattern+r')\b') for label,pattern in LIVE_MODES.items()}
+OCCASIONAL=re.compile(r'\b(?:occasional(?:ly)?|sometimes|from time to time|on occasion)\b')
+WILLING=re.compile(r'\b(?:willing(?:ness)? to|comfortable (?:with )?|expected to participate|must (?:try|participate)|required to (?:try|participate)|need to (?:try|participate))\b')
+
+
+def live_actions(line):
+    if re.search(r'\b(?:on vacation|in your free time|after work|off hours|we are known for|our history|our founder|our company|our entertainers|our performers|we love to|you can watch|watch (?:a |the )?(?:show|performance))\b',line):
+        return
+    for label,rx in LIVE_PATTERNS.items():
+        match=rx.search(line)
+        if not match:
+            continue
+        before=line[:match.start()]
+        if OTHER_ACTOR.search(before) or re.search(
+            r'\b(?:guests|customers|visitors|tourists|audience|crowds?|children|fans|spectators|entertainers) (?:[^,;]{0,35})$',before
+        ) and not re.search(r'\b(?:you|employees|applicants|staff) (?:must|will|may)\b',before):
+            continue
+        if re.search(r'\b(?:good at|talented at|experienced in|experience in|skills? in|good|great|professional|prior) (?:[a-z]+ (?:or|and) )?$',before) or re.search(
+            r'\b(?:is a plus|is preferred|experience (?:is )?(?:needed|required)|is an advantage|is a bonus)\b',line):
+            continue
+        state=status(line,match.start())
+        if state!='excluded' and (OCCASIONAL.search(line) or re.search(r'\b(?:optional|voluntary|if asked)\b',line)):
+            state='conditional'
+        yield label,state
+
+
 def extract(pages):
     hits=defaultdict(lambda:defaultdict(set))
+    core=defaultdict(set)
+    modes=defaultdict(set)
+    frequency=set()
+    willingness=set()
     body=[]
     reverse=bool(re.search(r'(?:\n(?:State|Average Hours/Week|Pay Rate):\s*\n)', '\f'.join(pages)) and
                  re.search(r'(?:\b[A-Z]{2}\s*\nState:|USD [\d.]+\s*\nPay Rate:|\d+\s*\nAverage Hours/Week:)', '\f'.join(pages)))
@@ -177,6 +249,14 @@ def extract(pages):
         lines=list(clauses(text,reverse))
         body.append(lines)
         for line in lines:
+            for label,state in live_actions(line):
+                hits['performance'][state].add(page)
+                if state!='excluded':
+                    modes[label].add(page)
+                    if OCCASIONAL.search(line):
+                        frequency.add(page)
+                    if WILLING.search(line):
+                        willingness.add(page)
             rotate=re.search(r'\b(?:rotate[s]? between|rotating (?:through|between)|rotate (?:among|through)|rotation|duties include|responsibilities include|assigned to|duties|responsibilities|roles? (?:that )?include|cover both|may work in|work as a|(?:assist|help|support)(?: (?:out|anywhere|wherever|with|in|as))?|fill in for|cross.train(?:ed)? in|(?:no|never|do not|not required to)(?= (?:housekeeping|dish ?washing|table service|serve\b)))\b',line)
             event=EVENT_CONTEXT.search(line)
             if event and not rotate:
@@ -188,10 +268,15 @@ def extract(pages):
                 if not match and rotate and key in ASSIGNMENT:
                     match=re.compile(r'\b'+ASSIGNMENT[key]+r'\b').search(line,rotate.end())
                 if match:
-                    # Sales quotas and prior experience are distinct from selling or handling cash.
-                    if re.match(r'(?:no )?(?:sales (?:targets?|quotas?|goals?)|sales experience|cash handling (?:skills?|experience))\b',line[match.start():]):
+                    if OTHER_ACTOR.search(line[:match.start()]):
                         continue
-                    hits[key][status(line,match.start())].add(page)
+                    # Sales quotas and prior experience are distinct from selling or handling cash.
+                    if re.match(r'(?:no )?(?:sales (?:targets?|quotas?|goals?)|sales experience|(?:cashiering|cash handling) (?:skills?|experience|training|background))\b',line[match.start():]):
+                        continue
+                    state=status(line,match.start())
+                    hits[key][state].add(page)
+                    if state=='listed' and CORE.search(line[:match.start()]):
+                        core[key].add(page)
     result=[]
     for key in LABELS:
         if key not in hits:
@@ -206,11 +291,19 @@ def extract(pages):
         label=LABELS[key][0]
         if key=='demo' and any(re.search(r'\btastings?\b',line) and PATTERNS[key].search(line) for lines in body for line in lines):
             label='协助客人品尝产品'
-        result.append(dict(code=key,label=label,pages=sorted(set().union(*evidence.values())),status=state))
+        result.append(dict(code=key,label=label,pages=sorted(set().union(*evidence.values())),status=state,core_pages=sorted(core[key])))
+        if key=='performance' and modes:
+            result[-1].update(label='现场互动（'+'、'.join(modes)+'）',
+                              modes={k:sorted(v) for k,v in modes.items()},
+                              occasional_pages=sorted(frequency),willingness_pages=sorted(willingness))
     return result,body
 
 # A title triggers questions, never an assertion about the assigned station.
 SPECIALTIES = [
+ ('ride',r'(?:track|go[ -]?kart|race ?track|ride|attraction|roller coaster|zip[ -]?line) (?:attend[ae]nt|operator|marshal|host|staff|crew)|赛道|游乐设施',
+  '游乐设施安全与游客引导','确认上下设施引导、安全口令、监护和设备操作分别由谁负责。岗位名无法确认是否需要驾驶、独立启停或维修。','准备练习解释限制、制止危险动作和向主管报告异常。请主管示范一段现场口令。','新人要做哪些安全检查？谁负责停机、疏散和复位？是否涉及驾驶，停运期间如何排班和计薪？','Which safety checks do new hires perform? Who stops the ride, evacuates guests and restarts it? Is driving involved, and how are shifts and pay handled during closures?'),
+ ('facility equipment vehicle',r'facility technician|equipment technician|building maintenance|维修技工',
+  '设施与设备维护','先区分例行检查、清洁和实际维修，向雇主和 Sponsor 核实操作范围。','注意听懂工单、工具说明和异常上报流程。','新人会接触哪些设备？哪些操作只由有资质人员承担，谁提供培训和防护？','Which equipment would I work with? Which tasks are restricted to qualified staff, and who provides training and protective equipment?'),
  ('demo alcohol', r'product (?:demonstrator|specialist|ambassador)|sample (?:server|distributor)|tasting (?:room|attendant)|brand ambassador|产品演示|试饮',
   '产品体验与接待','分清协助客人挑选、提供样品、现场讲解与结账，核实培训、卫生要求及独立操作的范围。','准备向客人比较两款产品、说明体验流程和处理异议。现场讲解与后台补货的对话量可能差别很大。','新人主要做讲解、样品准备还是收银？谁负责培训和处理客诉？','Will I explain products, prepare samples or handle payments? Who provides training and handles complaints?'),
 
@@ -224,7 +317,9 @@ SPECIALTIES = [
   '导览与解说','先问是否独立带队、需要背诵讲稿或使用设备，谁负责培训与异常情况。','背诵讲稿、临时答疑和组织多人活动需要不同的表达能力。','新人会独立带队还是辅助检票？能否提前了解讲稿和考核要求？','Will I lead groups or assist at admission? Could I see the script and training requirements in advance?'),
  ('animal',r'wrangler|stable (?:hand|attendant|worker)|ranch hand|kennel|animal (?:care|handler|attendant)|barn (?:hand|attendant)|horse (?:handler|attendant)|动物|马厩',
   '动物照料与场地支援','核实直接接触动物、清扫、搬运饲料、经验要求以及现场带教。','照料和清扫常靠团队交接，对客介绍的时间应另外确认。','哪些任务会接触动物？是否有人带教，清扫和游客讲解各占多久？','Which tasks involve animals, what supervision is provided and how much time goes to cleaning or visitor contact?'),
- ('games',r'arcade|game(?:s)? (?:attendant|operator|host|associate)|midway|prize|游戏|奖品',
+ ('arcade',r'arcade(?: attendant| associate| host| staff| worker| cashier| assistant)?|游戏厅',
+  '游戏厅现场服务','核对协助顾客、收银与清洁分工，兑奖和设备维修需另行确认。','准备练习解释游戏规则、核对找零和向主管报告机器故障。','新人如何轮换接待、收银和清洁？谁负责退款、现金差额和机器故障？','How do new hires rotate between customer assistance, cashiering and cleaning? Who handles refunds, cash discrepancies and machine faults?'),
+ ('games',r'game(?:s)? (?:attendant|operator|host|associate)|midway|prize|游戏|奖品',
   '游戏摊位与奖品兑换','核实游戏示范、推介、收款、兑奖和设备故障时的分工。','持续招呼游客和解释游戏规则较重复，争议处理更考验听力。','新人要主动招徕游客吗？是否有销售指标，谁处理兑奖争议？','Do new hires attract guests or have sales targets? Who handles disputes about prizes?'),
  ('recreation',r'recreation\w*|activity|activities|sports? attendant|event host|program leader|campground attendant|活动组织',
   '娱乐活动与场地服务','确认策划、带领、布置、清场各占多久，核对培训及责任范围。','独立主持、解释规则与器材布置的口语机会差别很大。','新人带活动还是负责布置和清场？天气变化时有什么替代任务？','Do new hires lead activities or handle setup and cleanup? How do plans change in bad weather?'),
@@ -238,7 +333,7 @@ SPECIALTIES = [
   '行李与迎宾服务','确认行李单件上限、搬运协助、寄存交接和小费规则。','迎接、指路和介绍酒店服务能否轮到新人，应看具体分岗。','每班搬多少件，单件多重？有无推车或同事协助？','How many bags per shift, what is the weight limit and are carts or team lifts available?'),
  ('foodcraft',r'candy|chocolat\w*|fudge|ice cream|baker|bakery|donut|confection\w*|糖果|冰淇淋',
   '特色食品制作与柜台','核实制作、展示、包装、试吃推介和收尾分工，确认培训要求。','制作间偏团队协作，展示和柜台则偏口味推荐与顾客交流。','新人在制作间和柜台各做多久？需要现场展示或销售吗？','How much time is spent on production versus counter service? Are demonstrations or sales required?'),
- ('welcome complaints advice',r'guest services?|visitor services?|customer service|guest relations|greeter|迎宾|客服',
+ ('welcome complaints advice assist',r'guest services?|visitor services?|customer service|guest relations|greeter|迎宾|客服',
   '宾客接待与咨询','确认迎宾、咨询、排队引导和客诉处理的分工，在哪些情况下能请主管接手。','迎宾常用固定说法，临场解释政策和处理异议更依赖听力，先核实独立接待要求。','新人独立接待吗？哪些问题需转给主管？','Will I work with visitors independently? Which issues should be escalated to a supervisor?'),
  ('clean',r'janitor|sanitation attendant|cleaning attendant|清洁员',
   '场地与设备清洁','问清工作区、清洁流程、器材培训、用品配发和收尾交接。','看懂标签和听懂操作要求很重要，还要确认是否会轮到对客岗位。','主要清洁哪些区域或设备？谁示范操作，防护用品由谁提供？','Which areas or equipment will I clean? Who demonstrates the procedures and provides protective equipment?'),
@@ -249,25 +344,60 @@ STANDARD = {'rescue':0,'front':1,'phone':1,'rooms':2,'linen':2,'service':3,'cafe
             'kitchen':4,'dish':4,'ride':5,'cashier':6,'sales':6,'stock':6}
 
 
+# A role is a review focus, not an estimate of hours. Use specific actions
+# before generic guest contact, admission or end-of-shift cleanup.
+SAFETY=('rescue','ride')
+SPECIFIC=('demo','shoot','print','dock','guide','animal','grounds','foodcraft','performance',
+          'arcade','games','recreation','rental','luggage','parking','front','rooms','cafe','kitchen',
+          'equipment','facility','vehicle','alcohol','service','linen','dish')
+SUPPORT=('ticket','sales','cashier','phone','stock','welcome','assist','advice','complaints','clean')
+
+
 def profile(title, activities, defaults):
+    active={t['code'] for t in activities if t['status']=='listed'}
+    explicit={t['code'] for t in activities if t.get('core_pages')} & active
+    disputed={t['code'] for t in activities if t['status'] in ('conflict','excluded','conditional')}
+    # Keep all candidates so an incidental label ("Admissions", "Sales") does
+    # not win solely because its regular expression occurred first.
+    candidates=[]
     for keys,pattern,*item in SPECIALTIES:
         if keys.startswith('welcome') and re.search(r'front desk|front office|reception|concierge|night audit|hotel guest',title,re.I):
-            continue
-        if re.search(r'(?<![a-z])(?:'+pattern+r')(?![a-z])',title,re.I):
-            return (*item[:3],tuple(item[3:]),'title')
-    for pattern,*item in defaults[:-1]:
-        if re.search(pattern,title,re.I):
-            return (*item,'title')
-    active=[x['code'] for x in activities if x['status']=='listed']
-    for keys,_,*item in SPECIALTIES:
-        if (keys.startswith('welcome') or keys=='clean') and set(active) & set(STANDARD):
-            continue
-        if set(keys.split()) & set(active):
-            return (*item[:3],tuple(item[3:]),'duties')
-    for key in STANDARD:
-        if key in active:
-            return (*defaults[STANDARD[key]][1:],'duties')
-    return (*defaults[-1][1:],'unknown')
+            pattern=r'(?!)'  # Do not match title. Retain as an action-based fallback.
+        candidates.append((set(keys.split()),r'(?<![a-z])(?:'+pattern+r')(?![a-z])',(*item[:3],tuple(item[3:]))))
+    for i,(pattern,*item) in enumerate(defaults[:-1]):
+        candidates.append(({k for k,v in STANDARD.items() if v==i},pattern,tuple(item)))
+    named=[(keys,item) for keys,pattern,item in candidates if re.search(pattern,title,re.I)
+           and not (keys & disputed and not keys & active)]
+    selected=None
+    anchor=active & set(SPECIFIC)
+    for pool,reason,check_title in [(active & set(SAFETY),'原件列出安全或乘客引导职责',False),
+                                    (explicit,'岗位说明直接标注职责',False),
+                                    (active,'按具体工作动作归类',True)]:
+        if check_title and named:
+            keys,item=next(((ks,v) for ks,v in named if ks & active),named[0])
+            if not (anchor and keys <= {'ticket','welcome','assist','complaints','advice','clean'}):
+                selected=(keys,item,'title','按岗位名称与已列任务核对')
+                break
+        key=next((k for k in SAFETY+SPECIFIC+SUPPORT if k in pool),None)
+        if key:
+            keys,item=next((ks,v) for ks,_,v in candidates if key in ks)
+            selected=(keys,item,'title' if (keys,item) in named else 'duties',reason)
+            break
+    keys,item,basis,reason=selected or (set(),defaults[-1][1:],'unknown','')
+    for t in activities:
+        if t['status']!='listed':
+            level=t['status']
+            why={'conditional':'仅在特定条件下可能安排','excluded':'原文为否定或非必需','conflict':'不同条款互相矛盾'}[level]
+        elif t['code'] in keys and not (keys & explicit and t['code'] not in explicit and t['code']=='stock'):
+            level,why='primary',reason
+        elif t['code'] in SAFETY or t['code']=='incident':
+            level,why='safety','涉及安全责任，需单独核实'
+        else:
+            level,why='support','另列的工作动作，频率需核实'
+        t.update(priority=level,reason=why)
+    order=['primary','safety','support','conditional','conflict','excluded']
+    activities.sort(key=lambda t:order.index(t['priority']))
+    return (*item,basis)
 
 
 CONDITIONS = (
@@ -321,9 +451,29 @@ def physical(body):
 def summarize(title,pages,defaults):
     tasks,body=extract(pages)
     name,work,language,question,basis=profile(title,tasks,defaults)
+    profile_question=question
     if basis=='duties':
         name+='（按职责推断）'
     lines=[]
+    primary=[t for t in tasks if t['priority']=='primary']
+    if basis=='title' and not primary:
+        lines.append('岗位方向仅据职位名提出。原件尚无对应的明确主责，需请主管确认分工。')
+    if primary:
+        lines.append('优先核实 · '+'、'.join(t['label'] for t in primary)+'。'+primary[0]['reason']+'，不代表工时占比。')
+        if primary[0]['code']=='ride':
+            labels=[
+              (r'\b(?:assist|help|direct|guide)(?:s|ing)? (?:guests|customers|riders|passengers|visitors)', '游客引导'),
+              (r'\b(?:instructions?|rules?|procedures?|regulations?)\b','安全说明或规则执行'),
+              (r'\b(?:monitor|oversee)(?:s|ing)?\b','运行看护'),
+              (r'\b(?:restraints?|seat ?belts|lap bars?)\b','约束装置核查')]
+            for page,paragraphs in enumerate(body,1):
+                checks=[label for pattern,label in labels if any(re.search(pattern,line) and
+                        any(status(line,m.start())=='listed' and not OTHER_ACTOR.search(line[:m.start()])
+                            for m in PATTERNS['ride'].finditer(line)) for line in paragraphs)]
+                if checks:
+                    lines.append(f'第 {page} 页 · 设施职责涉及'+'、'.join(checks)+'。')
+            if any(t['code']=='ticket' and t['status']=='listed' for t in tasks):
+                lines.append('同列票务动作，核实是否只收票、是否经手现金及如何交接。')
     for state,heading in [('listed','原件任务'),('conditional','可能安排'),('excluded','否定或非必需条款'),('conflict','正反条款需复核')]:
         group=[t['label']+'（第 '+'、'.join(map(str,t['pages']))+' 页）' for t in tasks if t['status']==state]
         if group:
@@ -331,7 +481,7 @@ def summarize(title,pages,defaults):
     listed=[t for t in tasks if t['status']=='listed']
     if len(listed)>=2:
         lines.append('同一材料列出多项任务，不能由条目数推断轮岗占比或确定每天都做。')
-        if basis=='duties' or (len(listed)>2 and name not in ('景区摄影与照片制作','酒店前台与宾客服务','救生员与水上设施')):
+        if not primary and basis=='unknown':
             selected=listed[:4]
             question=('新人在'+'、'.join(t['label'] for t in selected)+'各花多少时间？能否发一周样例班表？',
                       'How much time do new hires spend on '+', '.join(LABELS[t['code']][1] for t in selected)+'? Could you share a sample week?')
@@ -351,6 +501,29 @@ def summarize(title,pages,defaults):
             lines.append('第 '+'、'.join(map(str,drink_pages))+' 页 · 涉及酒类。协助选购或试饮不能直接推成独立倒酒、售酒或本人饮酒，先向雇主和 Sponsor 核实具体权限。')
             question=('我会负责讲解、试饮协助、倒酒、收款或核验年龄中的哪些任务？上岗前需要什么培训和授权？',
                       'Will I explain products, assist with tastings, pour drinks, take payments or check IDs? What training and authorization are required first?')
+    live=next((t for t in tasks if t['code']=='performance' and t.get('modes')),None)
+    if live and 'performance' in active:
+        if live['occasional_pages']:
+            lines.append('第 '+'、'.join(map(str,live['occasional_pages']))+' 页 · 至少一项互动写明偶尔参与，不能据此推断每班次数或可以自行拒绝。')
+        if live['willingness_pages']:
+            lines.append('第 '+'、'.join(map(str,live['willingness_pages']))+' 页 · 材料提到参与意愿或尝试要求。才艺水平和是否需要参与应分开确认。')
+        language+=' 建议模拟边工作边用英语招呼顾客、邀请互动及应对冷场，确认是否有固定台词。'
+        if name.startswith('零售'):
+            name='零售销售与现场互动' if live['status']=='listed' else '零售销售（可能参与现场互动）'
+            work='区分推介销售、现场互动、补货清洁与收银权限。确认培训、练习和闭店收尾如何计时。'
+        if not active & {'ride','rescue','alcohol'} and question==profile_question:
+            question=('新人必须参加哪些现场互动？是团队配合还是独立上场，每班几次？能否举例说明台词、培训和排练如何计薪？',
+                      'Which live activities are required for new hires? Are they solo or with the team, and how often per shift? Could you share a sample script and explain pay for training and rehearsals?')
+    if 'ride' in active and not any(t['priority']=='primary' and t['code']=='ride' for t in tasks):
+        lines.append('若参与设施引导，单独确认安全培训、停机权限及异常交接流程。')
+    if 'incident' in active:
+        lines.append('如需参与异常响应，先确认谁有权停止作业、通知主管和组织疏散。提到故障不等于要亲自维修。')
+    if primary and primary[0]['code'] in SAFETY:
+        # A general rota, admissions, beverage or sales question must not
+        # displace a safety question even when several departments are listed.
+        question=profile_question
+        if primary[0]['code']=='ride' and re.search(r'\b(?:track|go[ -]?kart|race ?track)\b|赛道',title,re.I):
+            name='赛道及'+name
     locations=defaultdict(list)
     for n,message in physical(body):
         if n:

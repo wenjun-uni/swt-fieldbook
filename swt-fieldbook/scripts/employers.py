@@ -87,7 +87,7 @@ def recheck(row):
         if not (paths.cafile or paths.capath) and Path("/etc/ssl/cert.pem").is_file():
             context.load_verify_locations("/etc/ssl/cert.pem")
         opener = request.build_opener(NoRedirect, request.HTTPSHandler(context=context))
-        public_record = request.Request(row["url"], headers={"User-Agent":"SWT-Fieldbook/6.0 (public source verification)"})
+        public_record = request.Request(row["url"], headers={"User-Agent":"SWT-Fieldbook/7.0 (public source verification)"})
         with opener.open(public_record, timeout=12) as page:
             if row["sha256"] is None:
                 return "网页响应正常，仍须人工核准内容和日期"

@@ -129,6 +129,36 @@ try{
     assert.ok(pdf.length>10000&&pdf.toString('ascii',0,4)==='%PDF');
     assert.deepEqual(issues,[]);
     await page.close();
-    console.log('SWT 6.0 report passed:',file||'synthetic input');
+    console.log('SWT 7.0 report passed:',file||'synthetic input');
   }
+  const page=await browser.newPage({offline:true,viewport:{width:360,height:820}});
+  const problems=[];
+  page.on('pageerror',e=>problems.push(e.message));
+  const fixed=structuredClone(fixture);
+  delete fixed.data.rent;
+  fixed.data.seasonRent=1008;
+  fixed.lease={suppressWeekly:true};
+  fixed.season={flows:[7,14].map((day,i)=>({
+    option:i+1,start:'2028-06-01',weeks:12,firstDay:day,firstDate:i?'2028-06-14':'2028-06-07',
+    peak:i?1500:1220,peakDate:'2028-06-14',beforeFirst:i?1450:1080,
+    payments:[{date:i?'2028-06-11':'2028-06-10',rent:1008,deposit:0,total:1008}]
+  }))};
+  await page.setContent(template.replace('__REPORT_DATA__',()=>JSON.stringify(fixed).replaceAll('<','\\u003c')));
+  const read=id=>page.locator('#'+id).innerText();
+  assert.equal(await read('amount'),'$46.50');
+  assert.match(await read('detail'),/整季计租一次/);
+  assert.equal(await page.locator('#f-minRentWeeks,#flow').count(),0);
+  assert.match(await read('rent-plan'),/2028-06-10/);
+  await page.locator('#rent-plan button').last().click();
+  assert.match(await read('rent-plan'),/2028-06-11/);
+  assert.doesNotMatch(await read('rent-plan'),/2028-06-10/);
+  await page.locator('#f-weeks').fill('10');
+  assert.equal(await read('amount'),'-$607.50');
+  await page.locator('#reset').click();
+  assert.equal(await read('amount'),'$46.50');
+  await page.evaluate(()=>{r.lease.depositTerms={total:0,refundCap:0};recalc()});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.deepEqual(problems,[]);
+  await page.close();
+  console.log('SWT 7.0 seasonal rent and payment calendar passed');
 } finally {await browser.close()}

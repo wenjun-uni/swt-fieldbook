@@ -68,7 +68,8 @@ def integrate(raw,ctx,report,role,travel,d,hist):
     f,terms=raw['fields'],raw.get('terms',[])
     s=[None]+report['sections']
     usd=brief.usd
-    review=illustrate(d,terms,travel['windows'],ctx)
+    blocked=raw.get('lease',{}).get('suppressWeekly')
+    review=illustrate(d,terms,[] if blocked else travel['windows'],ctx)
     review.update(role=role['name'],basis=role.get('basis','unknown'),activities=role.get('activities',[]),
         windows=travel['windows'],terms=terms,checks=[],origins={})
     for k in d:
@@ -80,7 +81,7 @@ def integrate(raw,ctx,report,role,travel,d,hist):
         if t['section']==2 and t['op']=='=' and f.get(t['key'])==t['value'] and not changed:
             continue
         if t['key']=='rent' and t['basis']=='unknown' and any(x['key']=='rent' and x['basis']=='person'
-                and all(x[k]==t[k] for k in ('value','page','unit','op')) for x in terms):
+                and all(x[k]==t[k] for k in ('value','page','unit')) and (x['op']==t['op'] or x['op']=='~' and t['op']=='=') for x in terms):
             continue
         if t['key']=='distance' and travel['lines'].get(7) and any('距离' in line for line in travel['lines'][7]):
             continue
@@ -118,8 +119,8 @@ def integrate(raw,ctx,report,role,travel,d,hist):
     if f.get('uniform'):
         s[9]['lines'].append('制服费 '+usd(f['uniform'])+'。核实是否计入装备费、何时扣和能否退还，个人预算内同一笔只填一次。')
     if d.get('deposit'):
-        msg='押金 '+usd(d['deposit'])+' 可能占用现金，退款日期与条件待核。'
-        if d.get('rent') and d.get('rentTiming')!='payroll':
+        msg='押金 '+usd(d['deposit'])+' 可能占用现金，先核对退款条件和到账日。'
+        if d.get('rent') and d.get('rentTiming')!='payroll' and not raw.get('depositTerms') and not d.get('payPeriod'):
             msg+='若押金与两周房租都要先交，仅这两项需 '+usd(d['deposit']+2*d['rent'])+'，还需另备生活费。'
         s[9]['lines'].append(msg)
     if travel['question']:
@@ -158,7 +159,7 @@ def integrate(raw,ctx,report,role,travel,d,hist):
             s[9]['lines'].insert(0,txt)
             s[1]['lines'].append(txt)
             review['scheduleExample']=dict(hours=h,gross=amount(h,d['rate']))
-    if bound and examples and not s[9]['rows']:
+    if not blocked and bound and examples and not s[9]['rows']:
         # With an unknown mean, contrast dollar exposure without inventing a central value.
         s[9]['lines'][:]=[line for line in s[9]['lines'] if not line.startswith(('缺少有效时薪或工时','10 和 12 周仅作时长对照'))]
         s[9]['lines'].append('按相同工时演示 10 或 12 个常规有薪周，只扣所列房租。未计餐费、培训、押金、预扣及其他开支。')
@@ -211,3 +212,55 @@ def integrate(raw,ctx,report,role,travel,d,hist):
         page=brief.pages(raw['evidence'].get(k)) if origin in ('复核','自动识别') else ''
         rows.append([brief.label(k),brief.value(k,d[k]),origin+(' · '+page if page else '')])
     return review
+
+
+def housing(report,ctx):
+    """Display alternative leases side by side. Never add alternatives together."""
+    s=[None]+report['sections']
+    lease,model=report['lease'],report['season']
+    usd=brief.usd
+    total=lease['total']
+    options=lease['options']
+    if any(o.get('basis')=='unknown' and o.get('total') is not None for o in options):
+        s[6]['lines'].append('原件未明确计费对象，暂按本人承担全额演算。请核实每人金额。')
+    if not options:
+        s[6]['lines'][:0]=lease['lines']
+    s[6]['lines'].append('先核对本人房源、床位、水电和书面退租条款。提前离职应确认搬离时限、剩余应付款与押金退回条件。')
+    if total is None:
+        note='住房计费未确认，已暂停按周扣租和净结余计算。请索取本人应付总额及分项付款表。'
+    else:
+        note='整季房租 '+usd(total)+'，只计一次。'+('各房源择一，先核对付款日期。' if len(options)>1 else '确认本人单价、到期日与早退责任。')
+        s[2]['rows'].append(['整季房租',usd(total),brief.pages(lease['pages'])])
+    s[1]['lines'].insert(1,note)
+    def when(key):
+        return {'arrival':'入住时','unknown':'日期待核',None:'日期待核'}.get(key,key)
+    if options:
+        rows=brief.table(s[6],'房源','到期','项目','金额','依据')
+        for i,o in enumerate(options,1):
+            ident='方案 '+str(i)
+            src=brief.pages(o['pages'])
+            if o['deposit'] is not None:
+                rows.append([ident,when(o['depositDue']),'押金，另核退款',usd(o['deposit']),src])
+            for j,p in enumerate(o['payments'],1):
+                rows.append([ident,when(p['due']),'租金记录 '+str(j),usd(p['amount']),brief.pages([p['page']])])
+            rows.append([ident,'已对平' if o['complete'] else '待复核','本方案租金合计',usd(o['total']),src])
+    for section,lines in model['lines'].items():
+        s[int(section)]['lines'].extend(lines)
+    if model['rows'] and not s[9]['rows']:
+        rows=brief.table(s[9],'演算周期','工时/周','税前','整季房租','餐费','装备','扣列支后','再扣模拟预扣后')
+        for r in model['rows']:
+            rows.append([str(r['weeks'])+' 周',brief.num(r['hours'])]+
+                        [usd(r[k]) for k in ('gross','rent','food','gear','remaining','simulated')])
+    if model['flows'] and s[13]['rows']:
+        for x in model['flows']:
+            s[13]['lines'].append(f"方案 {x['option']} · 第 {x['firstDay']} 天计划发薪，首薪前需备 "+usd(x['beforeFirst'])+
+                                  '，全程最高 '+usd(x['peak'])+'（'+x['peakDate']+'）。')
+    elif model['flows']:
+        rows=brief.table(s[13],'方案','起算日','周数','首薪到账假设','首薪前需备','最高需备','发生日')
+        for x in model['flows']:
+            rows.append([str(x['option']),x['start'],str(x['weeks']),x['firstDate'],
+                         usd(x['beforeFirst']),usd(x['peak']),x['peakDate']])
+    if not ctx.get('questions'):
+        s[14]['rows'][2]=['住宿与薪资负责人',
+            '请发我本人房源的合同，列明总租金、每期到期日、首薪前需付金额和退押条件。提前离职还需付多少，何时搬出？',
+            'Could you send the lease for my assigned unit, with rent per person, installments, due dates, amounts due before my first paycheck and deposit refund terms? If I leave early, how much will I owe and when must I move out?']

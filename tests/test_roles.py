@@ -152,3 +152,121 @@ class RoleCases(unittest.TestCase):
         self.assertEqual(codes(result),{'event':'excluded','service':'excluded','dish':'excluded','rooms':'excluded'})
         self.assertNotIn('with and without events',result['question'][1])
         self.assertFalse(codes(read('Housekeeping is available to guests. Restaurant serving hours vary.')))
+
+
+class DutyPriorities(unittest.TestCase):
+    def test_ride_actions_outrank_entry_and_complaints(self):
+        result=read('Collect tickets. Handle complaints.\f'
+                    'Assist visitors onto the rides. Give ride safety instructions. '
+                    'Check lap bars. Respond to equipment failures.', 'Admissions Clerk')
+        self.assertIn('设施安全', result['name'])
+        levels={t['code']:t['priority'] for t in result['activities']}
+        self.assertEqual(levels,dict(ticket='support',complaints='support',ride='primary',incident='safety'))
+        self.assertEqual(result['activities'][0]['pages'],[2])
+        self.assertIn('约束装置',str(result['signals']))
+        self.assertIn('evacuates',result['question'][1])
+        self.assertNotIn('必须驾驶',str(result))
+
+    def test_title_alone_is_not_an_assignment(self):
+        result=read('Visitors can drive go-karts.', 'Track Attendant')
+        self.assertFalse(result['activities'])
+        self.assertEqual(result['basis'],'title')
+        self.assertIn('无法确认',result['work'])
+
+    def test_conditional_and_excluded_actions(self):
+        for condition,state in [('If needed, monitor rides','conditional'),('Never monitor rides','excluded'),
+                                ('Monitor rides.\fDo not monitor rides','conflict')]:
+            result=read('Scan tickets. '+condition)
+            self.assertIn('售验票',result['name'])
+            self.assertEqual(result['activities'][0]['priority'],'primary')
+            self.assertEqual(result['activities'][1]['priority'],state)
+
+    def test_other_people_are_not_applicant(self):
+        result=read('Supervisors inspect rides. Guests must check seat belts. '
+                    'Visitors may operate go-karts. Collect tickets while managers monitor rides.')
+        self.assertEqual(codes(result),{'ticket':'listed'})
+
+    def test_multiple_domains(self):
+        for activity,code in [('Watch swimmers','rescue'),('Tie up boats','dock'),
+                              ('Inspect machinery','equipment'),('Lead museum tours','guide'),
+                              ('Feed horses','animal'),('Assist guests renting bicycles','rental')]:
+            for order in ('Scan tickets. '+activity,activity+'. Scan tickets.'):
+                with self.subTest(order=order):
+                    result=read(order)
+                    self.assertEqual(result['activities'][0]['code'],code)
+                    self.assertEqual(result['activities'][0]['priority'],'primary')
+
+    def test_declared_main_duties(self):
+        result=read('Primary duties:\nFold towels.\nOther duties:\nLead museum tours.', 'Ticket Clerk')
+        task=result['activities'][0]
+        self.assertEqual((task['code'],task['priority'],task['core_pages']),('linen','primary',[1]))
+        self.assertIn('直接标注',task['reason'])
+
+    def test_water_safety_above_mixed_support_question(self):
+        result=read('Scan tickets. Supervise swimmers. Prepare meeting rooms for conferences. '
+                    'Help with dishwashing as needed.', 'Guest Services')
+        self.assertIn('救生',result['name'])
+        self.assertIn('swim',result['question'][1])
+
+
+class CrossRoleLiveDuties(unittest.TestCase):
+    def test_retail_interaction_requires_willingness(self):
+        result=read('You will be responsible for selling toys. Keep the shop stocked and clean.\f'
+                    'You do not need a good singing voice. Must be willing to occasionally sing and dance.',
+                    'Salesperson')
+        modes=next(t for t in result['activities'] if t['code']=='performance')
+        self.assertEqual(modes['status'],'conditional')
+        self.assertEqual(modes['occasional_pages'],[2])
+        self.assertEqual(modes['willingness_pages'],[2])
+        self.assertEqual(set(modes['modes']),{'唱歌或跟唱','舞蹈'})
+        self.assertEqual(set(codes(result)),{'performance','sales','clean','stock'})
+        self.assertIn('现场互动',result['name'])
+        self.assertIn('solo',result['question'][1])
+        self.assertFalse('cashier' in codes(result))
+
+    def test_ability_waiver_distinct_from_willingness(self):
+        for text in ("You don't need to be good at singing or dancing but you must try.",
+                     "You do not have to be a good singer, but must sing along with your team.",
+                     "You don't need to be good at dancing, but are required to try."):
+            with self.subTest(text=text):
+                self.assertEqual(codes(read(text)),{'performance':'listed'})
+        for text in ('A good singing voice is a plus.','No dancing experience required.',
+                     'You do not need to be good at singing or dancing.'):
+            self.assertNotIn('performance',codes(read(text)))
+        self.assertEqual(codes(read('You are not required to sing or dance.')),{'performance':'excluded'})
+
+    def test_audience_demo_and_hosting(self):
+        result=read('Host a live show. Encourage audience participation. Give live demonstrations. '
+                    'Take part in interactive skits.','Server')
+        modes=next(t for t in result['activities'] if t['code']=='performance')
+        self.assertEqual(set(modes['modes']),{'现场主持','带动观众','现场示范','参与演出'})
+        self.assertIn('rehearsals',result['question'][1])
+
+    def test_no_performance_from_guests_or_marketing(self):
+        result=read('Company Description:\nSing and dance at our store.\n'
+                    'Duties:\nGuests may sing and dance. Visitors enjoy singing. '
+                    'Our performers host live shows. Clean counters. '
+                    'On days off, you can sing along.')
+        self.assertEqual(codes(result),{'clean':'listed'})
+
+    def test_safety_question_preserved(self):
+        result=read('Monitor swimmers. May join team performances.')
+        self.assertEqual(codes(result),{'rescue':'listed','performance':'conditional'})
+        self.assertIn('swim',result['question'][1])
+
+
+class DutyLists(unittest.TestCase):
+    def test_floor_service_and_non_exhaustive_list(self):
+        result=read('You will be working in the arcade, assisting customers, cashiering, '
+                    'performing cleaning duties. This includes, but is not limited to: '
+                    'cleaning equipment, removing trash and debris.', 'Arcade Attendant')
+        self.assertEqual(codes(result),dict(arcade='listed',assist='listed',cashier='listed',clean='listed'))
+        self.assertIn('游戏厅',result['name'])
+        self.assertIn('refunds',result['question'][1])
+
+    def test_non_exhaustive_list_does_not_cancel_real_negation(self):
+        result=read('Duties include but are not limited to: folding towels, taking out the trash. '
+                    'Do not perform cleaning tasks. No cashiering experience needed.')
+        self.assertEqual(codes(result),{'linen':'listed','clean':'conflict'})
+        self.assertEqual(codes(read('Duties include but not limited to: cashiering. Never handle cash.')),
+                         {'cashier':'conflict'})
