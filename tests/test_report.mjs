@@ -170,7 +170,7 @@ try{
     assert.ok(pdf.length>10000&&pdf.toString('ascii',0,4)==='%PDF');
     assert.deepEqual(issues,[]);
     await page.close();
-    console.log('SWT 11.0 report passed:',file||'synthetic input');
+    console.log('SWT 12.0 report passed:',file||'synthetic input');
   }
   const page=await browser.newPage({offline:true,viewport:{width:360,height:820}});
   const problems=[];
@@ -213,5 +213,5 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(problems,[]);
   await page.close();
-  console.log('SWT 11.0 seasonal rent and payment calendar passed');
+  console.log('SWT 12.0 seasonal rent and payment calendar passed');
 } finally {await browser.close()}

@@ -13,6 +13,12 @@ node --test tests/test_decision.cjs
 
 Python 测试覆盖排期、末班车、预算、到账、手记、同类记录、雇主筛选、县级租金和票价计算。20 项 JavaScript 测试检查四个目标、不完整条件、舍入边界、压力情景和目标阈值。测试验证计算与筛选逻辑，不能测出真实就业结果或政策是否变化。
 
+## 12.0 省量、兼容与交叉核对
+
+- `test_reader12.py` 覆盖日期、房租区间、按周计押、条件退款、分期笔数和未承诺加班。`test_math12.py` 核对逐周工资与收款表。`test_economy12.py` 检查离线边界、摘要、分段口径和误车。`node tests/test_check12.mjs` 检查离线核对页、打印、复制模板及手机宽度。
+- 从仓库根目录运行 `python3 -B swt-fieldbook/scripts/analyze_offer.py 文件路径 --economy --out 新目录 --pdf`。重跑时换输出目录。确认能读到 report.html、brief.txt，PDF 以实际文件和 pdf.ok 为准。只在本机保存报告。
+- [实测和复算方法](trials-12.md)记录了公开测试材料、输入条件、实际跑通的能力和限制。发布前逐文件对比两个 ZIP 与源码，在独立目录重跑相同样本。
+
 ## 11.0 逐周轮班、雇主证据与多工位薪资
 
 - 用 `test_rotation.py` 验证开工相位、日周加班去重、跨午夜时间与不满足条件时暂停。`test_pay_components.py` 覆盖小费留存、服务费、提成与奖金。`test_employer_evidence.py` 区分同址往季材料、经营背景和匿名评价。

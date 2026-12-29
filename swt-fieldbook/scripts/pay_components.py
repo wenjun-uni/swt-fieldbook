@@ -12,7 +12,7 @@ PERCENT = r'(?<![\d.])(\d{1,3}(?:\.\d{1,2})?)\s*%'
 SERVICE = r'\b(?:(?:automatic|auto|mandatory|compulsory|required|banquet)\s+)?service charges?\b|\b(?:automatic|auto|mandatory|compulsory|required)[ -]?(?:grat(?:uity|uities)?|tips?)\b|强制(?:小费|服务费)'
 PATTERNS = {
     'service': SERVICE,
-    'pool': r'\btips?[ -]?(?:pool\w*|share|out|split)\b|\b(?:tips?|gratuities) (?:are |will be )?(?:pooled|shared|split|divided)\b|\b(?:shared|pooled) tips?\b|小费(?:平分|分池|池|分摊)',
+    'pool': r'\btips?[ -]?(?:pool\w*|share|out|split)\b|\b(?:tips?|gratuities) (?:are |will be )?(?:distributed (?:daily |weekly )?and )?(?:pooled|shared|split|divided)\b|\b(?:shared|pooled) tips?\b|小费(?:平分|分池|池|分摊)',
     'tip': r'\b(?:tips|gratuities|voluntary gratuity|tip credit|tipped position)\b|小费',
     'bonus': r'\b(?:bonus(?:es)?|incentive pay|completion award)\b|奖金',
     'commission': r'\b(?:commissions?(?!-free)|sales incentives?)\b|提成|佣金',
@@ -46,6 +46,10 @@ def _scan(texts):
                       r'\bno (?:tips|bonus|commissions?|service charge)\b(?! (?:are )?guaranteed)|'
                       r'\b(?:bonus|commissions?|tips|tipped position)\s*[?:]\s*no\b|'
                       r'\bno\s+tipped position\b|\bnon[- ](?:tipped|commissioned)\b', ' ', body)
+        for quote in re.finditer(r'\btips? (?:can |may )?(?:average|range from) (?:about |around )?\$\s*(\d{1,3}(?:\.\d{1,2})?) (?:per |an )?hour\b',body):
+            found.setdefault('tipEstimate',[]).append(dict(page=page,rate=float(quote[1])))
+        if re.search(r'\btips are distributed daily and (?:divided|split|shared)\b',body):
+            found.setdefault('dailyPool',[]).append(page)
         for key, pattern in PATTERNS.items():
             if re.search(pattern, body):
                 found.setdefault(key, []).append(page)
@@ -201,6 +205,10 @@ def analyze(texts, fields, context, report):
                 lines.append(message)
     def pages(k):
         return '第 '+ '、'.join(map(str,signals[k]))+' 页'
+    for estimate in signals.get('tipEstimate',[]):
+        lines.append(f"第 {estimate['page']} 页 · 小费参考 {_usd(Decimal(str(estimate['rate'])))}/小时。需确认是个人实得、全池还是含底薪的口径，未叠加到基础收入。")
+    if signals.get('dailyPool'):
+        lines.append(pages('dailyPool')+' · 按日分配小费，分配比例与每人到手金额待核实。')
     if 'weeklyBox' in signals and ('excluded' in signals or fields.get('tips')):
         msg = '周薪栏标明含小费，不能用它推断基础时薪含小费或把小费再加一遍。'
         if 'excluded' in signals:

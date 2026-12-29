@@ -5,7 +5,7 @@ import local_costs
 import re
 
 TITLES = '判断与条件|Offer 核对|雇主历史|职责与培训|工作城市与季节|住宿|交通|生活费|收入与现金流|回本与目标|第二份工作|语言与体验|风险压力测试|匹配与行动|证据与局限'.split('|')
-NAMES = dict(stress.LABELS,arrivalDate='入住日',seasonRent='整季租金',minimumAge='岗位最低年龄',seasonAverageMinimum='全季平均工时下限',overtimeRate='表列加班时薪',overtimeAvailable='有加班机会',employer='雇主',role='岗位',state='州',city='工作城市',year='招募年',tips='小费资格',
+NAMES = dict(stress.LABELS,applyWeeklyOT='按每周超 40 小时部分 1.5 倍演算',arrivalDate='入住日',seasonRent='整季租金',minimumAge='岗位最低年龄',seasonAverageMinimum='全季平均工时下限',overtimeRate='表列加班时薪',overtimeAvailable='有加班机会',employer='雇主',role='岗位',state='州',city='工作城市',year='招募年',tips='小费资格',
     rentTiming='扣租方式',english='英语要求',guaranteed='书面保障工时',previousHours='上年季节员工填报周均',
     trainingRate='培训时薪',uniform='制服费',airportLow='抵达交通低档',airportHigh='抵达交通高档',
     commute='表列通勤费用',commuteLow='通勤分钟下限',commuteHigh='通勤分钟上限',noticeDays='建议预备天数',
@@ -31,7 +31,7 @@ def value(k,v):
         return '待核'
     if k=='minimumAge':
         return str(v)+' 岁'
-    if k in ('tips','rentTiming','overtimeAvailable'):
+    if k in ('tips','rentTiming','overtimeAvailable','applyWeeklyOT'):
         return {True:'是',False:'否','included':'含小费未拆分','payroll':'工资代扣','weekly':'每周支付'}.get(v,'待核')
     if k in stress.HOURS or k in ('guaranteed','previousHours','seasonAverageMinimum'):
         return num(v)+' 小时'
@@ -159,9 +159,10 @@ def partial(s,risk,d,finance,food):
         ('按已输入餐费。' if d.get('food')!=None else ('仅在此处对照 2025 县模型每周 21 餐。' if meal!=None else '缺少餐费，相关项待核。')))
     t=d.get('trainingWeeks')
     if t is None:
-        s['lines'].append('培训周数或薪酬未定，时长对照仅演示全程常规工时。')
+        s['lines'].append('时长对照以全季平均工时演示，不再单独扣除培训期减排的小时数。')
     elif t:
         s['lines'].append('时长对照中已单列 '+str(t)+' 周培训，按表列培训工时和同薪计算。')
+    train_pay=float(stress.week_pay(d['rate'],d['trainingHours'],True)) if t and d.get('trainingHours') and d.get('rate') and d.get('applyWeeklyOT') else (d.get('trainingHours') or 0)*(d.get('rate') or 0)
     for row in finance['cases']:
         if row['code'] not in ('base','low','high','quoted'):
             continue
@@ -171,7 +172,7 @@ def partial(s,risk,d,finance,food):
         def ceiling(w):
             if rest is None or t and (w<t or d.get('trainingHours')==None):
                 return '待核'
-            training=(d['rate']*d['trainingHours']-wage)*t if t else 0
+            training=(train_pay-wage)*t if t else 0
             return usd(rest*w+training-rent*max(0,(d.get('minRentWeeks') or 0)-w))
         rows.append([row['label'],usd(wage),usd(left),usd(rest),ceiling(10),ceiling(12)])
     if not rows:
@@ -181,7 +182,7 @@ def partial(s,risk,d,finance,food):
         rows2=table(risk,'12 周税前演示','还能覆盖的其他费用','相对参考')
         ceil=None
         if not t or (t<=12 and d.get('trainingHours')!=None):
-            ceil=(12-(t or 0))*gross+(t or 0)*(d.get('trainingHours') or 0)*d['rate']-12*meal-max(12,d.get('minRentWeeks') or 0)*rent
+            ceil=(12-(t or 0))*gross+(t or 0)*train_pay-12*meal-max(12,d.get('minRentWeeks') or 0)*rent
         if ceil!=None:
             effects=[('参考 · 仅扣租与餐费',0),('每周餐费或通勤多 $20',-240),('额外旅行 $500',-500)]
             if (t or 0)<12:
@@ -206,10 +207,10 @@ def money_sections(s,d,fin,ctx,meal,blocked=False):
         if not blocked:
             partial(s[9],s[13],d,fin,meal)
         s[9]['lines'].append('全季结余待补 · '+'、'.join(fin['missing']))
-        s[10]['lines'].append('先将一次性费用、全程租金、生活费和不退押金相加。减去培训预计到手，除以常规有薪周数和预扣后时薪，即为常规周回本工时。')
+        s[10]['lines'].append('先合计成本，再按每周工时逐档核对。超过 40 小时的部分以 1.5 倍计入本档周薪。' if d.get('applyWeeklyOT') else '先将一次性费用、全程租金、生活费和不退押金相加。减去培训预计到手，除以常规有薪周数和预扣后时薪，即为常规周回本工时。')
         if b['weeklyGross']!=None and d.get('rent')!=None:
             rent_h=(D(str(d['rent']))/D(str(d['rate']))).quantize(D('.01'),rounding=ROUND_CEILING)
-            s[10]['lines'].append(f'仅覆盖周租就需税前 {rent_h} 小时。每个常规周少排一小时，周税前少 '+usd(d['rate'])+'。')
+            s[10]['lines'].append(f'按基础时薪，覆盖周租需税前 {rent_h} 小时。超 40 小时部分另计加班。' if d.get('applyWeeklyOT') else f'仅覆盖周租就需税前 {rent_h} 小时。每个常规周少排一小时，周税前少 '+usd(d['rate'])+'。')
         lost=('少一个有薪常规周且照付房租，税前少 '+usd(b['weeklyGross'])+'。') if b['weeklyGross'] is not None else ''
         s[13]['lines'].append(lost+'每周多花 $20，12 周累计多花 $240。押金未退、首薪推迟应另备现金。')
     else:
@@ -253,7 +254,7 @@ def decision(s,f,raw,ctx,role,fin,d,cal):
     elif b['net'] is not None:
         verdict='按本次输入参考结余 '+usd(b['net'])+'。先核实低排班和现金低点是否仍在承受范围内。'
     elif b['weeklyGross'] is not None:
-        verdict='基础周薪按时薪乘工时为税前 '+usd(b['weeklyGross'])+('，扣周租后 '+usd(b['weeklyGross']-d['rent']) if d.get('rent')!=None else '')+'。个人开销还不全，先按第 9 项看可覆盖的费用。'
+        verdict=('按报价及文件加班条件算出周税前 ' if d.get('applyWeeklyOT') else '基础周薪按时薪乘工时为税前 ')+usd(b['weeklyGross'])+('，扣周租后 '+usd(b['weeklyGross']-d['rent']) if d.get('rent')!=None else '')+'。个人开销还不全，先按第 9 项看可覆盖的费用。'
     else:
         verdict='现在无法确定常规周薪，请先核对时薪、工时及小费的口径。'
         if d.get('rate') and not d.get('hours') and any(t['key']=='hours' and t['op']!='=' for t in raw.get('terms',[])):
@@ -321,7 +322,10 @@ def build(raw,ctx,m,region,hist,role,d,fin,cal):
     if raw['status']!='ok':
         s[1]['lines'].insert(0,'文件存在不可读或需人工复核的部分。以下仅依据已识别内容和明确补充。')
     timeline(s[3],hist,f)
-    s[4]['lines'].extend([role['name']+' · '+role['work'],'培训周数 '+num(f.get('trainingWeeks'))+'，培训周工时 '+num(f.get('trainingHours'))+'，培训时薪 '+usd(f.get('trainingRate'))+'。确认等待开班与复训如何计薪。'])
+    facts=raw.get('contractFacts',{})
+    training=('培训时长和预计工时区间见下方条款。' if facts.get('trainingHoursLow') is not None else
+              '培训周数 '+num(f.get('trainingWeeks'))+'，培训周工时 '+num(f.get('trainingHours'))+'。')
+    s[4]['lines'].extend([role['name']+' · '+role['work'],training+'培训时薪 '+usd(f.get('trainingRate'))+'。确认等待开班与复训如何计薪。'])
     s[5]['lines'].append(location+'。核对淡旺季、每周休息日和实际开工日。可选的开始和结束窗口不等于本人已获批准的起止日。')
     if f.get('earliestStart'):
         s[5]['lines'].append('开工窗口 '+f['earliestStart']+' 至 '+num(f.get('latestStart'))+'，结束窗口 '+num(f.get('earliestEnd'))+' 至 '+num(f.get('latestEnd'))+'。')

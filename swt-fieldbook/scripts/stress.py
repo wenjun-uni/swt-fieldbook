@@ -21,8 +21,34 @@ COSTS = ('rent','food','transport','other','upfront','arrival','gear','departure
 REQUIRED = ('rate','hours','weeks','trainingWeeks','pct') + COSTS
 
 
+def contract_overtime(raw, data, pay):
+    """Restrict the quoted-rate model to unambiguous 40h/1.5x clauses.
+
+    Assignment, floor, date and tip decisions still belong to the dated model.
+    Never infer paid overtime from merely seeing a rate or a busy week.
+    """
+    facts=raw.get('contractFacts') or {}
+    f=raw['fields']
+    rate=data.get('rate')
+    quoted=f.get('overtimeRate')
+    return bool(rate and facts.get('overtimeThreshold')==40 and facts.get('overtimeMultiplier')==1.5
+                and data.get('tips') is False and f.get('overtimeAvailable') is not False
+                and not raw.get('assignmentBasis')
+                and not any(i['code'] in ('ot_conflict','tips_included','tip_mixed','tip_conflict')
+                            for i in pay['warnings'])
+                and (quoted is None or D(str(quoted))==money.cents(D(str(rate))*D('1.5'))))
+
+
+def week_pay(rate, hours, apply=False):
+    """Single fixed-rate workweek, rounding base and premium as pay_calendar does."""
+    h,rate = D(str(hours)), D(str(rate))
+    if not apply:
+        return rate*h
+    return money.cents(rate*h)+money.cents(rate*max(h-40,D(0))/2)
+
+
 def _normalize(data, notes):
-    d = {}
+    d = dict(applyWeeklyOT=data.get('applyWeeklyOT') is True)
     for key, label in dict(LABELS,seasonRent='整季租金').items():
         x = data.get(key)
         d[key] = None
@@ -117,7 +143,7 @@ def _row(d, code, label, off=False, quote=False):
     row.update(code=code, label=label, regularHours=None if quote else h, weeks=w)
     if not _available(d,'hours','rate'):
         return row
-    weekly = d['weekly'] if quote else d['rate']*h
+    weekly = d['weekly'] if quote else week_pay(d['rate'],h,d['applyWeeklyOT'])
     row['weeklyGross'] = money.cents(weekly)
     if not w or t is None or (t and d['trainingHours'] is None):
         return row
@@ -125,7 +151,7 @@ def _row(d, code, label, off=False, quote=False):
     training = t*d['trainingHours'] if t else D(0)
     if not quote:
         row['hours'] = training + regular*h
-    gross = training*d['rate'] + regular*weekly
+    gross = (week_pay(d['rate'],d['trainingHours'],d['applyWeeklyOT'])*t if t else 0) + regular*weekly
     row['gross'] = money.cents(gross)
     if d['pct'] is not None:
         row['after'] = money.cents(gross*(1-d['pct']/100))
@@ -140,7 +166,7 @@ def _row(d, code, label, off=False, quote=False):
     row['totalCost'] = cost
     if row['after'] is not None:
         row['net'] = row['after'] - cost
-        if not quote and _can_time(d):
+        if not quote and _can_time(d) and not (d['applyWeeklyOT'] and (h>40 or t and d['trainingHours']>40)):
             _cashflow(d,row,off)
     return row
 
@@ -170,7 +196,29 @@ def _thresholds(d, base, notes):
     result['breakEven'] = money.need_hours(cost-fixed,rate*(w-t))
     if d['target'] is not None:
         result['targetHours'] = money.need_hours(cost+d['target']-fixed,rate*(w-t))
-    if d['hoursHigh'] is not None and result['breakEven'] > d['hoursHigh']:
+    if d['applyWeeklyOT']:
+        def threshold(goal,all_weeks=False):
+            lo,hi=0,16800
+            def enough(n):
+                pay=week_pay(d['rate'],D(n)/100,True)
+                gross=pay*w if all_weeks else pay*(w-t)+(week_pay(d['rate'],d['trainingHours'],True)*t if t else 0)
+                return money.cents(gross*(1-d['pct']/100))>=goal
+            if not enough(hi):
+                return None
+            while lo<hi:
+                mid=(lo+hi)//2
+                if enough(mid):
+                    hi=mid
+                else:
+                    lo=mid+1
+            return D(lo)/100
+        result['breakEven']=threshold(cost)
+        result['allWeeksBreakEven']=threshold(cost,True)
+        if d['target'] is not None:
+            result['targetHours']=threshold(cost+d['target'])
+        gross_diff=week_pay(d['rate'],d['hours'],True)-week_pay(d['rate'],max(D(0),d['hours']-1),True)
+        result['hourImpact']=money.cents(gross_diff*(w-t)*(1-d['pct']/100))
+    if d['hoursHigh'] is not None and result['breakEven'] is not None and result['breakEven'] > d['hoursHigh']:
         notes.append('回本所需常规工时已超出材料的预计高档。')
     return result
 
@@ -189,6 +237,8 @@ def analyze(data):
     """Flat input; outputs are JSON-compatible. None means unknown, not zero."""
     notes = ['统一基础时薪，仅计主岗，不含小费、加班溢价、二工及退税。预扣只作假设。各情景单独变动，不赋概率。']
     d = _normalize(data,notes)
+    if d['applyWeeklyOT']:
+        notes[0]='按文件周超 40 小时部分 1.5 倍逐周计薪。无加班承诺，培训暂按同薪。预扣仅演示，小费、二工和退税未计。涉及加班的逐周租金预算暂停直薪流水，请另核到账日。'
     missing = [LABELS[k] for k in REQUIRED if d[k] is None and not (k=='rent' and d['seasonRent'] is not None)]
     if d['trainingWeeks'] and d['trainingHours'] is None:
         missing.append(LABELS['trainingHours'])
@@ -216,7 +266,7 @@ def analyze(data):
         cases.append(_row(dict(d,hours=val),key,f'{title} {val:g} h/周'))
     if _available(d,'weekly','rate','hours') and d['weekly'] != base['weeklyGross']:
         if data.get('tips') is False:
-            notes.append('周薪栏与基础时薪乘工时不一致，另按所列周薪替代常规周收入核算。不能认定实际少付。')
+            notes.append('周薪栏与按工时试算的周薪不一致，另按所列周薪替代常规周收入核算。不能认定实际少付。')
             cases.append(_row(d,'quoted',f"按表列周薪 ${d['weekly']:g}",quote=True))
         else:
             notes.append('表列周薪与基础工资不同，先拆分可能包含的小费或其他收入，未并入结余。')

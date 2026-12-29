@@ -9,6 +9,7 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 import conditions
+import contract_facts
 import lease
 from terms import Terms, join_wrapped
 
@@ -16,7 +17,8 @@ REF = Path(__file__).resolve().parents[1] / "references"
 KEYS = """state city employer role year rate hours hoursLow hoursHigh weekly rent trainingHours
 trainingWeeks tips deposit rentTiming payPeriod english guaranteed previousHours trainingRate
 uniform airportLow airportHigh commute commuteLow commuteHigh noticeDays start end earliestStart
-latestStart earliestEnd latestEnd minimumAge seasonAverageMinimum overtimeRate overtimeAvailable""".split()
+latestStart earliestEnd latestEnd minimumAge seasonAverageMinimum overtimeRate overtimeAvailable
+arrivalDate firstPayDay minRentWeeks""".split()
 MONEY = r"(?:USD\s*)?\$?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)\b(?![.,]\d)"
 
 
@@ -154,6 +156,7 @@ def read_text(text):
     reverse = False
     for p, raw in enumerate(parts, 1):
         clean = re.sub(r"[\ue000-\uf8ff\u200b]", "", unicodedata.normalize("NFKC", raw))
+        clean = "\n".join(contract_facts.form_lines(clean))
         lines = [" ".join(line.split()) for line in re.split(r"[\r\n]|;\s*(?=[a-zA-Z /]{2,35}:)", clean) if line.strip()]
         # On value-before-label forms an empty price box at the top of a
         # page must not consume the preceding “2/6” page counter as $2.
@@ -203,6 +206,7 @@ def read_text(text):
                     if i < 2 or not lines[i-2].endswith(":"):
                         value = lines[i-1]
             conditions.field(label,value,p,put)
+            contract_facts.work_dates(label,value,p,put)
             if label in ("site of activity", "host company name", "employer", "company", "employer name", "host employer", "company name"):
                 if 1 < len(value) < 100:
                     put("employer", value, p)
@@ -290,6 +294,7 @@ def read_text(text):
                     put("trainingRate", amount, p)
 
     terms.finish()
+    contract_facts.observe(parts, candidates, put, warn, result)
     conditions.conflicts(candidates,warn)
     for key, vals in candidates.items():
         if key == "trainingSame":
@@ -327,6 +332,20 @@ def read_text(text):
         warn("mixed_duties", "前台岗位还涉及布草、清洁或清运，请确认实际部门和轮岗比例。", refs("role")+chores)
     housing = result["lease"] = lease.parse(text, fields, terms.items)
     result["issues"].extend(housing["issues"])
+    if (not housing["options"] and housing["deposit"] and housing["depositDue"]=="unknown"
+            and result["contractFacts"].get("depositPrior") and not any(x["code"]=="lease_deposit_due" for x in housing["issues"])):
+        housing["depositDue"]="prior"
+    expected = result["contractFacts"].get("paymentCount")
+    if expected and len(housing["options"]) == 1:
+        option = housing["options"][0]
+        if option["complete"] and expected != len(option["payments"]):
+            option["complete"] = False
+            details = dict(code="lease_count", message="标注付款期数与明细笔数不同，核实缺失或重复的期次。",
+                           pages=sorted(set(option["pages"]) | set(evidence["paymentCount"])))
+            housing["issues"].append(details)
+            problems.append(details)
+    if housing["suppressWeekly"]:
+        fields["minRentWeeks"] = None
     cycle=housing.get("cycle")
     if cycle and cycle["payroll"]:
         fields["rentTiming"]="payroll"

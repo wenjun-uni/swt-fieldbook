@@ -130,6 +130,8 @@ def _scan(rows, year):
                 suffix = re.match(r'^(?:for (?:the )?)?' + DEPOSIT, right)
                 dep = prefix or (suffix and not re.search(r'(?:rent|rental|payment) *(?:of)?$', left))
                 if dep:
+                    if suffix and re.search(r'\b(?:return|refund|repay|release) (?:the |your |a )?$',left+' '):
+                        continue
                     if waived(line):
                         continue
                     due = 'unknown'
@@ -182,7 +184,14 @@ def _scan(rows, year):
                     continue
                 if not (m['currency'] or housing or value >= 20) or re.search(r'refunded|late fee|cleaning|penalt|discount', line):
                     continue
-                if not housing and not re.search(r'\b(?:pay|due|payment|install?ment|arrival|move.in)\b', line) and re.search(r'[a-z]{2,}',re.sub('usd','',line)):
+                # A dated installment may carry a week number, not the word
+                # "rent". Require an existing rent total, a date and a currency
+                # amount, and accept only an explicit week annotation.
+                week_note = (totals and dates and m['currency'] and
+                             re.fullmatch(r'[ :,-]*(?:(?:at )?(?:the )?(?:start|beginning|end) of )?'
+                                          r'[(]?week *#? *[1-9]\d?[)]?\.?',line[m.end():].strip()) and
+                             not re.search(r'[a-z]',line[:m.start()]))
+                if not housing and not week_note and not re.search(r'\b(?:pay|due|payment|install?ment|arrival|move.in)\b', line) and re.search(r'[a-z]{2,}',re.sub('usd','',line)):
                     continue
                 if re.search(r'\b(?:total|combined|altogether)\b', left) or (len(values)==1 and re.search(DEPOSIT, line)):
                     if any(d == 'arrival' for _, d in dates):

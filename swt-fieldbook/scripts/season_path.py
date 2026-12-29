@@ -81,7 +81,9 @@ def levels(f,d,narr,terms,ctx):
             put(h+2,'多 2 小时')
     if len(points)==1 and floor and not h:
         put(min(40,floor+4) if floor<40 else floor+4,'增加排班')
-    if h and h>=32 and len(points)<3 and not floor and f.get('overtimeAvailable') is False:
+    if h and h>=16 and not floor and not d.get('low') and not d.get('hoursLow'):
+        put(h-8,'少 8 小时压力测试')
+    elif h and h>=32 and len(points)<3 and not floor and f.get('overtimeAvailable') is False:
         put(h-8,'少 8 小时压力测试')
     return sorted(points.items())
 
@@ -170,6 +172,9 @@ def analyze(f,d,ctx,report,windows,food):
         note('有不同培训工资但缺对应周数或有效单价，暂不合并计薪。')
         return result
     shift_hours=d.get('trainingHours')
+    variable_training=shift_hours is None and any(t['key']=='trainingRange' for t in report['review']['terms'])
+    if variable_training:
+        note('培训期每周工时预计较少。下表仅将各档全季平均工时均摊到各周作比较，无法据此预测首薪和逐笔到账。培训收入另列。')
     rows=levels(f,d,n,report['review']['terms'],ctx)
     band=report.get('contractCheck',{}).get('scheduledHours')
     if band and not d.get('hours') and len(rows)<=1 and band['low']<40:
@@ -302,7 +307,7 @@ def analyze(f,d,ctx,report,windows,food):
                 weekly=[]
                 break
             gross=cents(w['gross'])
-            weekly.append(dict(start=current,hours=w['hours'],ot=w['otHours'],premium=w['premium'],covered=w['covered'],topUp=w['topUp'],
+            weekly.append(dict(start=current,hours=w['hours'],base=w['base'],rate=m['rate'],ot=w['otHours'],premium=w['premium'],covered=w['covered'],topUp=w['topUp'],
                                gross=gross/100,after=net(gross,pct)/100))
             if alt_tip and not train and tip_extra is not None:
                 if not w['covered'] or (m['state']=='MA' and w['topUp']) or (w['topUp'] and len({day['minimum'] for day in w['days'] if day['hours']})>1):
@@ -319,7 +324,7 @@ def analyze(f,d,ctx,report,windows,food):
         after=sum(cents(x['after']) for x in weekly)
         remaining=after-spent if known else None
         checks=[]
-        if payments and 1<=payments<=4 and paid_rent:
+        if payments and 1<=payments<=4 and paid_rent and not variable_training:
             for offset in range(0,count,payments):
                 group=weekly[offset:offset+payments]
                 hold=cents(rent)*len(group) if payroll else 0
@@ -459,7 +464,7 @@ def integrate(report,x):
         if x.get('payrollDeposit') and not x['payroll']:
             s[9]['lines'].append('若房租也从工资扣，以上班后等薪为例，先垫 '+ '、'.join(f"{w['weeks']} 周 {usd(w['ifPayroll'])}" for w in x['wait'])+'。抵达交通和提早入住另计。')
         s[9]['lines'].append('首薪前压力测试 · '+timing+
-            ('在岗周租金随工资扣除' if x['payroll'] else '租金逐周预付')+'。'+items+'。只列这些开支，延迟时间为假设。')
+            ('在岗周租金随工资扣除' if x['payroll'] else '假设逐周预付租金，实际账期待核')+'。'+items+'。只列这些开支，延迟时间为假设。')
         if report['narrative'].get('arrivalHotel'):
             hotel=report['narrative']['arrivalHotel']
             s[7]['lines'].append('若错过接送并按材料价格另住一晚，首档备费由 '+usd(x['wait'][0]['needs'])+' 增至 '+usd(x['wait'][0]['needs']+hotel)+'。不含税费与转乘。')

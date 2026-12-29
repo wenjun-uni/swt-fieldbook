@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit, unquote
 
+import economy
 import brief
 import calendar_check
 import history
@@ -142,6 +143,9 @@ def validated(c):
 def create(path,context=None,online=False):
     ctx=validated(context or {})
     raw=offer_reader.read_offer(path)
+    training=bool(re.search(r'(?i)\b(?:fictional (?:training |sample )?(?:offer|employer|job)|no real job or housing offer)\b|虚构(?:岗位|雇主|合同)',raw.get('text','')))
+    if training:
+        online=False
     contract=raw.setdefault('lease',{})
     blocked=contract.get('suppressWeekly',False)
     if blocked and any(ctx[k].get(field) is not None for k in ('fields','assumptions','budget')
@@ -259,6 +263,8 @@ def create(path,context=None,online=False):
     if first and not ctx.get('wageCheck'):
         ctx=dict(ctx,wageCheck=first)
     pay=settlement.inspect(text,raw,data,ctx)
+    if stress.contract_overtime(raw,data,pay):
+        data['applyWeeklyOT']=True
     if contract.get('cycle'):
         data.pop('rentTiming',None)  # A multi-week debit cannot use the weekly cash calendar.
     # The legacy daily simulator models upfront deposits only. Preserve its
@@ -318,6 +324,8 @@ def create(path,context=None,online=False):
     investigate.check_context(report,raw,text,ctx)
     reconcile.integrate(report,f,ctx,text)
     report_checks.integrate(report,raw,ctx,text)
+    report['shuttle']=travel.get('shuttle')
+    economy.mark(report,online,training)
     report['audit']=audit(report,raw,hist,ctx)
     report["audit"].append(report_checks.audit(report))
     verification=report['verification']
@@ -327,7 +335,7 @@ def create(path,context=None,online=False):
     pending=[t['label'] for t in topics if not (t['sourceCount'] or t['gaps'])]
     report['audit'].append('未提供专项来源或未说明查证结果的主题 · '+('、'.join(pending) if pending else '无。仍需逐项确认来源能支持结论。'))
     return dict(status=raw['status'],pages=raw['pages'],fields=f,evidence=ev,issues=issues,report=report,
-                lease=contract,earnings=pay,terms=report["review"]["terms"],windows=travel["windows"],activities=report["review"]["activities"])
+                contractFacts=raw.get('contractFacts',{}),lease=contract,earnings=pay,terms=report["review"]["terms"],windows=travel["windows"],activities=report["review"]["activities"])
 
 
 def audit(report,raw,hist,ctx):
@@ -393,10 +401,14 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('offer',type=Path)
     p.add_argument('--context',type=Path)
-    p.add_argument('--online',action='store_true',help='复核内置公开原件并查询公开岗位目录，不发送附件')
+    modes=p.add_mutually_exclusive_group()
+    modes.add_argument('--economy',action='store_true',help='本机生成完整报告，控制台只返回短摘要。需 --out，与 --online 互斥。')
+    modes.add_argument('--online',action='store_true',help='复核内置公开原件并查询公开岗位目录，不发送附件')
     p.add_argument('--out',type=Path,help='输出目录，拒绝覆盖已有报告')
     p.add_argument('--pdf',action='store_true',help='用本机浏览器在输出目录另存 PDF')
     args=p.parse_args()
+    if args.economy and not args.out:
+        p.error('--economy 需要 --out 指定本次报告目录。')
     if args.pdf and not args.out:
         p.error('--pdf 需要 --out 指定本次报告目录。')
     if not args.offer.is_file():
@@ -405,13 +417,20 @@ def main():
         ctx=json.loads(args.context.read_text(encoding='utf-8-sig')) if args.context else {}
         result=create(args.offer,ctx,args.online)
         if args.out:
+            if args.economy and (args.out/'brief.txt').exists():
+                raise FileExistsError
             html=render(result['report'])
             args.out.mkdir(parents=True,exist_ok=True)
             with (args.out/'report.html').open('x',encoding='utf-8') as dest:
                 dest.write(html)
             if args.pdf:
                 result['pdf']=portable_pdf.export(html,args.out)
-        print(json.dumps(result,ensure_ascii=False,allow_nan=False))
+        if args.economy:
+            with (args.out/'brief.txt').open('x',encoding='utf-8') as dest:
+                dest.write(economy.handoff(result))
+            print(economy.encode(economy.compact(result)))
+        else:
+            print(json.dumps(result,ensure_ascii=False,allow_nan=False))
     except FileExistsError:
         p.error('报告已存在，请指定新的输出目录。')
     except (KeyError,TypeError,AttributeError,OverflowError):

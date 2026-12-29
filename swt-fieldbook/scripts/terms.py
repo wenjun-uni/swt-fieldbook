@@ -157,13 +157,17 @@ class Terms:
         q = quote(d)
         if not q:
             pre = re.search(r"("+CUR+NUM+r") (?:non[- ]?)?(?:refundable )?(?:housing |security )?deposit\b",line)
+            # A stated return ("refund the $... security deposit") is a
+            # refund amount, not another deposit to collect from the tenant.
+            if pre and re.search(r"\b(?:return|refund|repay|release) (?:the |your |a )?$",line[:pre.start()]):
+                pre = None
             q = quote(pre[1]) if pre else None
         if waived(line) and not re.search(r"\b(?:key|uniform|equipment|bike|direct) deposit",line):
             self.put("deposit",0,p)
             q = None
         if d in ("no","none"):
             self.put("deposit",0,p)
-        if q and not re.match(r"\d+ (?:days?|weeks?|months?)\b",d):
+        if q and not re.match(r"\d+(?: *(?:-|–|—|to|or) *\d+)? (?:days?|weeks?|months?)\b",d):
             # A gross upfront amount may include a non-refundable fee.
             basis = "nonrefundable" if re.search("non[- ]?refundable|not refundable",line) else "refundable" if "refundable" in line else "unknown"
             if re.search(r"\b(?:of which|includes?|including|partially)\b| = ",line) and re.search(r"refundable|fee",line):

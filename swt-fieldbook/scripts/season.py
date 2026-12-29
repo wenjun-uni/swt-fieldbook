@@ -88,9 +88,12 @@ def _flow(index, bills, start, wages, period, first, weekly, upfront, exit_cost,
     for t in range(1, days+1):
         expenses[t] += money.cents(weekly*t/7)-money.cents(weekly*(t-1)/7)
     paid = D(0)
+    payroll = []
     for offset in range(0, len(wages), period):
         accrued = money.cents(money.cents(sum(wages[:offset+period]))*(1-pct/100))
         credits[first+offset*7] += accrued-paid
+        payroll.append(dict(date=(start+timedelta(days=first+offset*7-1)).isoformat(),
+                            first=offset+1,last=min(len(wages),offset+period),amount=accrued-paid))
         paid = accrued
     first_paid = next((t for t,v in credits.items() if v), None)
     if d['refundDay'] and d['refund']:
@@ -107,7 +110,7 @@ def _flow(index, bills, start, wages, period, first, weekly, upfront, exit_cost,
             before = peak
         need -= credits[t]
     return dict(option=index, start=str(start), weeks=len(wages), firstDay=first,
-                firstDate=iso(first_paid) if first_paid else None, payments=bills,
+                firstDate=iso(first_paid) if first_paid else None, payments=bills,payroll=payroll,
                 beforeFirst=before if first_paid else None, peak=peak, peakDate=iso(peak_day),
                 gap=max(peak-d['cash'], D(0)) if d['cash'] is not None else None)
 
@@ -176,7 +179,8 @@ def analyze(lease, fields, data, food=None, terms=None, windows=None):
         refund = '未扣尚待核实的押金损失'
     elif d['refund'] is None and held:
         refund = f'若按可退上限退回，已扣不退金额 ${held:.2f}'
-    lines[9].append(f'{basis}，按直薪、不加小费或加班溢价，{refund}。预扣 {pct:g}% 仅模拟，不代表个人税负或最终净额。')
+    method='每周超 40 小时部分按 1.5 倍，不加小费' if d['applyWeeklyOT'] else '仅作直薪对照，未加小费或加班溢价'
+    lines[9].append(f'{basis}，{method}，{refund}。预扣 {pct:g}% 仅模拟，不代表个人税负或最终净额。')
     if cap and d['refund'] is None:
         lines[9].append(f'如果押金完全不退，以下各档余额再减 ${cap:,.2f}。')
     if meal is not None:
@@ -194,8 +198,8 @@ def analyze(lease, fields, data, food=None, terms=None, windows=None):
             lines[9].append(f'{w} 周短于培训期，跳过该档。')
             continue
         for h in hours:
-            training = [train_rate*d['trainingHours']]*trained if trained else []
-            earnings = training+[d['rate']*h]*(w-trained)
+            training = [stress.week_pay(train_rate,d['trainingHours'],d['applyWeeklyOT'])]*trained if trained else []
+            earnings = training+[stress.week_pay(d['rate'],h,d['applyWeeklyOT'])]*(w-trained)
             if wages is None:
                 wages = earnings
             gross = money.cents(sum(earnings))

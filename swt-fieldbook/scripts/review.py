@@ -2,6 +2,7 @@
 from decimal import Decimal as D, ROUND_HALF_UP
 
 import brief
+import stress
 
 
 def amount(*factors):
@@ -45,7 +46,7 @@ def illustrate(d,terms,windows,ctx):
     for h in hh:
         if not 0<=h<=168:
             continue
-        gross=amount(h,d['rate'])
+        gross=amount(stress.week_pay(d['rate'],h,d.get('applyWeeklyOT')))
         row=dict(hours=h,gross=gross,afterRent=round(gross-rent,2) if rent is not None else None)
         ret['examples'].append(row)
     if len(ret['examples'])!=1 or d.get('trainingWeeks') or ctx.get('windows'):
@@ -56,7 +57,7 @@ def illustrate(d,terms,windows,ctx):
         weeks,rest=divmod(win['days'],7)
         if not 1<=weeks<=17 or rest or (d.get('weeks') and weeks!=d['weeks']):
             continue
-        gross=amount(hh[0],d['rate'],weeks)
+        gross=amount(stress.week_pay(d['rate'],hh[0],d.get('applyWeeklyOT')),weeks)
         housing=amount(rent,max(weeks,d.get('minRentWeeks') or 0)) if rent is not None else None
         ret['seasons'].append(dict(start=win['start'],end=win['end'],page=win['page'],weeks=weeks,
             gross=gross,housing=housing,afterRent=round(gross-housing,2) if housing is not None else None,
@@ -133,7 +134,7 @@ def integrate(raw,ctx,report,role,travel,d,hist):
         s[14]['rows'][0]=['人事与薪资','加班说明前后不一。新人淡周实际有多少带薪工时？加班怎样批准和结算？',
             'The overtime descriptions differ. How many paid hours do new hires get in a slow week and how is overtime approved and paid?']
     if f.get('overtimeRate') is not None:
-        s[9]['lines'].append('表列加班时薪 '+usd(f['overtimeRate'])+'。费率不能证明有加班机会，基础时薪对照不含加班溢价。')
+        s[9]['lines'].append('表列加班时薪 '+usd(f['overtimeRate'])+('。周超 40 小时部分按 1.5 倍计薪。费率不代表保证排班。' if d.get('applyWeeklyOT') else '。费率不能证明有加班机会，基础时薪对照不含加班溢价。'))
     if f.get('seasonAverageMinimum'):
         avg=f['seasonAverageMinimum']
         line=brief.pages(raw['evidence'].get('seasonAverageMinimum'))+f' · 材料写整个项目平均每周至少 {avg:g} 小时。单周可以低于该值，核实统计周期及淡周补班。'
@@ -158,10 +159,11 @@ def integrate(raw,ctx,report,role,travel,d,hist):
     if len(schedules)==1 and d.get('rate') and d.get('tips')!='included':
         h=next(iter(schedules))
         if h!=d.get('hours'):
-            txt=f'若班表所列 {h:g} 小时都计薪，按基础时薪算周税前 '+usd(amount(h,d['rate']))+'。未含小费或加班溢价，不覆盖原工时栏。'
+            week=amount(stress.week_pay(d['rate'],h,d.get('applyWeeklyOT')))
+            txt=f'若班表所列 {h:g} 小时都计薪，周税前 '+usd(week)+('。周超 40 小时部分已按 1.5 倍计入。' if d.get('applyWeeklyOT') else '。未含小费或加班溢价，不覆盖原工时栏。')
             s[9]['lines'].insert(0,txt)
             s[1]['lines'].append(txt)
-            review['scheduleExample']=dict(hours=h,gross=amount(h,d['rate']))
+            review['scheduleExample']=dict(hours=h,gross=week)
     if not blocked and bound and examples and not s[9]['rows']:
         # With an unknown mean, contrast dollar exposure without inventing a central value.
         s[9]['lines'][:]=[line for line in s[9]['lines'] if not line.startswith(('缺少有效时薪或工时','10 和 12 周仅作时长对照'))]

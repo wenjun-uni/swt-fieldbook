@@ -74,7 +74,7 @@ def _fetch(url, deadline):
     if not (paths.cafile or paths.capath) and Path('/etc/ssl/cert.pem').is_file():
         context.load_verify_locations('/etc/ssl/cert.pem')
     opener = request.build_opener(employers.NoRedirect, request.HTTPSHandler(context=context))
-    query = request.Request(url, headers={'User-Agent':'SWT-Fieldbook/11.0 (public vacancy verification)'})
+    query = request.Request(url, headers={'User-Agent':'SWT-Fieldbook/12.0 (public vacancy verification)'})
     left = deadline - time.monotonic()
     if left <= 0:
         raise TimeoutError

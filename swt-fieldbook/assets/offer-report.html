@@ -163,7 +163,7 @@ tr{break-inside:avoid}
 #readout p{margin:4px 0}
 #readout details{margin-top:8px;border-top:1px solid #cfddd0;padding-top:9px}
 #readout ul{margin:7px 0;padding-left:1.3em;font-size:15px}
-#bounds{margin-top:14px}#bounds button{margin:4px 8px 4px 0}
+#bounds,#compare-hours{margin-top:14px}#bounds button,#compare-hours button{margin:4px 8px 4px 0}
 @media print{#readout{background:white;break-inside:avoid;padding:6pt 12pt}#readout details{display:none}#readout strong{font-size:11pt}}
 #contrast{margin:15px 0;border-radius:12px;border:1px solid var(--line);padding:21px clamp(16px,3vw,40px);background:var(--chalk)}
 #contrast .kicker{color:var(--rust)}
@@ -251,19 +251,19 @@ tr{break-inside:avoid}
 <aside><details id="toc"><summary>报告目录</summary><nav id="nav" aria-label="报告章节"></nav></details></aside>
 <main id="report"></main>
 </div>
-<footer class="foot"><span>SWT Fieldbook · 11.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
+<footer class="foot"><span>SWT Fieldbook · 12.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
 </div>
 <template id="calculator">
 <section id="try" aria-label="个人预算试算">
 <div class="kicker">WHAT IF · 个人试算</div>
 <div class="row"><h2>换成你的条件</h2><button id="reset" type="button">恢复原值</button></div>
-<p class="caption">此处为独立的固定时薪试算，不含跨期调薪和加班溢价。只调整下方试算。报告原文、风险判断和现金流保持不变。留空表示待确认，免费请填 0。金额单位为美元。</p>
-<div id="bounds" hidden></div><div class="fields" id="primary"></div>
+<p class="caption"><span id="pay-basis">固定时薪试算，未计跨期调薪和加班溢价。</span>只调整下方试算。报告原文、风险判断和现金流保持不变。留空表示待确认，免费请填 0。金额单位为美元。</p>
+<div id="bounds" hidden></div><div id="compare-hours" hidden></div><div class="fields" id="primary"></div>
 <details id="more"><summary>培训、计租、生活费与一次性支出</summary><div class="fields" id="secondary"></div></details>
 <label class="toggle"><input type="checkbox" id="off">少一个常规有薪周，房租与生活费照付</label>
 <div id="live" role="status" aria-live="polite" aria-atomic="true"><div id="outTitle"></div><strong id="amount"></strong><p id="detail"></p><p id="note"></p></div>
 <div id="analysis"></div>
-<p class="caption">只按主岗基础时薪估算，培训同薪。预扣仅用于模拟，不计小费、加班溢价、二工或退税。周租按在岗周数与最低租期中的较长者计费，季租只计一次。试算不代表可获批的工作时长。</p>
+<p class="caption">只按主岗基础时薪估算，培训同薪。预扣仅用于模拟，不计小费、二工或退税。周租按在岗周数与最低租期中的较长者计费，季租只计一次。试算不代表可获批的工作时长。</p>
 </section>
 </template>
 <noscript>请在允许本地 JavaScript 的浏览器打开此报告。</noscript>
@@ -474,12 +474,19 @@ if(flows.length){
     out.replaceChildren();
     add(out,'p',x.start+' 起算 '+x.weeks+' 周，首笔工资'+(x.firstDate?'假设于 '+x.firstDate+' 到账':'时间待核')+'。');
     const list=add(out,'ol');
-    for(const pay of x.payments){
+    const entries=[...x.payments,...(x.payroll||[])].sort((a,b)=>a.date.localeCompare(b.date));
+    for(const pay of entries){
       const item=add(list,'li');
       add(item,'span',pay.date,'caption');
+      if(pay.amount!=null){
+        add(item,'strong','＋'+usd(pay.amount));
+        add(item,'span','工资试算 · 第 '+pay.first+'–'+pay.last+' 周，模拟预扣后','caption');
+        continue;
+      }
       add(item,'strong',usd(pay.total));
       add(item,'span','租金 '+usd(pay.rent)+(pay.deposit?' ＋ 押金 '+usd(pay.deposit):''),'caption');
     }
+    if(x.payroll?.length)add(out,'p','工资按参考档及发薪周期演示。仅列发薪和住房流水，日常开支见下方备款和第 9 项。','caption');
     add(out,'b','首薪前需备 '+usd(x.beforeFirst)+'　·　最高需备 '+usd(x.peak)+'（'+x.peakDate+'）');
     if(x.gap!=null)add(out,'p','对比输入的可用资金，缺口 '+usd(x.gap)+'。');
     add(out,'p','同日先付款再计工资。原件和押金条件见第 6 项，逐项假设与其他发薪情景见第 9、13 项。','caption');
@@ -627,6 +634,8 @@ if(seasonal||unresolved){
   fields.rent=seasonal?'整季房租（总额）':'租约未确认';
   delete fields.minRentWeeks;
 }
+const weeklyOT=d.applyWeeklyOT===true;
+if(weeklyOT)by('pay-basis').textContent='固定时薪试算，按每周超过 40 小时的部分以 1.5 倍计薪，不含跨期调薪或日加班。加班机会不保证。';
 const initial={},weekFields=['weeks','trainingWeeks','minRentWeeks'];
 for(const [i,[key,label]] of Object.entries(fields).entries()){
   const input=add(add(by(i<4?'primary':'secondary'),'label',label),'input');
@@ -746,13 +755,24 @@ function timeline(x,skip,balance){
     for(const text of [e.d,reason,usd(e.out/100),usd(e.inc/100),usd(e.net/100)])add(tr,'td',text);
   }
 }
-function sensitivity(x,n,unit,fixed,spent){
+// Hours in hundredths. Quote-based OT rounds each workweek's base and premium
+// independently. The legacy straight-pay mode retains cumulative rounding.
+function fixedGross(x,n,h){
+  const rate=BigInt(x.rate),t=BigInt(x.trainingWeeks),training=x.trainingHours??0;
+  const week=v=>(rate*BigInt(v)+50n)/100n+(rate*BigInt(Math.max(0,v-4000))+100n)/200n;
+  return weeklyOT?(t*week(training)+BigInt(n)*week(h))*100n:
+    rate*(t*BigInt(training)+BigInt(n)*BigInt(h));
+}
+function fixedAfter(x,n,h){
+  return Number((fixedGross(x,n,h)*BigInt(10000-x.pct)+500000n)/1000000n);
+}
+function sensitivity(x,n,spent){
   if(n<1)return;
   add(by('analysis'),'h3','常规有薪周的工时与全季净结余');
   const bars=add(by('analysis'),'div');bars.id='bars';
   const levels=[x.hours-500,x.hours-200,x.hours,x.hours+200,x.hours+500];
   const rows=levels.filter(h=>h>=0&&h<=16800).map(h=>[
-    h,Number((unit*BigInt(fixed+h*n)+500000n)/1000000n)-spent
+    h,fixedAfter(x,n,h)-spent
   ]);
   const max=Math.max(1,...rows.map(([,net])=>Math.abs(net)));
   for(const [h,net] of rows){
@@ -790,10 +810,12 @@ function recalc(){
   const t=x.trainingWeeks,w=x.weeks,skip=by('off').checked;
   if(skip&&(w<=t||w===1))return show('无法扣除无薪周','','','需有一个常规周，且全季至少保留一个工作周。');
   const n=w-t-Number(skip),fixed=t*(x.trainingHours??0),h=fixed+n*x.hours;
-  const gross=BigInt(h)*BigInt(x.rate);
-  const grossText='全季 '+h/100+' 小时 · 税前 '+usd(Number((gross+50n)/100n)/100);
+  const gross=fixedGross(x,n,x.hours);
+  const overtime=(t*Math.max(0,(x.trainingHours??0)-4000)+n*Math.max(0,x.hours-4000))/100;
+  const basis=overtime?(weeklyOT?' · 已含 '+overtime+' 小时加班溢价':' · 仅作直薪对照，超时补偿待核，详见第 9 项'):'';
+  const grossText='全季 '+h/100+' 小时 · 税前 '+usd(Number((gross+50n)/100n)/100)+basis;
   if(x.pct==null)return show('预扣比例待确认','',grossText,'填写预扣假设后计算预扣后收入。');
-  const after=Number((gross*BigInt(10000-x.pct)+500000n)/1000000n);
+  const after=fixedAfter(x,n,x.hours);
   if(unresolved)return show('租约待确认','',grossText,'住房金额或计价单位未确认，已暂停按周计费与结余试算。');
   const billed=seasonal?1:Math.max(x.minRentWeeks??0,w);
   const costs={rent:billed,food:w,transport:w,other:w,upfront:1,arrival:1,gear:1,departure:1,travel:1,deposit:1,refund:-1};
@@ -809,15 +831,19 @@ function recalc(){
     return show(left>=0?'可覆盖其余费用的金额':'已知支出超出收入',usd(Math.abs(left)/100),detail,
       missing(absent)+'。补齐后才能确定最终结余。'+(x.deposit==null&&x.refund?'押金待核，暂未抵扣退款。':''));
   }
-  const unit=BigInt(x.rate)*BigInt(10000-x.pct);
-  const needed=BigInt(spent)*1000000n-500000n-unit*BigInt(fixed);
-  const den=unit*BigInt(n);
-  const target=n&&needed>0n?Number((needed+den-1n)/den)/100:0;
-  const threshold=n?'剩余 '+n+' 个常规有薪周，每周平均至少 '+target.toFixed(2)+' 小时可回本。':'没有剩余常规有薪周，无法反推工时。';
+  let lo=0,hi=16800;
+  const possible=fixedAfter(x,n,hi)>=spent;
+  while(lo<hi){
+    const mid=Math.floor((lo+hi)/2);
+    if(fixedAfter(x,n,mid)>=spent)hi=mid;else lo=mid+1;
+  }
+  const target=lo/100;
+  const threshold=!n?'没有剩余常规有薪周，无法反推工时。':!possible?'在试算范围内无法回本。':'剩余 '+n+' 个常规有薪周，每周平均至少 '+target.toFixed(2)+' 小时可回本。';
   const range=n&&d.hoursHigh!=null&&target>d.hoursHigh?'所需工时超出材料预计高档。':'';
   show('试算 · 全季净结余',usd(left/100),detail,(skip?'第 '+(t+1)+' 周无薪。':'')+threshold+range);
-  sensitivity(x,n,unit,fixed,spent);
-  if(!seasonal)timeline(x,skip,left);
+  sensitivity(x,n,spent);
+  if(!seasonal&&weeklyOT&&overtime)add(by('analysis'),'p','此档含周加班溢价，暂停直薪流水。请按工资周核实到账日期。','caption').id='timing';
+  else if(!seasonal)timeline(x,skip,left);
   else add(by('analysis'),'p','这里只调整总支出。上方付款日历和第 13 项保留报告生成时的发薪假设。','caption');
 }
 by('off').onchange=recalc;
@@ -825,6 +851,22 @@ function reset(){
   by('off').checked=false;
   for(const [key,value] of Object.entries(initial))by('f-'+key).value=value;
   recalc();
+}
+if(weeklyOT&&pathData?.cases?.length&&!r.review?.hoursText&&!pathData.trainingWeeks){
+  const box=by('compare-hours');
+  box.hidden=false;
+  add(box,'p','按第 9 项的整周工期和模拟预扣试算，假设没有单列培训周，保留你的其他输入。','caption');
+  for(const row of pathData.cases.filter(q=>q.label!=='逐日班表')){
+    const button=add(box,'button','试算 '+row.hours+' 小时');
+    button.type='button';
+    button.onclick=()=>{
+      by('f-hours').value=row.hours;
+      by('f-weeks').value=pathData.weeks;
+      by('f-trainingWeeks').value=0;
+      by('f-pct').value=pathData.pct;
+      recalc();by('f-hours').focus();
+    };
+  }
 }
 if(r.review?.hoursText&&r.review.examples.length){
   const box=by('bounds');

@@ -34,7 +34,7 @@ ROLES = [
   '反复说明安全规则、核对入场与处理游客异议的机会取决于分配的具体设施。',
   ('遇到天气停运或客流少时会有哪些带薪替代工作？',
    'What paid duties are available during weather closures or low-attendance periods?')),
- (r'cashier|retail|sales|merchandis|\bstore\b|收银|零售', '零售与收银',
+ (r'cashier|retail|sales|merchandis|\bgrocery clerk\b|\bsupermarket\b|\bstore\b|收银|零售', '零售与收银',
   '查收银、补货和仓储的排班比例，培训、盘点、错账处理以及末班车。',
   '销售问答、退换货与后台理货的对话量相差很大，问清每周分别有多少班。',
   ('新人会被分配到收银还是补货？关店盘点通常几点结束？',

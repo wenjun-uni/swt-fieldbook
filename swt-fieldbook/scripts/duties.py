@@ -69,7 +69,7 @@ TASKS = (
      r'(?:clear(?:ing)?|reset|pre[ -]?bus(?:s?ing)?) (?:all |dirty |the )?(?:table settings|service ware|tables)|serve guests (?:with )?(?:beverages|meals|bread|drinks)|'
      r'(?:take|taking|place|deliver|serve) (?:customer |guest |food |drink |meal )?orders(?! (?:'+ORDER_SUFFIX+r'|at (?:the )?counter))|(?:serve|serving|run|deliver|bring) (?:meals|food|drinks?|beverages|plates)|(?:clear|bus|reset)(?:sing|ing)? (?:the |used |dirty )?(?:tables|dishes|plates)|(?:serve|work) (?:at |during )?(?:weddings?|banquets?|receptions?)\b'),
     ('kitchen', '备餐与烹饪', 'food preparation',
-     r'(?:prep(?:are|aring)?|cook|portion|assemble|grill|slice|chop|bake)(?:ing)? (?:the |hot |cold |fresh )?(?:food|meals?|sandwiches?|vegetables|burgers|bread|pastries|pizzas?|ingredients|menu items)|food prep(?:aration)?\b'),
+     r'(?:prep(?:are|aring)?|cook|portion|assemble|grill|slice|chop|bake)(?:ing)? (?:the |hot |cold |fresh )?(?:food|meals?|sandwiches?|vegetables|burgers|bread|pastries|pizzas?|ingredients|menu items)|food prep(?:aration)?\b(?! (?:and dining )?(?:areas?|floors?|zones?|stations?))'),
     ('dish', '清洗餐具', 'dishwashing',
      r'(?:wash|clean|sanitize|stack)(?:ing)? (?:the )?(?:dishes|pots|pans|utensils|tableware|kitchenware)|operate (?:a |the )?dishwash(?:er|ing machine)'),
     ('barback', '吧台支援', 'supporting bartenders',
@@ -155,7 +155,7 @@ def normalize_actions(text):
 LABELS={k:(zh,en) for k,zh,en,_ in TASKS}
 PATTERNS={k:re.compile(r'\b(?:'+pat+r')\b',re.I) for k,_,_,pat in TASKS}
 ASSIGNMENT={'cashier':r'cashier(?:ing)?','sales':'sales','linen':'laundry','rooms':'housekeeping',
-            'stock':'stocking','kitchen':'kitchen','dish':r'dish ?washing|washing dishes','service':r'serve|table service|bus tables','front':r'front desk(?! (?:staff|team|manager))',
+            'stock':'stocking','kitchen':r'kitchen(?! (?:staff|team|equipment|supplies|floor|utensils))','dish':r'dish ?washing|washing dishes','service':r'serve|table service|bus tables','front':r'front desk(?! (?:staff|team|manager))',
             'shoot':'photography','print':'photo prep(?:aration)?','rental':'rentals?','guide':'tour guide'}
 # Nouns in an assignment list have different meaning from venue descriptions.
 EVENT_CONTEXT=re.compile(r'\b(?:weddings?|special events?|banquets?|conferences?|receptions?|functions?|ceremonies|catering|festivals?|concerts?|events?)\b')
@@ -320,6 +320,18 @@ def extract(pages):
                 if not match and rotate and key in ASSIGNMENT:
                     match=re.compile(r'\b'+ASSIGNMENT[key]+r'\b').search(line,rotate.end())
                 if match:
+                    # Carrying shopping bags is not baggage service. Deli
+                    # counter orders do not establish full table service.
+                    if key=='luggage' and re.search(r'\bbags?$',match[0]) and re.search(
+                            r'\b(?:shopping carts?|grocery (?:items?|bags?)|groceries|bagging goods)\b',line):
+                        continue
+                    if key=='service' and 'order' in match[0] and re.search(
+                            r'\b(?:(?:bakery|seafood|deli) counter|acc?ross (?:the )?counter|at (?:the )?counter)\b',line):
+                        continue
+                    if (key=='luggage' and re.search(r'\bbags?$',match[0]) and
+                            re.search(r'\b(?:trash|refuse|waste|disposal|garbage|dumpsters?|recyclables?)\b',line)
+                            and not re.search(r'\b(?:guests?|customers?|passengers?)\b',match[0])):
+                        continue
                     # Taking a guest's picture as a courtesy is not a photo sales assignment.
                     if key in {'shoot','sales'} and re.search(
                             r"\b(?:offer(?:s|ing)? to|help (?:a |the )?(?:visitors?|guests?)|volunteer to) (?:take|snap) (?:a |their |group )?(?:pictures?|photos?)\b",line
@@ -594,13 +606,55 @@ def physical(body):
 
 def summarize(title,pages,defaults):
     tasks,body=extract(pages)
+    # A grocery posting can list mutually exclusive department descriptions.
+    # Do not let one department's service language stand for the whole job.
+    grocery=bool(re.search(r'\b(?:grocery(?: store)?|supermarket) (?:clerk|staff|associate|worker)s?\b',title,re.I))
+    departments=[]
+    if grocery:
+        text=' '.join(' '.join(pages).lower().split())
+        if re.search(r'\b(?:service clerk|cashier)s?\b',text):
+            departments.append('收银服务')
+        for pattern,label in [('deli','熟食'),('bakery','烘焙'),
+                              ('produce','果蔬'),('seafood','海鲜'),('grocery','杂货'),('meat','肉类')]:
+            if re.search(r'\b(?:'+pattern+r') (?:clerk|department)s?\b',text):
+                departments.append(label)
+        if len(departments)>1:
+            for task in tasks:
+                if task['code'] in ('service','cashier','stock','kitchen','orders','scan') and task['status']=='listed':
+                    task['status']='conditional'
+                    if task['code']=='service':
+                        task['label']='柜台接单或交付'
     name,work,language,question,basis=profile(title,tasks,defaults)
+    if grocery and not any(t['priority'] in ('primary','safety') and t['code'] in SAFETY for t in tasks):
+        for task in tasks:
+            if task['priority']=='primary' and task['code'] in ('clean','service','kitchen'):
+                task.update(priority='support',reason='另列的工作动作，频率需核实')
+        name,work,language,question,basis=('超市零售与部门分工',
+            '确认具体部门和跨部门支援范围，核实培训、低温环境、刀具及设备的操作限制。',
+            '收银、柜台接单与后台补货的英语使用量不同。问清新人通常分到哪个部门，是否有对客班次。',
+            ('到岗时如何分配部门？遇到未获准的设备操作能否调整任务，最早班次何时开始？',
+             'How are departments assigned on arrival? Can restricted equipment tasks be reassigned, and when does the earliest shift start?'),'title')
+    listed_codes={t['code'] for t in tasks if t['status']=='listed'}
+    if (re.search(r'\b(?:caf[ée] support|coffee shop support|barista)\b',title,re.I)
+            and 'dish' in listed_codes and listed_codes.intersection(('clean','rooms'))
+            and not listed_codes.intersection((*SAFETY,'service','barback','onboard','cafe'))):
+        name,work,language,question,basis=('咖啡店清洁与后场支援',
+            '正文包含洗碗和清洁。请核实垃圾搬运、补货、收尾工时与轮岗安排，不能仅凭岗位名推定独立制作咖啡。',
+            '先问新人每天对客多久，清洁、后场协作与点单接待的英语使用量可能相差很大。',
+            ('新人每班清洁、洗碗、对客和制作饮品各占多久？最晚何时结束收尾？',
+             'How much time do new hires spend cleaning, washing dishes, helping guests and preparing drinks? When does closing work finish?'),'duties')
+        for task in tasks:
+            if task['code'] in ('dish','clean','rooms') and task['status']=='listed':
+                task.update(priority='primary',reason='原件列明的后场任务')
+        tasks.sort(key=lambda t:t['priority']!='primary')
     profile_question=question
     if basis=='duties':
         name+='（按职责推断）'
     lines=[]
+    if len(departments)>1:
+        lines.append('文件列出'+ '、'.join(departments)+'等分工。先确认本人分配和支援范围，不把所有任务当作同一班次的要求。')
     primary=[t for t in tasks if t['priority']=='primary']
-    if basis=='title' and not primary:
+    if basis=='title' and not primary and not departments:
         lines.append('岗位方向仅据职位名提出。原件尚无对应的明确主责，需请主管确认分工。')
     if primary:
         lines.append('优先核实 · '+'、'.join(t['label'] for t in primary)+'。'+primary[0]['reason']+'，不代表工时占比。')

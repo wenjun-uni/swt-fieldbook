@@ -256,6 +256,44 @@ def _route(flat,page,add):
     return times
 
 
+
+_LAST_RIDE = re.compile(
+    r'\b(?:last|final) (?:(?:free|staff|employee|return|evening|housing|company) )*'
+    r'(?:shuttle|bus)(?: (?:to|for) (?:staff |employee )?(?:housing|dorms?|lodging))? '
+    r'(?:leaves|departs|runs)(?P<route>[^.;!?\d]{0,76}?) (?:at )?(?P<time>'+_CLOCK+r')(?!\w)')
+
+
+def _last_ride(ends, pages, add, warn):
+    """Compare unambiguous late shifts and staff return service only. No airport pickup inference."""
+    clocks = set().union(*ends.values())
+    if len(clocks) != 1:
+        return
+    rides = {}
+    for page, rows in enumerate(pages,1):
+        flat = ' '.join(rows).lower()
+        for m in _LAST_RIDE.finditer(flat):
+            ctx = re.split(r'[.!?;]',flat[max(0,m.start()-55):m.start()])[-1]+m[0]
+            if (re.search(r"\b(?:not|no|never|airport|arrivals?|pickup|tour|store|from (?:staff |employee )?(?:housing|dorms?)|to work)\b",ctx)
+                    or not re.search(r'\b(?:to|for) (?:staff |employee )?(?:housing|dorms?|lodging)\b',m[0])):
+                continue
+            t = _clock(m['time'])
+            if t is not None:
+                rides.setdefault(t,[]).append(page)
+    if len(rides) != 1:
+        return
+    end, departure = next(iter(clocks)), next(iter(rides))
+    delta = departure-end
+    if abs(delta) > 6*60:
+        return
+    refs = sorted(set(ends)|set(rides[departure]))
+    desc = (f'早走 {abs(delta)} 分钟，需另核调班或返程费用' if delta < 0 else
+            f'还剩 {delta} 分钟，未扣收尾和步行，不能保证赶上')
+    msg = f'若为同日同路线，{_hm(end)} 下班，回宿舍末班车 {_hm(departure)} 发车，{desc}。'
+    add(7,'、'.join(map(str,refs)),msg)
+    if delta < 0:
+        warn('missed_shuttle',msg,refs)
+    return dict(end=_hm(end),last=_hm(departure),minutes=delta,pages=refs)
+
 def _return_home(ends,routes,add):
     if not ends:
         return
@@ -546,6 +584,22 @@ def inspect(text, fields):
         if route:
             routes[page]=route
         _house(flat,page,add)
+        # Deposit return can be delayed by other tenants and by required bank documentation.
+        if 'deposit' in flat:
+            if re.search(r'\bjointly (?:responsible|liable) for (?:any )?damages?\b',flat):
+                more = '损失超过押金还可能追收。' if 'liable for any remaining balance' in flat else ''
+                add(6,page,'损坏赔偿涉及共同责任。'+more+'入住前核对室友责任、验房照片和争议处理。')
+        late = re.search(r'\bshifts? (?:may |can |typically )?start between ('+_CLOCK+r') and ('+_CLOCK+r') and end after ('+_CLOCK+r')(?!\w)',flat)
+        if late and all(_clock(t) is not None for t in late.groups()):
+            a,b,c=(_clock(t) for t in late.groups())
+            if a<=b:
+                add(5,page,f'示例开班 {_hm(a)}–{_hm(b)}，下班晚于 {_hm(c)}，未给出确切下班时间。')
+                if c>=21*60 or c<5*60:
+                    shift_pages.append(page)
+                    add(7,page,'班次结束时间没有明确上限，需核实下班后末班车、步行路段与替代交通费。')
+        if re.search(r'\bsecond job without (?:first )?obtaining (?:permission|approval)\b',flat):
+            add(11,page,'原件要求第二份工作开始前先获批准，雇主允许不代表手续已办妥。')
+
         _schedule(flat, page, add)
         _occupants(flat, page, add)
         _remote(flat, rows, page, add)
@@ -588,6 +642,7 @@ def inspect(text, fields):
     if shift_pages and (late_ends or routes or no_ride or unknown_distance or zero or fields.get('commute') == 0):
         warn('late_commute','时段涉及晚归，通勤报价或交通栏不能证明下班后有车。请确认最后离场时间与备用返程。',
              shift_pages+no_ride+unknown_distance+zero+list(routes))
+    shuttle = _last_ride(late_ends,pages,add,warn)
     question = None
     if unknown_distance:
         question = ['距离栏的单位和具体起终点是什么？最晚班或恶劣天气后能怎样回宿舍，谁承担费用？',
@@ -610,4 +665,4 @@ def inspect(text, fields):
     elif no_ride:
         question = ['没有员工接送时，通常如何通勤，往返费用和用时是多少？',
                     'Without employer transport, what are the door-to-door commute options, times and round-trip costs?']
-    return dict(lines=lines, issues=issues, windows=windows, question=question)
+    return dict(lines=lines, issues=issues, windows=windows, question=question, shuttle=shuttle)

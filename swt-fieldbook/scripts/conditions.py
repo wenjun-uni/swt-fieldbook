@@ -274,20 +274,31 @@ def deposit_parts(text,raw):
             else:
                 continue
             pages.add(p)
+    details = raw.get('contractFacts',{})
+    admin = details.get('depositAdminFee')
+    conditional = details.get('depositConditionalFee')
+    if admin is not None:
+        parts['fee'].add(admin)
+    if details.get('depositRefund') is not None:
+        parts['refund'].add(details['depositRefund'])
     if not any(parts.values()):
         return
     fee=next(iter(parts['fee']),None)
     refund=next(iter(parts['refund']),None)
     if (mixed or any(len(v)>1 for v in parts.values()) or max(fee or 0,refund or 0)>total or
-        (fee is not None and refund is not None and round(fee+refund,2)!=total)):
+        (fee is not None and refund is not None and round(fee+refund+(conditional or 0),2)!=total)):
         raw['issues'].append(dict(code='deposit_breakdown',pages=sorted(pages),
             message='押金内扣费、退款与总额未对平。分开核实，不把费用再扣一次。'))
         raw['depositTerms']=dict(total=total,conflict=True,pages=sorted(pages))
         return
-    cap=round(total-fee,2) if fee is not None else refund
+    cap=refund if refund is not None else round(total-fee,2)
     raw['depositTerms']=dict(total=total,nonrefundable=fee,refundCap=cap,pages=sorted(pages),conflict=False)
+    if conditional is not None:
+        raw['depositTerms']['conditionalFee'] = conditional
     msg=f'押金共 {total:g} 美元。'
     if fee is not None:
         msg+=f'内含不退部分 {fee:g} 美元，不再另扣。'
+    if conditional is not None:
+        msg+=f'另有附条件内扣 {conditional:g} 美元，条件不适用时的退款金额需另问。'
     msg+=f'按已列条款至多退 {cap:g} 美元，须核实履约条件及退款日期。'
     raw['issues'].append(dict(code='deposit_limit',pages=sorted(pages),message=msg))

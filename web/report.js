@@ -72,14 +72,14 @@ function summerReport(d,r,mode,goal,inputs) {
  add('证据与核实日期','来源','离线资料整理于 '+countyCosts.checked+'。所有金额均以美元计。使用前请核招聘季、来源页码、适用人群和你收到的原件。','未使用私人手记或个人工资单。未核实的结论不能用于预测收入或审批结果。');
  const title=[d.employer,d.role,location].filter(Boolean).join(' · ')||'待补充的岗位';
  const label=(i,s)=>String(i+1).padStart(2,'0')+'　'+s.title+'　〔'+s.kind+'〕';
- const text=['SWT 决策指南 11.0 · '+title,mode,...sections.map((s,i)=>[label(i,s),...s.lines].join('\n')),...refs.map(x=>x.label+'\n'+x.url)].join('\n\n');
+ const text=['SWT 决策指南 12.0 · '+title,mode,...sections.map((s,i)=>[label(i,s),...s.lines].join('\n')),...refs.map(x=>x.label+'\n'+x.url)].join('\n\n');
  return {title,mode,sections,label,refs,text};
 }
 
 function showReport(doc){
  const box=document.getElementById('fullReport');box.replaceChildren();
  const line=(p,k,value)=>{const n=document.createElement(k);n.textContent=value;p.append(n);return n};
- line(box,'small','SWT　/　11.0　·　'+doc.mode);
+ line(box,'small','SWT　/　12.0　·　'+doc.mode);
  line(box,'h1',doc.title);
  doc.sections.forEach((s,i)=>{
   const part=line(box,'div','');part.className='reportItem';
