@@ -15,14 +15,17 @@ const field = (()=>{
  }
  const history=r=>groups.get(key(r))||[];
  function candidates(st,town){
-  const q=norm(town);
+  const place=s=>norm((s||'').replace(/[-‐‑–]/g,' '));
+  const q=place(town);
   if(!q||!st)return [];
-  const found=(acs.states[st]||[]).filter(([f])=>(places.counties[f]||'').toLowerCase().split('|').includes(q)).map(r=>r[0]);
-  const known=Object.entries(prices.countyHints[st]||{}).find(([k])=>norm(k)===q)?.[1];
+  const found=(acs.states[st]||[]).filter(([f])=>(places.counties[f]||'').split('|').some(name=>place(name)===q)).map(r=>r[0]);
+  const known=Object.entries(prices.countyHints[st]||{}).find(([k])=>place(k)===q)?.[1];
   if(known&&!found.includes(known))found.push(known);
   return found;
  }
- const extras=(st,town)=>(prices.extras||[]).filter(r=>r.state===st&&norm(r.city)===norm(town));
+ const brand=s=>' '+norm(s).replace(/[^a-z0-9]+/g,' ').trim()+' ';
+ const extras=(st,town,employer='')=>(prices.extras||[]).filter(r=>r.state===st&&norm(r.city)===norm(town)
+   &&(r.employer?brand(employer).includes(brand(r.employer)):!['住宿','员工福利'].includes(r.category)));
  const terms=r=>r.year+' · '+money(r.rate)+'/h · '+(r.hours!=null?r.hours:r.hoursLow!=null&&r.hoursHigh!=null?r.hoursLow+'–'+r.hoursHigh:'待核')+' h/周 · 住宿 '+money(r.rent)+'/周';
  const localMeal=f=>{
   const a=countyCosts.cents[f];

@@ -1,0 +1,154 @@
+"""Synthetic action extraction cases. No access to applicant files or network."""
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'swt-fieldbook'/'scripts'))
+import roles
+
+
+def read(text, title='Team Member'):
+    return roles.evaluate({'role':title},text)
+
+
+def codes(result):
+    return {t['code']:t['status'] for t in result['activities']}
+
+
+class RoleCases(unittest.TestCase):
+    def test_multiple_jobs_on_one_assignment(self):
+        result=read('Employee perks: Visitors can take photos.\fDuties: Take pictures of guests. '
+                    'Rotate between cashier, photo preparation and sales. '
+                    'Lift up to 30 pounds and stand for 7–9 hours. Uniform cost is deducted from payroll.',
+                    'Imaging Sales Associate')
+        self.assertEqual(set(codes(result)),{'shoot','print','cashier','sales'})
+        self.assertTrue(all(t['pages']==[2] for t in result['activities']))
+        text=''.join(result['signals'][4])
+        self.assertIn('7–9',text)
+        self.assertIn('30 磅',text)
+        self.assertNotIn('扣租',str(result))
+        self.assertIn('sales targets',result['question'][1])
+
+    def test_no_title_uses_actions(self):
+        for activity,category in [('Feed horses','动物'),('Award prizes','游戏'),('Lead museum tours','导览'),
+                                  ('Tie up boats','码头'),('Scoop ice cream','食品'),('Scan tickets','售验票'),
+                                  ('Mow lawns','场地'),('Direct traffic','停车'),('Carry luggage','行李'),
+                                  ('Rent out bicycles','租借'),('Perform in shows','表演')]:
+            with self.subTest(activity=activity):
+                result=read(activity,'')
+                self.assertEqual(result['basis'],'duties')
+                self.assertIn(category,result['name'])
+
+    def test_non_duties(self):
+        result=read('Company Description:\nLead tours. Sell souvenirs.\nDuties: Scan tickets.\n'
+                    'On days off, you can rent kayaks.\nLocal attractions:\nTake photos and feed horses.')
+        self.assertEqual(codes(result),{'ticket':'listed'})
+
+    def test_reverse_form(self):
+        result=read('MA\nState:\nTake photos. Sell tickets.\nCompany Description:\n'
+                    'Lead walking tours.\nJob Description:')
+        self.assertEqual(codes(result),{'guide':'listed'})
+
+    def test_negation_condition_and_missing(self):
+        result=read('You will not handle cash. May be asked to fold towels. No sales required. No lifting 50 lbs.')
+        self.assertEqual(codes(result),{'cashier':'excluded','sales':'excluded','linen':'conditional'})
+        self.assertEqual(result['basis'],'unknown')
+        self.assertNotIn('50 磅',str(result))
+        self.assertEqual(read('', 'Photographer')['activities'],[])
+
+    def test_conflict_and_private_details(self):
+        result=read('Contact applicant@example.invalid. No cash handling.\fProcess payments.')
+        self.assertEqual(codes(result),{'cashier':'conflict'})
+        self.assertEqual(result['activities'][0]['pages'],[1,2])
+        self.assertNotIn('example.invalid',str(result))
+
+    def test_mixed_hotel_work(self):
+        result=read('Answer incoming phone calls. Clean guest\nrooms. Fold towels. Lift fifty pounds.'
+                    '\fLifting & transporting up to 25/30/50/100 pounds.', 'Front Desk Agent')
+        self.assertEqual(set(codes(result)),{'phone','rooms','linen'})
+        self.assertIn('前台',result['question'][0])
+        self.assertIn('多个重量',str(result))
+
+    def test_rent_not_uniform(self):
+        self.assertNotIn('扣租',str(read('Housing provided. Uniform fees deducted directly from your paycheck.')))
+        self.assertIn('扣租',str(read('Rent will be deducted from payroll.')))
+
+    def test_unknown_product_role_and_all_fields_after_values(self):
+        result=read('VT\nState:\nVisitors can take pictures and enjoy tours.\nHost Company Description:\n'
+                    'Seasonal Helper\nPosition Title:\n\fMain Responsibilities:\n'
+                    'Greet and welcome guests\nAssist with customer selections of local teas and tea tastings\n'
+                    'Complete sales with the use of a cash register.\nAssist with inventory\n'
+                    'Maintain cleanliness of work stations\nPosition Description:\n\f'
+                    'Must be able to stand for long periods of time; Work outdoors; Use cleaning and sanitation\n'
+                    'products; Lifting and transporting up to 20/30/50 pounds\nPhysical Demands:\n'
+                    'Strong math skills and ability to work with American currency.\n'
+                    'Resolve customer complaints\nRequired Duties:', '')
+        self.assertEqual(result['basis'],'duties')
+        self.assertEqual(set(codes(result)),{'welcome','advice','demo','cashier','stock','clean','complaints'})
+        self.assertFalse('酒类' in str(result))
+        for word in ['长时间站立','户外工作','清洁剂','20/30/50 磅','找零']:
+            self.assertIn(word,str(result['signals'][4]))
+
+    def test_alcohol_demonstration_separate_from_authorization(self):
+        result=read('Main Responsibilities:\nAssist with wine tastings. Do not pour wine.')
+        self.assertEqual(codes(result),{'demo':'listed','alcohol':'excluded'})
+        self.assertIn('check IDs', result['question'][1])
+        self.assertIn('核验年龄', result['question'][0])
+        result=read('Company Description:\nAssist with wine tastings.\nMain Responsibilities:\n'
+                    'Demonstrate products and may handle cash. Do not work outdoors. No cleaning chemicals.')
+        self.assertEqual(codes(result),{'demo':'listed','cashier':'conditional'})
+        for word in ['酒类','核验年龄','户外工作','清洁剂']:
+            self.assertNotIn(word,str(result))
+
+    def test_direct_action_not_sales_target(self):
+        result=read('Take pictures of guests. No sales quotas. No cash handling experience needed.')
+        self.assertEqual(codes(result),{'shoot':'listed'})
+        result=read('Cash handling: No. Sell souvenirs. No sales targets.')
+        self.assertEqual(codes(result),{'sales':'listed','cashier':'excluded'})
+
+    def test_explicitly_unspecified_actions(self):
+        result=read('Company description:\nVisitors can buy products. Visitors can take photos.\n'
+                    'Job Description:\nOther duties as assigned.')
+        self.assertEqual(result['basis'],'unknown')
+        self.assertFalse(result['activities'])
+
+    def test_gerunds_still_keep_negation_and_modal_qualifiers(self):
+        for task,code in [('Making ice cream','foodcraft'),('Preparing coffee','cafe'),('Giving tours','guide'),
+                          ('Issuing tickets','ticket'),('Caring for animals','animal'),('Fitting helmets','rental'),
+                          ('Checking out equipment','rental'),('Mopping floors','clean'),('Setting up events','event')]:
+            with self.subTest(task=task):
+                self.assertEqual(codes(read(task)),{code:'listed'})
+                self.assertEqual(codes(read('Not responsible for '+task)),{code:'excluded'})
+                self.assertEqual(codes(read('May assist with '+task)),{code:'conditional'})
+
+    def test_negated_criteria_are_not_requirements(self):
+        result=read('No pre-employment drug screen. CPR not required. No work outdoors. '
+                    'You are not required to stand for long periods. No cleaning chemicals.')
+        self.assertFalse(result['signals'].get(4))
+        result=read('Drug test required: Yes. Must complete first aid training. Work outdoors.')
+        self.assertTrue(all(term in str(result['signals'][4]) for term in ['药检','急救','户外']))
+
+    def test_cross_department_list_in_schedule(self):
+        result=read('Prepare meeting rooms for conferences.\nPosition Description:\n'
+                    'During banquets employees are expected to help\n'
+                    'wherever needed - setup, teardown, serving, clearing plates, dishwashing and housekeeping.\n'
+                    'Typical Schedule:', 'Groundskeeper')
+        self.assertEqual(codes(result),{'event':'listed','service':'conditional','dish':'conditional','rooms':'conditional'})
+        self.assertIn('with and without events',result['question'][1])
+        self.assertIn('场地维护',result['name'])
+        self.assertNotIn('event',codes(read('Host Company Description:\nWe host weddings and special events.')))
+
+    def test_maintenance_scope(self):
+        result=read('Inspect machinery. Daily maintenance of pools. Service company vans. '
+                    'May be asked to unload supplies or move chairs. Maintain gardens.')
+        self.assertEqual(codes(result),{'grounds':'listed','facility':'listed','equipment':'listed',
+                                        'moving':'conditional','vehicle':'listed'})
+        result=read('Do not repair machines. Do not load boxes. Never repair fences. No vehicle maintenance.')
+        self.assertEqual(codes(result),{'facility':'excluded','equipment':'excluded',
+                                        'moving':'excluded','vehicle':'excluded'})
+
+    def test_event_negatives_and_no_duty_in_perks(self):
+        result=read('No banquet setup, clearing plates, dishwashing or housekeeping. '
+                    'On days off you can attend weddings or concerts.')
+        self.assertEqual(codes(result),{'event':'excluded','service':'excluded','dish':'excluded','rooms':'excluded'})
+        self.assertNotIn('with and without events',result['question'][1])
+        self.assertFalse(codes(read('Housekeeping is available to guests. Restaurant serving hours vary.')))

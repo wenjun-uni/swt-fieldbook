@@ -13,6 +13,9 @@ import history
 import market
 import offer_reader
 import roles
+import logistics
+import conditions
+import review
 import stress
 
 BASE = Path(__file__).resolve().parents[1]
@@ -46,9 +49,11 @@ def check_input(k,v):
         return s.upper() if k=='state' else s
     if k=='rentTiming' and v in ('weekly','payroll'):
         return v
+    if k=='overtimeAvailable' and type(v) is bool:
+        return v
     if k=='tips' and (type(v) is bool or v=='included'):
         return v
-    if (k in ('rentTiming','tips') or type(v) not in (float,int) or not math.isfinite(v) or
+    if (k in ('rentTiming','tips','overtimeAvailable') or k=='minimumAge' and (type(v)!=int or not 14<=v<=65) or k=='seasonAverageMinimum' and (type(v) not in (int,float) or v>168) or type(v) not in (float,int) or not math.isfinite(v) or
         not 0<=v<=1000000 or round(v,2)!=v or k in stress.HOURS and v>168 or
         k in stress.INTEGER_MAX and (int(v)!=v or v>stress.INTEGER_MAX[k] or not v and k not in ('minRentWeeks','trainingWeeks')) or
         k=='rate' and not v or k=='pct' and v>=100 or k=='year' and not (2000<=v<=2100 and int(v)==v)):
@@ -139,7 +144,12 @@ def create(path,context=None,online=False):
     if f.get('rent') and 'rent' not in ctx['fields'] and re.search(r'(?i)(?:rent|housing cost|cost per week)[^\n]{0,65}(?:per\s+(?:room|unit|apartment|house)\b|/room\b)',text):
         f['rent']=None
         issues.append(dict(code='per_room',message='租金可能按整房计价，未作为个人周租。请确认每人应付额。',pages=ev.get('rent',[])))
+    conditions.details(text,raw)
+    travel=logistics.inspect(text,f)
+    issues.extend(travel['issues'])
     role=roles.evaluate(f,text)
+    for n,lines in travel['lines'].items():
+        travel['lines'][n]=[line for line in lines if line not in ctx.get('excludeSignals',[])]
     for n,signals in role['signals'].items():
         role['signals'][n]=[line for line in signals if line not in ctx.get('excludeSignals',[])]
     catalogue=market.read('employers')
@@ -182,9 +192,11 @@ def create(path,context=None,online=False):
         data.pop('rate',None)
     finance=stress.analyze(data)
     report=brief.build(raw,ctx,local,region,hist,role,data,finance,cal)
+    report['review']=review.integrate(raw,ctx,report,role,travel,data,hist)
     report.update(date=date.today().isoformat(),data=data,finance=finance)
     report['audit']=audit(report,raw,hist,ctx)
-    return dict(status=raw['status'],pages=raw['pages'],fields=f,evidence=ev,issues=issues,report=report)
+    return dict(status=raw['status'],pages=raw['pages'],fields=f,evidence=ev,issues=issues,report=report,
+                terms=report["review"]["terms"],windows=travel["windows"],activities=report["review"]["activities"])
 
 
 def audit(report,raw,hist,ctx):
@@ -202,9 +214,20 @@ def audit(report,raw,hist,ctx):
         if row['net'] is not None and abs(row['net']-(row['after']-row['totalCost']))>.005:
             raise ValueError('结余未通过核算。')
     missing=[brief.label(k) for k in ('employer','role','city','state','rate','hours','rent') if raw['fields'].get(k) is None]
+    rv=report['review']
+    for row in rv['terms']+rv['windows']:
+        if not 1<=row['page']<=raw['pages']:
+            raise ValueError('自动识别的材料页码超出原件。')
+    for item in rv['activities']:
+        if any(not 1<=page<=raw['pages'] for page in item['pages']):
+            raise ValueError('职责页码超出原件。')
+    for row in rv['examples']:
+        if row['afterRent'] is not None and abs(row['gross']-report['data']['rent']-row['afterRent'])>.005:
+            raise ValueError('周租试算校验失败。')
     checks=hist['checks']
     ok=sum(q['status']=='PDF 与核对版本相同' for q in checks)
     return ['已检查 15 项结构、双语问法、档案行数与可算情景的收支恒等式。仍须复核原件和个人限制。',
+            f"初读留存 {len(rv['terms'])} 项条款、{len(rv['activities'])} 项职责线索和 {len(rv['windows'])} 组日期，已检查页码范围。请对照原件确认语义。",
             '关键字段待确认 · '+('、'.join(missing) or '无空项，仍需核对矛盾和适用期'),
             f'档案在线比对 {len(checks)} 份，PDF 一致 {ok} 份。'+
             (f"另附对话核查来源 {len(ctx['sources'])} 条，核对时间见各项。" if ctx.get('sources') else '未附新网页调查，须补查当季条款。')]

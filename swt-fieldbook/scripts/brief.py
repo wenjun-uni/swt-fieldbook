@@ -1,9 +1,11 @@
 """Presentation and provenance for one offer. Never look up a participant by name."""
 from decimal import Decimal as D, ROUND_CEILING
 import stress
+import local_costs
+import re
 
 TITLES = '判断与条件|Offer 核对|雇主历史|职责与培训|工作城市与季节|住宿|交通|生活费|收入与现金流|回本与目标|第二份工作|语言与体验|风险压力测试|匹配与行动|证据与局限'.split('|')
-NAMES = dict(stress.LABELS,employer='雇主',role='岗位',state='州',city='工作城市',year='招募年',tips='小费资格',
+NAMES = dict(stress.LABELS,minimumAge='岗位最低年龄',seasonAverageMinimum='全季平均工时下限',overtimeRate='表列加班时薪',overtimeAvailable='有加班机会',employer='雇主',role='岗位',state='州',city='工作城市',year='招募年',tips='小费资格',
     rentTiming='扣租方式',english='英语要求',guaranteed='书面保障工时',previousHours='上年季节员工填报周均',
     trainingRate='培训时薪',uniform='制服费',airportLow='抵达交通低档',airportHigh='抵达交通高档',
     commute='表列通勤费用',commuteLow='通勤分钟下限',commuteHigh='通勤分钟上限',noticeDays='建议预备天数',
@@ -27,9 +29,11 @@ def usd(n):
 def value(k,v):
     if v is None:
         return '待核'
-    if k in ('tips','rentTiming'):
+    if k=='minimumAge':
+        return str(v)+' 岁'
+    if k in ('tips','rentTiming','overtimeAvailable'):
         return {True:'是',False:'否','included':'含小费未拆分','payroll':'工资代扣','weekly':'每周支付'}.get(v,'待核')
-    if k in stress.HOURS or k in ('guaranteed','previousHours'):
+    if k in stress.HOURS or k in ('guaranteed','previousHours','seasonAverageMinimum'):
         return num(v)+' 小时'
     if k in ('noticeDays','firstPayDay','refundDay'):
         return num(v)+' 天'
@@ -37,7 +41,7 @@ def value(k,v):
         return num(v)+'%'
     if k in ('weeks','minRentWeeks','trainingWeeks','payPeriod'):
         return num(v)+' 周'
-    if k in stress.LABELS or k in ('trainingRate','airportLow','airportHigh','commute','uniform'):
+    if k in stress.LABELS or k in ('trainingRate','airportLow','airportHigh','commute','uniform','overtimeRate'):
         return usd(v)
     return num(v)
 
@@ -115,10 +119,21 @@ def locality(s,m,f):
         link(s[8],'ODC-BY 1.0',meal['许可'])
     else:
         options='、'.join(row[1] for row in m.get('可能的县，多个时请手选',[]))
-        s[8]['lines'].append('居住县未唯一匹配，暂不估餐费。'+('请在这些候选县中核实住处 · '+options if options else '请提供居住县或实际买菜账单。'))
+        s[8]['lines'].append('居住县未唯一匹配，暂不选定个人餐费。'+('请在这些候选县中核实住处 · '+options if options else '请提供居住县或实际买菜账单。'))
+        candidates=[(name,local_costs.lookup(code)) for code,name in m.get('可能的县，多个时请手选',[])]
+        estimates=[name+' '+usd(price['2025年假设每周自付21餐']) for name,price in candidates if price]
+        if estimates:
+            first=next(price for _,price in candidates if price)
+            s[8]['lines'].extend(['若每周自付 21 餐，2025 年候选县模型分别为 '+'，'.join(estimates)+'。不按平均值填入预算。'+first['限制'],first['署名']])
+            link(s[8],'Urban Institute · '+first['查询日'],first['来源'])
+            link(s[8],'ODC-BY 1.0',first['许可'])
     s[8]['lines'].append('按自付餐数、厨房开放时间、是否包餐和共购人数核对。手机、洗衣、用品、就医自付和休息日出行另留预算。')
     for x in m.get('地方价格例子',[]):
-        if x['category']=='员工福利' and not any(w in x['item'].lower() for w in (f.get('employer') or '').lower().split() if len(w)>4):
+        brand=x.get('employer')
+        if x['category'] in ('员工福利','住宿') and not brand:
+            continue
+        if brand and not re.search(r'\b'+re.escape(re.sub(r'[^a-z0-9]+',' ',brand.lower()).strip())+r'\b',
+                                    re.sub(r'[^a-z0-9]+',' ',(f.get('employer') or '').lower())):
             continue
         s[8]['lines'].append('同城参考 · '+x['item']+' '+usd(x.get('amount'))+' / '+x['unit']+'。'+x['notes'])
         link(s[8],x['source']+' · '+x['checked'],x['url'])
@@ -194,7 +209,8 @@ def money_sections(s,d,fin,ctx,meal):
         if b['weeklyGross']!=None and d.get('rent')!=None:
             rent_h=(D(str(d['rent']))/D(str(d['rate']))).quantize(D('.01'),rounding=ROUND_CEILING)
             s[10]['lines'].append(f'仅覆盖周租就需税前 {rent_h} 小时。每个常规周少排一小时，周税前少 '+usd(d['rate'])+'。')
-        s[13]['lines'].append('少一个有薪常规周且照付房租，税前少 '+usd(b['weeklyGross'])+'。每周多花 $20，12 周累计多花 $240。押金未退、首薪推迟应另备现金。')
+        lost=('少一个有薪常规周且照付房租，税前少 '+usd(b['weeklyGross'])+'。') if b['weeklyGross'] is not None else ''
+        s[13]['lines'].append(lost+'每周多花 $20，12 周累计多花 $240。押金未退、首薪推迟应另备现金。')
     else:
         rows=table(s[9],'情景','总工时','税前','预扣后','总支出','净结余')
         risk=table(s[13],'逐项变动','净结余','相对参考','首薪前需备','全程最高需备')
@@ -238,8 +254,10 @@ def decision(s,f,raw,ctx,role,fin,d,cal):
         verdict='基础周薪按时薪乘工时为税前 '+usd(b['weeklyGross'])+('，扣周租后 '+usd(b['weeklyGross']-d['rent']) if d.get('rent')!=None else '')+'。个人开销还不全，先按第 9 项看可覆盖的费用。'
     else:
         verdict='现在无法确定常规周薪，请先核对时薪、工时及小费的口径。'
+        if d.get('rate') and not d.get('hours') and any(t['key']=='hours' and t['op']!='=' for t in raw.get('terms',[])):
+            verdict='先看工时边界和可承受的低排班，实际周薪仍取决于带薪时数。'
     s[1]['lines'].append(('含演算假设 · ' if ctx['assumptions'] else '')+verdict)
-    if fin['base']['net'] is None and f.get('rent')!=None and d.get('rent')!=None:
+    if fin['base']['net'] is None and f.get('rent') and d.get('rent') is not None and not any(t['key']=='rent' and t['basis']=='person' and t['value']==f['rent'] for t in raw.get('terms',[])):
         s[1]['lines'].append('房租按文件周费由本人承担试算，签前核对计费单位。')
     if key:
         s[1]['lines'].extend([x['message'] for x in key[:2]])
@@ -288,7 +306,7 @@ def build(raw,ctx,m,region,hist,role,d,fin,cal):
         if v is not None:
             origin='人工复核 ' if k in ctx['fields'] else ''
             rows.append(['文件周费' if k=='rent' else label(k),value(k,v),origin+(pages(raw['evidence'].get(k)) or raw.get('yearBasis','') if k=='year' else pages(raw['evidence'].get(k)) or '页码待核')])
-    if f.get('rent') and 'rent' not in ctx['budget'] and 'rent' not in ctx['assumptions']:
+    if f.get('rent') and 'rent' not in ctx['budget'] and 'rent' not in ctx['assumptions'] and not any(t['key']=='rent' and t['basis']=='person' and t['value']==f['rent'] for t in raw.get('terms',[])):
         s[6]['lines'].append('试算暂按该周费由本人承担。计价单位或分摊方式未核实前，金额仅作情景对照。')
     if raw.get('yearBasis'):
         s[2]['lines'].append('招募年 · '+raw['yearBasis'])
@@ -332,10 +350,11 @@ def build(raw,ctx,m,region,hist,role,d,fin,cal):
     decision(s,f,raw,ctx,role,fin,d,cal)
     s[15]['lines'].extend(['原件页码按提供的文件顺序计。外部来源链接列在对应章节，日期为资料核对日。网页内容可能变化，点击外链才会访问相应网站。',
         '只有本人确认的预算进入个人测算。假设演示不构成税务、工资、排班或签证保证。待核项不能当零，分享前再次检查个人信息。'])
-    if ctx.get('questions'):
-        s[14]['rows']=[list(q) for q in ctx['questions']]
+    priority=[]
     for x in ctx.get('notes',[]):
-        s[x['section']]['lines'].append(x['ref']+' · '+x['fact'])
+        lines=priority if x['section']==1 else s[x['section']]['lines']
+        lines.append(x['ref']+' · '+x['fact'])
+    s[1]['lines'][int(raw['status']!='ok'):int(raw['status']!='ok')]=priority
     for x in ctx.get('sources',[]):
         section=s[x['section']]
         section['lines'].append(x['title']+' · '+x['fact'])

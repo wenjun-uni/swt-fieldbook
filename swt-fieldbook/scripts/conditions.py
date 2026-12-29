@@ -1,0 +1,110 @@
+"""Extract hiring limits and check contradictory availability across pages."""
+import re
+
+
+def observe(lines, page, put):
+    text=' '.join(lines).lower()
+    for m in re.finditer(r'\b(?:participants?|employees?|applicants?|candidates?|staff|you) (?:must|need to|have to) be (?:at least )?(\d{2})\s*(?:\+|years? (?:of age|old)|or older)',text):
+        if 14<=int(m[1])<=65:
+            put('minimumAge',int(m[1]),page)
+    for m in re.finditer(r'\b(?:average a minimum of|average at least|minimum average of)\s+(\d{1,3}(?:\.\d+)?)\s*(?:hours?|hrs?) (?:per|a|each) week\b',text):
+        if 0<float(m[1])<=168 and not re.search(r'not |never |no ',text[max(0,m.start()-10):m.start()]):
+            put('seasonAverageMinimum',float(m[1]),page)
+    for m in re.finditer(r'\bovertime (?:is |may be |will be )?(often |sometimes |usually |occasionally |generally )?(not |never )?(?:available|offered|allowed)\b(?!\s*[:?])',text):
+        if not re.search(r'no |if |whether ',text[max(0,m.start()-8):m.start()]):
+            put('overtimeAvailable',not bool(m[2]),page)
+
+
+def field(label,value,page,put):
+    low=value.lower()
+    if label in ('minimum age','age minimum','minimum age required','minimum age requirement','age requirement','required age'):
+        m=re.fullmatch(r'(?:at least )?(\d{2})(?:\+| years? old| or older)?[.]?',low)
+        if m and 14<=int(m[1])<=65:
+            put('minimumAge',int(m[1]),page)
+    if label in ('overtime available','overtime offered','overtime allowed','is overtime available') and re.fullmatch(r'(yes|no)\.?',low):
+        put('overtimeAvailable',low.startswith('yes'),page)
+    if label in ('overtime rate','overtime pay rate','hourly overtime rate'):
+        m=re.fullmatch(r'(?:usd\s*)?\$?\s*(\d{1,3}(?:\.\d{1,2})?)(?:\s*(?:per |/)(?:hr|hour))?',low)
+        if m and float(m[1])>=5:
+            put('overtimeRate',float(m[1]),page)
+
+
+def conflicts(candidates,warn):
+    names={'minimumAge':'最低年龄','seasonAverageMinimum':'全季平均工时下限','overtimeRate':'加班时薪','overtimeAvailable':'加班机会'}
+    for key,name in names.items():
+        choices=candidates.get(key,{})
+        if len(choices)<2:
+            continue
+        details=[]
+        for value,pages in choices.items():
+            label=('有可能' if value else '无') if key=='overtimeAvailable' else str(value)
+            details.append('第 '+'、'.join(map(str,sorted(pages)))+' 页写'+label)
+        advice='未计入加班收入，核对实际排班和计薪方式。' if key.startswith('overtime') else '请先书面核对。'
+        warn('conflict_'+key,name+'有冲突，'+'，'.join(details)+'。'+advice,set().union(*choices.values()))
+
+
+def work_checks(text,raw):
+    """Flag task-specific exclusions for sponsor verification, never infer approval."""
+    from duties import extract,status
+    _,body=extract(text.split('\f'))
+    equipment=(
+        (r'chain[- ]?saws?', '链锯'),
+        (r'circular saws?|band saws?|reciprocating saws?|wood chippers?|abrasive cutting discs?', '动力锯、切割设备或碎木机'),
+        (r'fork[- ]?lifts?|power[- ]driven hoist[s]?', '叉车或动力起重设备'),
+        (r'(?:meat|deli) slicers?|meat grinders?|power[- ]driven meat processing machines?', '切肉机或绞肉机'),
+        (r'paper balers?|trash compactors?|cardboard balers?', '打包机或压实机'),
+    )
+    tasks={}
+    for page,lines in enumerate(body,1):
+        for line in lines:
+            for pattern,name in equipment:
+                for m in re.finditer(r'\b(?:'+pattern+r')\b',line):
+                    prefix=line[:m.start()]
+                    action=re.search(r'\b(?:operat(?:e|es|ing|ion of)|clean(?:ing)?|servic(?:e|ing)|repair(?:ing)?|use|using|maintain(?:ing)?|work with|assist with|handl(?:e|ing)|load(?:ing)?|unload(?:ing)?)\b[^;.!?]{0,110}$',prefix)
+                    if not action and not re.match(r'\s+(?:operator|operation|maintenance|use)\b',line[m.end():]):
+                        continue
+                    if (status(line,m.start())=='excluded' or action and status(line,action.start())=='excluded'
+                        or re.search(r'\b(?:not required|prohibited|not allowed|forbidden)\b',line[m.end():])):
+                        continue
+                    tasks.setdefault(name,set()).add(page)
+            driving=re.search(r'\b(?:drive|driving|operate|operating|reposition|repositioning|park(?= (?:the |a |our |company |guest ))|parking(?= (?:the |a |our |company |guest ))|move|moving) (?:an? |the |company |our |guest |shuttle |motor |delivery )*(?:golf (?:carts?|cars?)|motorized carts?|trucks?|vans?|buses|bus|shuttles?|cars?|boats?|vehicles?)\b',line)
+            if driving and status(line,driving.start())!='excluded' and not re.search(r'personal|to work|to the (?:site|job)|commut|your own|as a passenger',line):
+                tasks.setdefault('车辆或船舶移动（先核实是否本人驾驶及是否须驾照）',set()).add(page)
+    for name,pages in tasks.items():
+        raw['issues'].insert(0,dict(code='task_review',pages=sorted(pages),
+            message='职责涉及'+name+'，可能触及 SWT 禁止安置范围。先暂停接受，向 Sponsor 取得书面审核和适用的修订职责，未核清前不操作。'))
+
+
+def details(text,raw):
+    """Examples from schedules and tip ranges are separate from contractual pay."""
+    work_checks(text,raw)
+    terms=raw.setdefault('terms',[])
+    for p,page in enumerate(text.split('\f'),1):
+        line=' '.join(page.lower().split())
+        def add(key,value,unit,section,message,**extra):
+            item=dict(key=key,page=p,unit=unit,section=section,message=message,op='=',basis='conditional',value=value)
+            item.update(extra)
+            if item not in terms:
+                terms.append(item)
+        for m in re.finditer(r'\b(\d{1,2}(?:\.\d+)?)\s*(?:hrs?|hours?)\s*(?:per|a|each|/)\s*day\s*[,;x×·-]?\s*(\d)\s*days?\s*(?:per|a|each|/)\s*week\b',line):
+            length,days=float(m[1]),int(m[2])
+            if not (0<length<=24 and 1<=days<=7) or re.search(r'[-–\d.]$|up to $|not $|to $',line[:m.start()]):
+                continue
+            add('schedule',length*days,'h/week',5,f'班表示例 {length:g} 小时 × {days} 天 = {length*days:g} 小时。须核对无薪休息、排班变动及培训，不能当固定工时。')
+        for m in re.finditer(r'\btips?\b[^.$\d]{0,42}\$(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*\$?(\d+(?:\.\d+)?)(?: dollars?)?\s*(?:per |an |/)(?:hour|hr|h)\b',line):
+            a,b=float(m[1]),float(m[2])
+            if 0<=a<=b<=100 and not re.search(r'no |without ',line[max(0,m.start()-8):m.start()]):
+                add('tipRange',a,'USD/hour',9,f'文件小费示意每小时 {a:g}–{b:g} 美元，受客流、分配和班次影响，未计入基础工资。',high=b,op='range')
+        for m in re.finditer(r'\b(?:rotat(?:e|ing)|split (?:their |your )?(?:time|shifts?)|work|transfer|travel) (?:between|at|across|among) (?:the |our )?(?:two|different|multiple|both|several|all|\d+) (?:work ?sites|stores|locations|shops|branches|properties|outlets)\b',line):
+            if not re.search(r'\b(?:not|never|cannot|no|guests|tourists|customers)\b[^.]{0,50}$',line[:m.start()]):
+                raw['issues'].append(dict(code='multiple_sites',pages=[p],message='材料提及多个工作点或轮换。分别核实每处地址、职责、班次间交通和计薪，交 Sponsor 核对实际工作地点。'))
+                add('locations',None,'unknown',7,'可能跨工作点排班。分别按住处到各点、班中转场和收工返程核对时间，不能只查一个地点。')
+                break
+        if re.search(r'(?:move out|leave|vacate|refus\w*|not to move into)[^.]{0,115}(?:housing|dorm|accommodation)[^.]{0,85}(?:required to resign|terminat\w*|lose (?:your|their) job)',line):
+            raw['issues'].append(dict(code='housing_job',pages=[p],message='拒住或提前搬离可能影响工作资格。签约前核实住宿绑定、解约、转岗和搬离期限。'))
+        if re.search(r'(?:not (?:be )?eligible for (?:a )?refund of (?:the )?(?:housing |security )?deposit|forfeit (?:the|your|their) (?:housing |security )?deposit|deposit (?:will not be refunded|will be forfeited))',line):
+            add('refundRisk',None,'unknown',6,'文件列有不退押金情形，核对提前离职、搬离、损坏等条件及押金总额。')
+        if re.search(r'deposit[^.]{0,95}(?:returned|refunded)[^.]{0,85}(?:if|provided|subject to)[^.]{0,65}(?:clean|damage)',line):
+            add('refundCondition',None,'unknown',6,'退押金附清洁或无损条件。入住、退宿时保留检查记录，核实季末与提前离职的退款规则。')
+        if re.search(r'(?:uniform|supplies|equipment)[^.]{0,170}(?:over|from|across|in) (?:the )?(?:first )?(?:several|multiple|a few|two|three|four|\d+) (?:paychecks?|pay checks?|pay periods?)',line):
+            add('installments',None,'unknown',9,'制服或用品费提及分次扣款，需确认各期金额。不能将其当作房租代扣。')

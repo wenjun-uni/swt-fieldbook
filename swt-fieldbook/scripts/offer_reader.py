@@ -8,15 +8,15 @@ import subprocess
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
+import conditions
+from terms import Terms, join_wrapped
 
 REF = Path(__file__).resolve().parents[1] / "references"
 KEYS = """state city employer role year rate hours hoursLow hoursHigh weekly rent trainingHours
 trainingWeeks tips deposit rentTiming payPeriod english guaranteed previousHours trainingRate
 uniform airportLow airportHigh commute commuteLow commuteHigh noticeDays start end earliestStart
-latestStart earliestEnd latestEnd""".split()
+latestStart earliestEnd latestEnd minimumAge seasonAverageMinimum overtimeRate overtimeAvailable""".split()
 MONEY = r"(?:USD\s*)?\$?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)\b(?![.,]\d)"
-RANGE = r"(\d+(?:\.\d+)?)\s*(?:[-–—]|to)\s*\$?(\d+(?:\.\d+)?)"
-PER_WEEK = r"(?:/|per |a |each )\s*(?:week|wk)\b"
 
 
 @lru_cache(None)
@@ -135,16 +135,31 @@ def read_text(text):
         if value is not None and value != "":
             candidates.setdefault(key, {}).setdefault(value, set()).add(page)
 
+    terms = Terms(put, warn)
+    result["terms"] = terms.items
     if unread:
         warn("unreadable_pages", "未读出页面，请查看原件或使用视觉识别。文字 PDF 可安装 PyMuPDF、pypdf 或 pdftotext。", unread)
     if status == "unreadable":
         return result
 
     # Some exports serialize each value before its label.
-    reverse = bool(re.search(r"\b(?:[A-Z]{2}\s*\nState:|\d+\s*\nAverage Hours/Week:|USD [\d.]+\s*\nPay Rate:)", text))
+    reverse = False
     for p, raw in enumerate(parts, 1):
         clean = re.sub(r"[\ue000-\uf8ff\u200b]", "", unicodedata.normalize("NFKC", raw))
         lines = [" ".join(line.split()) for line in re.split(r"[\r\n]|;\s*(?=[a-zA-Z /]{2,35}:)", clean) if line.strip()]
+        lines = join_wrapped(lines)
+        for i, label_line in enumerate(lines):
+            if label_line.lower()=="state:" and i and re.fullmatch("[A-Z]{2}",lines[i-1]):
+                reverse = True
+                break
+            if re.fullmatch(r"(?i)(?:average hours/week|pay rate|estimated weekly cost|supplies cost|housing deposit):",label_line):
+                numeric = r"(?i)(?:[<>≥≤]=?\s*)?(?:USD\s*|\$)?\d+(?:\.\d+)?(?:\+|[-–]\d+)?"
+                before = i > 0 and re.fullmatch(numeric,lines[i-1])
+                after = i+1 < len(lines) and re.fullmatch(numeric,lines[i+1])
+                if bool(before) != bool(after):
+                    reverse = bool(before)
+                    break
+        conditions.observe(lines,p,put)
         flat = " ".join(lines)
         for m in re.finditer(r"swim(?:ming)?\s+(?:at least )?(\d+)\s*(yards?|meters?|metres?|yds?|m)\b", flat, re.I):
             swimmers.setdefault((int(m[1]), m[2][0].lower()), set()).add(p)
@@ -154,8 +169,6 @@ def read_text(text):
             put("noticeDays", int(m[1]), p)
         if re.search(r"(?i)\b(?:rent|housing(?: fees?)?) (?:will be |is |are )?deducted[^.]{0,30}pay", flat):
             put("rentTiming", "payroll", p)
-        if re.search(r"(?i)\$\s*"+RANGE+r"\s*"+PER_WEEK, flat) and re.search("(?i)housing|rent", flat):
-            warn("rent_range", "住宿正文可能存在价格区间，请核对房型及实际周租。", [p])
         for i, line in enumerate(lines):
             label, sep, value = line.partition(":")
             label = label.rstrip(" ?").lower()
@@ -166,6 +179,10 @@ def read_text(text):
                 j = i - 1 if reverse else i + 1
                 if 0 <= j < len(lines) and ":" not in lines[j]:
                     value = lines[j]
+                elif not reverse and i and re.fullmatch(r"(?i)(?:[<>≥≤]=?\s*)?(?:USD\s*|\$)?\d+(?:\.\d+)?",lines[i-1]) and re.search("hours|pay rate|cost|rent|deposit",label):
+                    if i < 2 or not lines[i-2].endswith(":"):
+                        value = lines[i-1]
+            conditions.field(label,value,p,put)
             if label in ("site of activity", "host company name", "employer", "company", "employer name", "host employer", "company name"):
                 if 1 < len(value) < 100:
                     put("employer", value, p)
@@ -210,28 +227,23 @@ def read_text(text):
             amount = float(money[1].replace(",", "")) if money else None
             if label in ("estimated weekly wages including tips", "weekly wages", "weekly pay", "estimated weekly pay", "weekly wage", "estimated weekly wages"):
                 put("weekly", amount, p)
-            if label in ("cost per week", "estimated weekly cost", "weekly rent", "housing cost per week", "rent per week", "weekly housing cost", "housing", "housing cost", "rent", "housing (weekly)", "rent (weekly)"):
-                if not re.search(r"(?i)month|daily|night|/day", value):
-                    if re.search(RANGE, value):
-                        warn("rent_range", "租金有区间，需确认实际房型。", [p])
-                    elif "week" in label or re.search(PER_WEEK, value, re.I):
-                        put("rent", amount, p)
-                    elif re.fullmatch(r"(?i)free|provided free|no charge", value):
-                        put("rent", 0, p)
-            elif re.match(r"(?i)^(?:housing|rent|accommodation)(?: costs?| is| will be)\s+", line):
-                rent = re.search(r"(?i)(?:USD\s*|\$)\s*(\d+(?:\.\d+)?)\s*"+PER_WEEK, line)
-                if rent and not re.search("(?i)up to|from|"+RANGE, line):
-                    put("rent", float(rent[1]), p)
+            prior = lines[i-1].lower() if i else ""
+            adjacent = lines[i+1].lower() if reverse and i+1<len(lines) else "" if reverse else prior
+            if re.fullmatch(r"(?:training wage|training rate|different wage during training period|different training period wage|overtime rate|hours per week during training period|training hours per week|training hours/week):",adjacent) and ":" not in line:
+                pass  # The label already handles this training or overtime figure.
+            elif label == "cost per week" and re.match(r"utilit(?:y|ies) costs?:",prior):
+                terms.line("weekly utilities",value,line,p)
+            elif prior in ("bonus: yes","bonus:","bonus details:") and re.match(r"(?i)^(?:up to )?(?:usd|\$)",line):
+                terms.line("bonus",line,"bonus: "+line,p)
+            else:
+                terms.line(label, value, line, p)
             if label == "housing cost deducted from paychecks" and value.lower() in ("yes", "no"):
                 if value.lower() == "yes":
                     put("rentTiming", "payroll", p)
             if re.search(r"(?i)\brent (?:is |must be )?(?:payable|paid|due) (?:weekly|each week)", line):
                 put("rentTiming", "weekly", p)
-            if label in ("deposit", "housing deposit", "security deposit", "housing deposit amount", "amount of deposit") or (
-                    label == "cost" and i > 0 and lines[i-1].lower() == "housing deposit: yes"):
-                put("deposit", 0 if value.lower() in ("no", "none") else amount, p)
-            if label in ("uniform cost", "cost of uniform"):
-                put("uniform", amount, p)
+            if label == "cost" and i > 0 and lines[i-1].lower() == "housing deposit: yes":
+                terms.line("housing deposit",value,"Housing Deposit: "+value,p)
             if label == "commute cost":
                 put("commute", amount, p)
             if label in ("estimated commute time", "estimated cost of transportation to worksite from suggested airports"):
@@ -246,8 +258,6 @@ def read_text(text):
                 period = re.search(r"(?i)\b(bi[- ]?weekly|every (?:two|2) weeks|weekly)\b", value or line)
                 if period:
                     put("payPeriod", 1 if period[1].lower()=="weekly" else 2, p)
-            if label in ("hours per week during training period", "training hours per week", "training hours/week"):
-                put("trainingHours", amount, p)
             if label in ("length of job training", "training length", "training period"):
                 m = re.match(r"(?i)(\d+(?:\.\d+)?|one|two|three|four)\s*weeks?\b", value)
                 if m:
@@ -258,51 +268,9 @@ def read_text(text):
                     put("trainingSame", True, p)
                 else:
                     put("trainingRate", amount, p)
-            wage = label in ("hourly wage", "hourly rate", "pay rate", "rate", "pay", "wage", "salary", "hourly pay", "base pay", "base wage", "base rate", "base hourly rate", "base hourly wage", "wage per hour")
-            base = re.search(r"(?i)(?:\bbase (?:pay|rate|wage)[ :]*|^|\s)(?:USD\s*|\$)\s*(\d+(?:\.\d+)?)\s*(?:/|per |an )\s*(?:h|hr|hour)\b", line)
-            context = line if value in line else line+" "+value
-            if base and re.search("(?i)e-learning|orientation|onboarding", line):
-                warn("orientation_pay", "另列入职学习费率，请单独核对计薪时长及金额。", [p])
-            elif wage or base and not re.search("(?i)training|overtime|tip credit", line):
-                if re.search(r"(?i)incl(?:udes?|uding)?\.?\s+(?:\w+ ){0,2}(?:tips|gratuities)|with tips|tips?[- ]incl|up to|"+RANGE, context):
-                    warn("uncertain_rate", "含小费、区间或上限不能当作固定底薪，需核对保证时薪。", [p])
-                    if re.search("(?i)tips?|gratuities", context):
-                        put("tips", True, p)
-                elif base or re.search(r"(?i)(?:/|per )\s*(?:h|hr|hour)\b", value) or (label not in ("salary", "pay") and not re.search(r"(?i)week|month|annual|year|/day|/mo", value)):
-                    put("rate", float(base[1]) if base else amount, p)
-                if re.search(r"(?i)(?:\+|plus)\s*tips", context):
-                    put("tips", True, p)
-            if "last year" in label and "hours" in label:
-                put("previousHours", amount, p)
-            elif "training" not in line.lower():
-                hours = re.match(r"(?i)^(?:estimated )?(?:(minimum|maximum|average|expected|guaranteed|min|max) )?(?:number of )?(?:weekly )?hours(?: per week|/week|/wk)?$", label)
-                if hours:
-                    kind = hours[1] or ""
-                    span = re.search(RANGE, value)
-                    if span:
-                        put("hoursLow", float(span[1]), p)
-                        put("hoursHigh", float(span[2]), p)
-                    elif "day" not in value.lower():
-                        key = {"minimum":"hoursLow", "min":"hoursLow", "maximum":"hoursHigh", "max":"hoursHigh", "guaranteed":"guaranteed"}.get(kind, "hours")
-                        if key == "guaranteed" and "estimated" in label:
-                            key = "hoursLow"
-                        put(key, amount, p)
-                elif re.search(r"(?i)^(?:guaranteed|we guarantee|you are guaranteed)\s+\d+", line):
-                    g = re.search(r"(?i)(\d+)\s+hours?\s*"+PER_WEEK, line)
-                    if g:
-                        put("guaranteed", int(g[1]), p)
-                else:
-                    estimate = re.match(r"(?i)^(?:(?:you (?:can expect to|will) work|we expect|average|expected|estimated|approximately) )?(\d{1,3})(?:\s*(?:to|[-–])\s*(\d{1,3}))?\s*(?:hrs?|hours?)\s*"+PER_WEEK, line)
-                    if estimate and re.match(r"(?i)\s*(?:in |during |mid-|from |through |for |until |before |after )", line[estimate.end():]):
-                        if not any(issue["code"] == "seasonal_hours" for issue in problems):
-                            warn("seasonal_hours", "分月工时可能偏离平均值，需按到离岗时间核对淡旺季安排。", [p])
-                    elif estimate:
-                        if estimate[2]:
-                            put("hoursLow", int(estimate[1]), p)
-                            put("hoursHigh", int(estimate[2]), p)
-                        else:
-                            put("hours", int(estimate[1]), p)
 
+    terms.finish()
+    conditions.conflicts(candidates,warn)
     for key, vals in candidates.items():
         if key == "trainingSame":
             continue
@@ -311,7 +279,7 @@ def read_text(text):
             fields[key] = min(vals) if key.endswith("Low") else max(vals)
         elif len(vals) == 1:
             fields[key] = next(iter(vals))
-        else:
+        elif not any(w["code"]=="conflict_"+key for w in problems):
             warn("conflict_"+key, "同一字段 "+key+" 有多个值，需查看原文后再采用。", evidence[key])
 
     def refs(*keys):

@@ -147,12 +147,20 @@ tr{break-inside:avoid}
 .refs a::after{content:' · ' attr(href);color:var(--quiet)}
 #audit{font-size:9pt}
 }
+#readout{margin:15px 0 5px;padding:19px clamp(16px,3vw,40px);border:1px solid #cadbcf;border-radius:12px;background:#edf2e9}
+#readout .kicker{color:var(--rust);margin-bottom:5px}
+#readout strong{font-size:18px;color:var(--pine)}
+#readout p{margin:4px 0}
+#readout details{margin-top:8px;border-top:1px solid #cfddd0;padding-top:9px}
+#readout ul{margin:7px 0;padding-left:1.3em;font-size:15px}
+#bounds{margin-top:14px}#bounds button{margin:4px 8px 4px 0}
+@media print{#readout{background:white;break-inside:avoid;padding:6pt 12pt}#readout details{display:none}#readout strong{font-size:11pt}}
 </style>
 </head>
 <body id="start">
 <div class="wrap">
 <header class="top">
-<a href="#start" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#113e35"/><path d="M23 5 18 18 9 27 14 14Z" fill="#f5e7ce"/><path d="M23 5 18 18 14 14Z" fill="#ff925b"/></svg>SWT Fieldbook <small>OFFER REVIEW · 05</small></a>
+<a href="#start" class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#113e35"/><path d="M23 5 18 18 9 27 14 14Z" fill="#f5e7ce"/><path d="M23 5 18 18 14 14Z" fill="#ff925b"/></svg>SWT Fieldbook <small>OFFER REVIEW · 06</small></a>
 <button id="print" type="button">打印 / 存为 PDF</button>
 </header>
 <div class="hero">
@@ -170,18 +178,19 @@ tr{break-inside:avoid}
 <div class="mast"><div class="head"><div class="kicker">SUMMER WORK TRAVEL · 岗位分析</div><h1 id="title"></h1><div id="where"></div></div><a class="cta" href="#try">调整预算试算 ↓</a></div>
 </div>
 <div id="facts" aria-label="参考情景，金额均为美元"></div>
+<section id="readout" hidden aria-label="文件识别和待核事项"></section>
 <div class="layout">
 <aside><details id="toc"><summary>报告目录</summary><nav id="nav" aria-label="报告章节"></nav></details></aside>
 <main id="report"></main>
 </div>
-<footer class="foot"><span>SWT Fieldbook · 5.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
+<footer class="foot"><span>SWT Fieldbook · 6.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
 </div>
 <template id="calculator">
 <section id="try" aria-label="个人预算试算">
 <div class="kicker">WHAT IF · 个人试算</div>
 <div class="row"><h2>换成你的条件</h2><button id="reset" type="button">恢复原值</button></div>
 <p class="caption">只调整下方试算。报告原文、风险判断和现金流保持不变。留空表示待确认，免费请填 0。金额单位为美元。</p>
-<div class="fields" id="primary"></div>
+<div id="bounds" hidden></div><div class="fields" id="primary"></div>
 <details id="more"><summary>培训、计租、生活费与一次性支出</summary><div class="fields" id="secondary"></div></details>
 <label class="toggle"><input type="checkbox" id="off">少一个常规有薪周，房租与生活费照付</label>
 <div id="live" role="status" aria-live="polite" aria-atomic="true"><div id="outTitle"></div><strong id="amount"></strong><p id="detail"></p><p id="note"></p></div>
@@ -209,11 +218,31 @@ if(r.location)add(by('where'),'span',r.location);
 if(r.date)add(by('where'),'time','分析日期 '+r.date).dateTime=r.date;
 by('print').onclick=()=>window.print();
 for(const [label,num,show] of [
- ['基础时薪',d.tips==='included'?null:d.rate,usd],['常规周工时',b.regularHours??d.hours,n=>n+' h'],
+ ['基础时薪',d.tips==='included'?null:d.rate,usd],[r.review?.hoursText?'文件周工时 · 非保底':'常规周工时',r.review?.hoursText||b.regularHours||(d.hours??null),n=>typeof n==='number'?n+' h':n],
  ['参考情景 · 全季净结余',b.net,usd],['首薪前需备资金',b.reserve,usd]]){
   const box=add(by('facts'),'div');
   add(box,'span',label);
   add(box,'b',num==null?'待核实':show(num),num==null?'empty':num<0?'loss':'');
+}
+if(r.review){
+  const x=r.review,box=by('readout');
+  box.hidden=false;
+  add(box,'div','文件初读　/　'+({title:'岗位名称',duties:'按职责推断',unknown:'岗位待确认'}[x.basis]||'待核实'),'kicker');
+  add(box,'strong',x.role);
+  const active=x.activities.filter(a=>a.status==='listed');
+  if(active.length)add(box,'p',active.map(a=>a.label).join('　·　'));
+  if(x.checks.length)add(box,'p','先核实　'+x.checks[0]);
+  const more=add(box,'details');
+  add(more,'summary','查看核实清单和原件页码　·　'+x.checks.length+' 项待核实');
+  const tasks=add(more,'ul');
+  for(const item of x.checks)add(tasks,'li',item);
+  const statuses={listed:'列明',conditional:'可能',excluded:'排除',conflict:'存在冲突'};
+  if(x.activities.length||x.terms.length){
+    add(more,'p','以下仅列自动识别的线索。复核变更及本次试算取值见第 2、15 项。','caption');
+    const items=add(more,'ul');
+    for(const a of x.activities)add(items,'li','第 '+a.pages.join('、')+' 页 · '+statuses[a.status]+' · '+a.label);
+    for(const t of x.terms)add(items,'li','第 '+t.page+' 页 · '+t.message);
+  }
 }
 const toc=by('toc'),mobile=matchMedia('(max-width:780px)');
 function switchToc(){toc.open=!mobile.matches}
@@ -468,6 +497,18 @@ function reset(){
   by('off').checked=false;
   for(const [key,value] of Object.entries(initial))by('f-'+key).value=value;
   recalc();
+}
+if(r.review?.hoursText&&r.review.examples.length){
+  const box=by('bounds');
+  box.hidden=false;
+  add(box,'p','原件为 '+r.review.hoursText+'。可按边界试算。严格不等式不含边界，试算不会改写原件。','caption');
+  const scenarios=[...r.review.examples];
+  if(r.review.scheduleExample)scenarios.push(r.review.scheduleExample);
+  for(const row of scenarios){
+    const button=add(box,'button',(row===r.review.scheduleExample?'班表示例 ':'试算 ')+row.hours+' 小时');
+    button.type='button';
+    button.onclick=()=>{by('f-hours').value=row.hours;recalc();by('f-hours').focus()};
+  }
 }
 by('reset').onclick=reset;reset();
 </script>

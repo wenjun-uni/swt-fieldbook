@@ -166,7 +166,7 @@ def compare(hits, catalogue, online=False):
     hits = list(hits)
     series = {employers.series_key(row): [] for row in hits}
     if not series:
-        return {'groups': [], 'checks': [], 'notes': ['未命中公开记录，不能据此评价雇主或推断没有岗位。']}
+        return {'groups': [], 'checks': [], 'notes': ['内置目录未命中同岗记录。另查的资料单独列出，缺少存档不能据此评价雇主。']}
     for row in catalogue:
         key = employers.series_key(row)
         if key in series:

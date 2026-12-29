@@ -2,6 +2,7 @@
 import argparse
 from decimal import Decimal as D
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 import costs
@@ -67,7 +68,10 @@ def query(state, city, employer='', role='', year=None, county='', days=None, ri
     for place, value in rc.get(st,{}).items():
         if norm(place)==town:
             budget['地区指数'] = [rc['year'], value, rc['source'], rc['url'], '不可与 USDA 相乘']
-    nearby = [x for x in prices.get('extras',[]) if x['state']==st and norm(x['city'])==town]
+    def brand(value):
+        return ' '+re.sub('[^a-z0-9]+',' ',norm(value or '')).strip()+' '
+    nearby = [x for x in prices.get('extras',[]) if x['state']==st and norm(x['city'])==town and
+              (brand(x['employer']) in brand(employer) if x.get('employer') else x['category'] not in ('员工福利','住宿'))]
     return {'工作地点':[city,st], '可能的县，多个时请手选':[[r[0],r[1]] for r in acs['states'][st] if r[0] in options],
             '地方价格例子':nearby, '居住县开销':local_costs.lookup(fips),
             '跨年招聘对照（按同城场所和岗位匹配）':employers.timelines(catalogue,hits), '公开岗位候选':hits, '住房背景':rent, '可能相关线路':fares,

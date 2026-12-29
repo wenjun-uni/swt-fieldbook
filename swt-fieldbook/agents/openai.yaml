@@ -1,5 +1,5 @@
 interface:
-  display_name: "SWT 决策指南 5.0"
+  display_name: "SWT 决策指南 6.0"
   short_description: "上传美国暑期带薪项目的岗位文件，核查原件、历年招聘和当地开销，生成个人决策报告"
   default_prompt: "请用 $swt-fieldbook 帮我分析一下这份 Job Offer。"
 policy:

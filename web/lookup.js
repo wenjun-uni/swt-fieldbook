@@ -99,7 +99,7 @@
  }
  function localExamples(){
   const p=$('extras');clean('extras');
-  const list=field.extras(get('qState'),get('qCity'));
+  const list=field.extras(get('qState'),get('qCity'),get('qEmployer'));
   $('examplesLocal').hidden=!list.length;
   for(const x of list){
    const d=node(p,'details','');

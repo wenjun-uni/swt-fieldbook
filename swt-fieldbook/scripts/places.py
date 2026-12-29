@@ -26,9 +26,11 @@ def build(path):
 
 def candidates(acs,prices,state,city):
     data=json.loads((BASE/'places.json').read_text(encoding='utf-8'))['counties']
-    name=' '.join(city.lower().split())
-    found=[r[0] for r in acs['states'][state] if name and name in data.get(r[0],'').lower().split('|')]
-    hint=next((v for k,v in prices['countyHints'].get(state,{}).items() if k.lower()==name),None)
+    def label(s):
+        return ' '.join(re.sub('[-‐‑–]',' ',s.lower()).split())
+    name=label(city)
+    found=[r[0] for r in acs['states'][state] if name and any(label(x)==name for x in data.get(r[0],'').split('|'))]
+    hint=next((v for k,v in prices['countyHints'].get(state,{}).items() if label(k)==name),None)
     if hint and hint not in found:
         found.append(hint)
     return found

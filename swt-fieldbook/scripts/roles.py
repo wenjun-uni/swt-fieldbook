@@ -1,9 +1,10 @@
 """Role prompts describe due diligence. Only evidence found in the offer is a fact."""
 import re
+import duties
 
 # Title, review, language, questions (Chinese / English)
 ROLES = [
- (r'lifeguard|life guard|aquatic|救生员', '救生员与水上设施',
+ (r'lifeguard|life guard|aquatic (?:rescue|guard)|救生员', '救生员与水上设施',
   '核实深浅水分岗、距离单位、限时、复训与未通过的处理。若还要求药检、笔试或体能测试，先确认补考、转岗与床位是否保留。',
   '高频重复指令与紧急沟通的要求差异很大。请主管给一段典型安全广播和一个需制止游客的场景，评估能否听懂并及时回应。',
   ('请书面确认水试的距离、单位和深浅水标准。未通过能否补考或转岗，工资及住宿会怎样变化？',
@@ -28,12 +29,12 @@ ROLES = [
   '忙时短口令与长对话机会不同。问是否有轮岗到点单、出餐或对客区域的机会。',
   ('新人会被分到哪个工位？收尾时间如何计薪，工作餐是否扣款？',
    'Which station will I start at, how is closing time paid, and are meals deducted from pay?')),
- (r'ride|attraction|exhibit|admission|park attendant|游乐|设施|检票', '乐园与设施运营',
+ (r'\bride\b|attraction|exhibit|admission|park attendant|游乐|设施|检票', '乐园与设施运营',
   '确认停运或天气影响时是否安排替代任务、哪些检查需要认证、收尾和闭园后员工车时间。',
   '反复说明安全规则、核对入场与处理游客异议的机会取决于分配的具体设施。',
   ('遇到天气停运或客流少时会有哪些带薪替代工作？',
    'What paid duties are available during weather closures or low-attendance periods?')),
- (r'cashier|retail|sales|merchandis|store|收银|零售', '零售与收银',
+ (r'cashier|retail|sales|merchandis|\bstore\b|收银|零售', '零售与收银',
   '查收银、补货和仓储的排班比例，培训、盘点、错账处理以及末班车。',
   '销售问答、退换货与后台理货的对话量相差很大，问清每周分别有多少班。',
   ('新人会被分配到收银还是补货？关店盘点通常几点结束？',
@@ -46,27 +47,19 @@ ROLES = [
 
 # Never quote private document text into a report. These are targeted leads, not new contract terms.
 SIGNALS = [
- (4,r'pre[- ]employment drug (?:screen|test)|drug test required:\s*yes','入职药检条款，确认时间、费用和等待期间的排班。'),
- (4,r'written (?:and|&) (?:swim|practical)|practical and written','笔试与实操考核，核实补考次数及培训失败后的去向。'),
- (4,r'CPR|first aid','涉及急救或 CPR，请区分必备证书、到岗培训与加分项。'),
- (4,r'split shifts?', '涉及分段班，核实中间空档及一天往返次数。'),
- (4,r'work(?:ing)? outdoors|direct sunlight','涉及户外工作，核实轮换、休息和天气变化时的安排。'),
- (4,r'phone calls?|answer (?:the )?(?:telephone|phone)|wake up calls?', '有电话相关任务，核实是否独立接听与支援流程。'),
  (5,r'(?:schedules?|hours|shifts|work)[^.]{0,100}?(?:weather|attendance|occupancy rate)|weather (?:closures|may affect)','天气、客流或入住率相关条款需要与淡季排班交叉核对。'),
- (6,r'shared kitchen|communal kitchen|common kitchen','出现共用厨房说明，核实开放时段、储物空间和可否做饭。'),
- (6,r'housing.*?deduct|rent.*?deduct|deducted from (?:the )?(?:associate|paycheck|pay check)','检查扣租周期，避免先预付又从工资重复扣除。'),
+ (6,r'\b(?:rent|housing costs?|housing fees?)\s+(?:(?:will be|is|are|automatically|directly) )*deducted\b(?!\s*(?:from paychecks?)?:?\s*no\b)','检查扣租周期，避免先预付又从工资重复扣除。'),
  (7,r'employee shuttle|employer.provided transportation|bus provides|transportation to work','查员工交通的运营日期、乘车资格、上下车地点与闭店末班。'),
  (8,r'meal plan:\s*not available','没有统一餐食计划，需自理餐费。'),
- (11,r'second job availability:\s*no','材料对二工持否定或不乐观态度，避免用它填补主岗缺口。'),
  (12,r'picnics|associate.only|bus trips|movie nights','文件提到员工活动，需确认当季日程、交通和额外费用。')
 ]
 
 
 def evaluate(fields,text):
     title=fields.get('role') or ''
-    _,name,work,language,question=next(r for r in ROLES if re.search(r[0],title,re.I))
     pages=re.split(r'\f',text or '')
-    signals={}
+    profile=duties.summarize(title,pages,ROLES)
+    signals=profile['signals']
     for section,pattern,check in SIGNALS:
         for idx,page in enumerate(pages,1):
             if re.search(pattern,' '.join(page.split()),re.I):
@@ -74,8 +67,6 @@ def evaluate(fields,text):
                 break
     details=[
       (4,r'out of pocket expense of (?:roughly |about )?\$([\d.]+\d)', '个人装备估计另付 ${0}。与制服费分开，按实际采购价核算。'),
-      (4,r'(?<!not )standing for (?:the )?entire shift', '有全班站立的要求，核实休息、轮换与体力限制。'),
-      (4,r'lifting requirement:\s*(\d+)\s*lbs?', '搬抬栏标注 {0} 磅，具体任务与协助条件要分别核实。'),
       (4,r'tread water for (\d+) min(?:utes?)? without using your (?:hands|arms)', '材料提到不用手臂踩水 {0} 分钟，核实连续游、潜水取物与出水要求。'),
       (4,r'minimum of (\d+) days with their home department prior to the request','申请转部门前需在原部门至少 {0} 天，还要核实审批和替代岗位。'),
       (5,r'([a-z]+)[-–]([a-z]+): Locations are open (\d+) days a week with varying hours between (\d+ [ap]m) and (midnight|\d+ [ap]m)', '{0} 至 {1} 场所每周营业 {2} 天，时段 {3} 至 {4}。营业时间不能当作个人排班。'),
@@ -93,4 +84,4 @@ def evaluate(fields,text):
             if found:
                 signals.setdefault(section,[]).append(('第 %d 页 · '%idx if len(pages)>1 else '原文线索 · ')+template.format(*found.groups()))
                 break
-    return dict(name=name,work=work,language=language,question=question,signals=signals)
+    return profile

@@ -56,6 +56,19 @@ try{
     await page.locator('nav a[href="#chapter-08"]').click();
     await page.waitForFunction(()=>location.hash==='#chapter-08'&&!document.getElementById('toc').open);
     await page.setViewportSize({width:1280,height:900});
+    if(await page.locator('#readout:visible').count()){
+      await page.locator('#readout summary').click();
+      assert.ok(await page.locator('#readout li').count());
+      await page.locator('#readout summary').click();
+    }
+    if(await page.locator('#bounds button').count()){
+      assert.equal(await el('f-hours').inputValue(),'');
+      const first=await page.evaluate(()=>r.review.examples[0].hours);
+      await page.locator('#bounds button').first().click();
+      assert.equal(await el('f-hours').inputValue(),String(first));
+      await el('reset').click();
+      assert.equal(await el('f-hours').inputValue(),'');
+    }
     const start=await text('live'),summary=await text('facts');
     const net=await page.evaluate(()=>r.finance.base.net);
     if(net!=null){
@@ -116,6 +129,6 @@ try{
     assert.ok(pdf.length>10000&&pdf.toString('ascii',0,4)==='%PDF');
     assert.deepEqual(issues,[]);
     await page.close();
-    console.log('SWT 5.0 report passed:',file||'synthetic input');
+    console.log('SWT 6.0 report passed:',file||'synthetic input');
   }
 } finally {await browser.close()}
