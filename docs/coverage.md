@@ -4,6 +4,8 @@
 
 **建议先查最能改变选择的那一项。** 例如，岗位写每周预计 32 至 40 小时，另写保证 24 小时。签约前用 24 小时试算能否负担房租，拿到首张工资单后再比打卡、列示工时与实际到账。两次核对回答的是不同问题。
 
+3.0 补充了[公开雇主与岗位资料](../swt-fieldbook/references/employers.md)、[县级租金](../swt-fieldbook/references/costs.md)、[食品及公交价格](../swt-fieldbook/references/data.md)和[个人计划与复盘](../swt-fieldbook/references/profile.md)。下表保留最初调研时的版本差异。新增资料不代表已经取得雇主内部考勤或有权引用个人经历。
+
 ## 17 项公开资料逐一对照
 
 ### 申请与问答

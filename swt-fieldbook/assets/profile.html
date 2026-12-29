@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>个人目标与回国复盘 · SWT 决策指南</title>
+<style>
+:root{color-scheme:light;--ink:#113e37;--text:#173e37;--line:#dedfd2;--hint:#516861;--paper:#fffdf6;--orange:#aa4313;--light:#eff2e9}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e6;color:var(--text);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;width:93%;margin:auto;padding-bottom:44px}
+header,.spread,.tools,.cap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:22px 0 17px;border-bottom:1px solid #bcc5b8}
+.brand{display:flex;align-items:center;gap:10px;font-weight:780;letter-spacing:1px}
+.logo{display:grid;place-items:center;width:36px;height:36px;background:var(--ink);border-radius:10px;color:#ffd2a6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #9eafa2;padding:9px 15px;font-weight:680;background:transparent;border-radius:9px;min-height:43px;font-size:15px}
+button:hover{background:#e4eadd}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover{background:#25574c}
+button:disabled{opacity:.53;cursor:default}
+:focus-visible{outline:3px solid #da722c;outline-offset:3px}
+h1,h2,p,h3{margin:0}
+.hero{padding:30px 0 23px}
+.kicker{color:var(--orange);font:700 12px/1.6 ui-monospace,monospace;letter-spacing:2.2px}
+h1{font-size:clamp(35px,5vw,56px);letter-spacing:-1.5px;line-height:1.3;margin:4px 0 8px;font-family:Georgia,"Songti SC","STSong",serif}
+.hero p{color:var(--hint);max-width:680px}
+.badge{padding:7px 12px;background:#ffe3c9;color:#913709;font-size:14px;border-radius:7px;font-weight:700}
+.badge.own{background:#dcebe1;color:#235848}
+.layout{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:21px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(17px,2.6vw,30px);margin-bottom:18px}
+h2{font-size:21px;line-height:1.4;letter-spacing:-.35px}
+h2 span{font:700 13px ui-monospace,monospace;color:var(--orange);margin-right:12px}
+.hint,.note,footer{color:var(--hint);font-size:14px;line-height:1.65}
+.hint{margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;row-gap:14px;margin:17px 0 0}
+label{font-size:15px;display:block;font-weight:620;min-width:0}
+input,select,textarea{display:block;width:100%;min-width:0;border:1px solid #c2cbbe;border-radius:8px;margin-top:5px;background:#fff;padding:10px 11px;font-size:17px;line-height:1.4;font-weight:500}
+input,select{height:48px}
+input[type=date]{font-size:15px}
+input[aria-invalid=true]{border:2px solid #b53f08;background:#fff0df}
+input::placeholder{color:#79847f;font-size:15px}
+[hidden]{display:none!important}
+body{overflow-wrap:anywhere}
+.hero h1{font-size:clamp(29px,4.4vw,44px)}
+.tools{gap:7px}
+small{color:var(--hint)}
+.card h2{margin-bottom:10px}
+.summary{background:var(--ink);color:#fffdf6;border-radius:16px;padding:23px;margin:0 0 16px}
+.summary .kicker,.summary b{color:#ffd0a8}
+.summary h2{font-size:23px;margin:8px 0}
+.metric{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:10px 0;border-top:1px solid #ffffff33;font-size:15px}
+.metric b{font-size:18px}
+details{margin-top:20px;border-top:1px solid var(--line);padding-top:15px}
+summary{font-size:17px;cursor:pointer;font-weight:bold}
+#status:not(:empty),#invalid:not(:empty){padding:12px 16px;border-radius:10px;background:#edf5e9;margin-bottom:18px}
+#invalid:not(:empty){background:#ffe6cb;color:#721e08}
+#review[disabled]{opacity:.6}
+fieldset{min-width:0;margin:0;padding:0;border:none}
+[disabled] input,[disabled] select{background:#efeee5;color:#324f49;opacity:1}
+#reviewHint{border-left:4px solid var(--orange);padding-left:10px}
+ul{margin:7px 0 0;padding-left:1.3em}
+li{margin:7px 0;font-size:15px}
+ul:empty{display:none}
+#details .metric{border-color:var(--line)}
+#details .metric b{font-size:16px}
+#details .metric .neg{color:#9b4317}
+#results h3{font-size:17px;margin:18px 0 4px}
+.inset{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.second{display:none}
+#report{scroll-margin-top:12px}
+@media(max-width:835px){.layout{display:block}.second{display:inline-block}.hero{padding:19px 0}.card,.summary{padding:17px}.grid{gap:10px}.tools button,button{padding:7px 10px;font-size:14px}label{font-size:14px}input,select{font-size:16px;padding:6px}}
+@media(max-width:355px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><span class="logo">◎</span>SWT 决策指南</div>
+<div class="tools"><button id="demo">虚构练习</button><button id="clear">清空</button><button id="load">载入 JSON</button><input type="file" accept=".json,application/json" id="file" hidden><button class="primary" id="save">导出 JSON</button></div>
+</header>
+<div class="hero">
+<div class="kicker">MY SUMMER / THEN &amp; NOW</div>
+<div class="spread"><h1>出发前在意什么，回来后收获了什么？</h1><span class="badge own" id="mode"></span></div>
+<p>先设目标，确认计划后导出。回国时载入同一份文件，核对差额和体验。只在本页处理，不会自动保存、上传或用于他人咨询。</p>
+</div>
+<div role="status" id="status"></div>
+<div class="layout">
+<div>
+<fieldset id="plan">
+<section class="card">
+<h2><span>01</span>你的目标和底线</h2>
+<p class="hint">不需要证件、联系方式或地点。美元金额可填到分，不清楚的留空。明确能接受零亏损，填 0。</p>
+<div class="grid" id="prefs"></div>
+<div class="tools inset"><button class="second" type="button" id="jump">查看条件建议 ↓</button></div>
+</section>
+<section class="card">
+<h2><span>02</span>这份工作的已知条件</h2>
+<p class="hint">用具体职责和一周排班核对。把轮岗、培训、电话值班和实际下班时间问清楚。</p>
+<div class="grid" id="terms"></div>
+<details open><summary>工时、费用和首薪前周转</summary>
+<p class="hint">按每周固定工时试算，不额外计入小费或加班费。预扣比例仅用于预算。计费周内有无薪周时请另用逐日预算工具。</p>
+<div class="grid" id="money"></div></details>
+</section>
+</fieldset>
+<section class="card">
+<h2><span>03</span>把当时的想法保留下来</h2>
+<p class="hint" id="reviewHint"></p>
+<div class="tools" style="margin-top:14px"><button class="primary" id="lock">确认计划并解锁复盘</button><button id="backup">导出当前文件</button></div>
+</section>
+<fieldset id="review" disabled>
+<section class="card">
+<h2><span>04</span>回来后，看看实际发生了什么</h2>
+<p class="hint">金额都填整季合计。按工资、打卡、到账和收据分别核对。工资到账已扣租金时，先加回该项，再把房租单列。押金未退且结果未定时，相应项先留空。</p>
+<div id="return" class="grid"></div>
+<h3 class="inset">给下一次选择的提醒</h3>
+<div id="reflection" class="grid"></div>
+<p class="hint">本页只记录选项与数字。想写具体故事，另用手记工具，分享前请先脱敏。</p>
+</section>
+</fieldset>
+</div>
+<aside id="report">
+<div id="invalid" role="alert"></div>
+<div id="results" aria-live="polite">
+<div class="summary"><div class="kicker" id="flag"></div><h2 id="heading"></h2><div id="stats"></div></div>
+<div class="card"><h2>按你的情况，先查这些</h2><ul id="checks"></ul><div class="inset" id="ask"></div></div>
+<div class="card" id="back" hidden>
+<h2>和出发前的计划对照</h2>
+<div id="details"></div>
+<p id="notes" class="hint"></p>
+<h3>下次做决定时</h3>
+<ul id="lessons"></ul>
+<div class="tools inset"><button class="primary" id="archive">另存复盘文件</button></div>
+</div>
+<div class="card"><h2>怎样读这些数字</h2>
+<p class="hint">全季结余按预扣后的工资，减去整季周费、前期费用、旅行费和未退押金。低工时由你设定，压力情景另按参考工时减少一周工资且押金不退。每周生活费照付。没有给任一情景分配概率。</p>
+<p class="hint">首薪前仅计已列前期费用、押金和需预付的周费。缺口为零不能保证全程都够用。对话分钟衡量练习机会，不评定英语水平。</p>
+</div>
+</div>
+</aside>
+</div>
+<footer>文件以明文保存，包含个人财务假设和偏好。请放在仓库外的私人文件夹中。虚构练习不能转成真实记录，填自己的数据前先清空。</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const yesNo={yes:'是',no:'否'},dial={frequent:'较频繁',rare:'很少'};
+const goals={save:'攒钱',english:'练英语',life:'生活便利',risk:'控制风险',culture:'文化交流'};
+const groups={
+ prefs:[
+ ['goal','第一目标',goals],['second','其次想要',goals],
+ ['english','面对英语电话',{learn:'需要陪练',short:'能进行简短沟通',solo:'可以独立处理'}],['wanted','希望每班用英语对话几分钟',1440,0,1],
+ ['body','接受长时间体力劳动？',yesNo],['late','接受晚班？',yesNo],
+ ['target','希望全季净攒下'],['loss','全季最多能亏多少'],['limit','单程通勤上限（分钟）',1440,0,1],['cash','交费前可用现金']
+ ],
+ terms:[
+ ['talk','工作时英语交流',dial],['minutes','预计每班对话分钟',1440,0,1],['calls','需独立接英语电话？',yesNo],['training','有跟班培训？',yesNo],
+ ['physical','有持续体力劳动？',yesNo],['closing','需上晚班？',yesNo],['transit','晚班返程已落实？',yesNo],['commute','单程通勤分钟',1440,0,1],
+ ['housing','全程床位已落实？',yesNo],['sponsor','Sponsor 已确认岗位？',yesNo],['events','预计每月可参加的活动次数',100,0,1],['eventGoal','每月活动目标次数',100,0,1]
+ ],
+ money:[
+ ['rate','税前基础时薪',10000000,.01],['tip','时薪含小费吗？',{no:'无小费',extra:'小费另计',included:'已含，尚未拆分'}],
+ ['mid','参考周工时',168],['basis','参考工时依据',{minimum:'书面最低',expected:'书面预计',oral:'口头或个人假设'}],
+ ['lower','低工时 / 周',168],['weeks','总计费周数',52,1,1],
+ ['pct','预扣假设 %',99.99],['rent','每周个人房租'],
+ ['cost','每周餐饮交通等'],['fee','不可退前期总费含机票'],
+ ['trip','另计旅行费'],['bridge','首薪前付几次周费',52,0,1],['deposit','支付押金'],['returnAmt','预计押金退回']
+ ],
+ return:[
+ ['actualWeeks','实际计费周数',52,1,1],['totalHours','整季实付工时',8736],
+ ['pay','预扣后实收工资'],['totalRent','实付住宿合计'],['totalCost','实付餐饮交通等'],['fixed','前期费、旅行与未退押金合计'],
+ ['actualNet','账本结余（可负，可选）',100000000,-100000000],['actualMin','平均每班对话分钟',1440,0,1],
+ ['actualEvents','平均每月活动次数',100],['actualCommute','平均单程分钟',1440]
+ ],
+ reflection:[
+ ['evidence','实绩主要依据',{payroll:'打卡、工资单与账本',partial:'部分记录',memory:'个人回忆'}],
+ ['rechoose','还会做同样的选择吗？',{yes:'愿意',no:'不愿意',maybe:'有条件才愿意'}],
+ ['gain','最有价值的收获',{english:'沟通自信',friends:'朋友和文化交流',money:'储蓄',skill:'工作经验',other:'其他或暂未确定'}],
+ ['next','下次最先确认什么？',{low:'淡季排班',bed:'押金与住宿',bus:'班后交通',language:'实际英语职责',activity:'活动与休息日',work:'工作强度和培训'}]
+ ]
+};
+let dirty=false,locked=false,demo=false;
+const all=Object.values(groups).flat(),box={},reviewKeys=new Set([...groups.return,...groups.reflection].map(f=>f[0]));
+const node=(p,t,txt)=>{const e=document.createElement(t);p.append(e);e.textContent=txt;return e};
+for(const [g,items] of Object.entries(groups))for(const [k,label,spec,min=0,step=.01] of items){
+ const lbl=node($(g),'label',label);
+ const el=box[k]=node(lbl,typeof spec==='object'?'select':'input','');
+ el.id='p-'+k;el.autocomplete='off';
+ if(el.tagName==='SELECT'){
+  el.add(new Option('未确定',''));for(const [v,t] of Object.entries(spec))el.add(new Option(t,v));
+ }else{
+  el.type='number';el.min=min;el.step=step;el.max=spec??10000000;el.placeholder='未知留空';
+ }
+ el.oninput=()=>{dirty=true;$('status').textContent='';draw()};
+}
+const rules=([key,label,spec,min=0,step=.01],v)=>v==null||
+ (typeof spec==='object'?typeof v==='string'&&Object.hasOwn(spec,v):typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=(spec??10000000)&&Math.abs(v*(step===1?1:100)-Math.round(v*(step===1?1:100)))<.000001);
+function read(){
+ const data={},errors=[];
+ for(const field of all){
+  const [key,label]=field,el=box[key];
+  const v=data[key]=el.value===''?null:el.type==='number'?el.valueAsNumber:el.value;
+  if(!el.validity.valid||!rules(field,v))errors.push(label+' 需核对范围和小数位。');
+ }
+ return {data,errors:[...errors,...cross(data)]};
+}
+const has=(d,...keys)=>keys.every(k=>d[k]!=null);
+function cross(d){
+ const errs=[];
+ if(d.goal&&d.goal===d.second)errs.push('两个目标请选不同项，也可以留空次要目标。');
+ if(has(d,'lower','mid')&&d.lower>d.mid)errs.push('低工时不能超过参考工时。');
+ if(has(d,'deposit','returnAmt')&&d.returnAmt>d.deposit)errs.push('押金退回不能超过预付金额。');
+ if(has(d,'bridge','weeks')&&d.bridge>d.weeks)errs.push('首薪前周费次数超过项目周数，请复核。');
+ if(has(d,'actualWeeks','totalHours')&&d.totalHours>168*d.actualWeeks)errs.push('实付工时超出所填周数，请核对。');
+ return errs;
+}
+const cents=x=>Math.round(x*100),cash=x=>x==null?'待补':(x<0?'−':'')+'$'+(Math.abs(x)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sign=x=>(x>0?'+':'')+cash(x);
+function calc(d){
+ const enough=(...ks)=>has(d,...ks);
+ const pay=h=>Number((BigInt(cents(d.rate))*BigInt(cents(h))*BigInt(10000-cents(d.pct))+500000n)/1000000n);
+ const ready=enough('rate','pct','weeks','rent','cost','fee','trip','deposit','returnAmt')&&d.tip!=='included';
+ const fixed=ready?cents(d.fee)+cents(d.trip)+cents(d.deposit)-cents(d.returnAmt):null;
+ const expenses=ready?d.weeks*(cents(d.rent)+cents(d.cost))+fixed:null;
+ const net=ready&&d.mid!=null?pay(d.mid*d.weeks)-expenses:null;
+ const low=ready&&d.lower!=null?pay(d.lower*d.weeks)-expenses:null;
+ const shock=net!=null?pay(d.mid*(d.weeks-1))-expenses-cents(d.returnAmt):null;
+ const gap=enough('deposit','cash','fee','bridge','rent','cost')?Math.max(0,cents(d.fee)+cents(d.deposit)+d.bridge*(cents(d.rent)+cents(d.cost))-cents(d.cash)):null;
+ const real=enough('pay','totalRent','totalCost','fixed')?cents(d.pay)-cents(d.totalRent)-cents(d.totalCost)-cents(d.fixed):null;
+ const mismatch=real!=null&&d.actualNet!=null&&real!==cents(d.actualNet);
+ const actual=mismatch?null:real??(d.actualNet!=null?cents(d.actualNet):null);
+ const parts=[];
+ if(real!=null&&net!=null&&!mismatch){
+  const base=pay(d.mid*d.weeks);
+  if(d.totalHours!=null){
+   const paid=pay(d.totalHours);
+   parts.push(['实付总工时变化',paid-base],['工资其他差异',cents(d.pay)-paid]);
+  }else parts.push(['实收工资差额',cents(d.pay)-base]);
+  parts.push(['房租差额',cents(d.rent)*d.weeks-cents(d.totalRent)],['生活费差额',cents(d.cost)*d.weeks-cents(d.totalCost)],['前期、旅行及押金差额',fixed-cents(d.fixed)]);
+ }
+ return {gap,net,low,shock,actual,real,mismatch,parts};
+}
+function metric(root,title,value,negative=false){
+ const row=node(root,'div','');row.className='metric';
+ node(row,'span',title);const b=node(row,'b',value);if(negative)b.className='neg';
+}
+const reminders={
+ low:'问清最低工时和淡季班表，按最少能接受的工时复算。',
+ bed:'要到床位书面确认、扣款条件和押金到账时间。',
+ bus:'下次先核对周日的实际收尾时间、末班车和备选接送。',
+ language:'要求新人班次示例，区分顾客对话、电话和后台工作。',
+ activity:'先核对休息日能否参加一场活动，计入去回程时间和预算。',
+ work:'下次面试先问一班的体力量、休息和带教安排。'
+};
+function draw(){
+ const {data:d,errors}=read();
+ const empty=all.every(([key])=>d[key]==null);
+ $('mode').textContent=(demo?'虚构练习':'个人填写')+(locked?' · 计划已锁定':' · 未锁定');
+ $('mode').className='badge'+(demo?'':' own');
+ $('plan').disabled=locked;$('review').disabled=!locked;$('back').hidden=!locked;
+ $('reviewHint').textContent=locked?'计划已锁定，原先的预计和事后实际分开记录。请导出文件留存。修改计划会清空当前复盘。':'有依据的条件可以先锁定，未知项保留空白。锁定后再点导出，随后可填实际情况。';
+ $('lock').textContent=locked?'重新编辑计划':'确认计划并解锁复盘';
+ $('lock').disabled=!locked&&(empty||errors.length>0);
+ for(const id of ['save','backup','archive'])$(id).disabled=!!errors.length||empty;
+ $('invalid').textContent=errors.join(' ');$('results').hidden=!!errors.length;
+ if(errors.length)return;
+ const r=calc(d),blocks=[],todo=[],focus=[];
+ const info=(...ks)=>has(d,...ks);
+ const gate=(k,no,unknown)=>{if(d[k]==='no')blocks.push(no);else if(!d[k])todo.push(unknown)};
+ gate('sponsor','Sponsor 尚未确认岗位，请先向项目方核实。','核实 Sponsor 对具体工作点、职责和日期的确认。');
+ gate('housing','全程住宿未落实，先找可入住的备选床位。','请住宿方书面确认床位、扣费和提前离开的条件。');
+ if(d.closing==='yes'){
+  if(d.late==='no')blocks.push('你不能上晚班，但岗位需要。要先明确能否调整。');
+  gate('transit','晚班没有落实回程方案，先问接送或调班。','查员工实际下班时间与最后一班车。');
+  todo.push('让 Sponsor 核实实际班次是否符合项目要求。');
+ }else if(!d.closing&&d.late==='no')todo.push('确认该岗位是否必须轮晚班。');
+ if(info('limit','commute')&&d.commute>d.limit)blocks.push('单程超出你设的上限 '+(d.commute-d.limit)+' 分钟。');
+ if(d.body==='no'){
+  if(d.physical==='yes')blocks.push('持续体力劳动与你的偏好冲突，先核实休息和轮岗。');
+  else if(!d.physical)todo.push('询问一班实际站立、搬运、清洁的时长。');
+ }
+ if(d.calls==='yes'&&['short','learn'].includes(d.english)){
+  const msg='你需要英语支持，岗位却要独立接电话。';
+  if(d.training==='no')blocks.push(msg+'确认能否调整职责或补充培训。');
+  else todo.push(msg+(d.training==='yes'?'问清带教期多久，并先练一次模拟通话。':'询问跟班培训和同事接手流程。'));
+ }
+ if(d.basis!=='minimum')todo.push('参考工时没有写明保底，请确认淡季班表。');
+ else if(info('lower','mid')&&d.lower<d.mid)todo.push('低工时低于书面下限，只有在模拟约定未兑现时参考。');
+ if(!d.tip||d.tip==='included')todo.push(d.tip==='included'?'工资含未拆分的小费，暂缓计算结余。':'请核对基础时薪是否已剔除小费。');
+ if(r.gap>0)blocks.push('首薪前已列项目仍缺 '+cash(r.gap)+'，先确认备用资金。');
+ if(d.loss!=null){
+  for(const [label,n] of [['参考',r.net],['低工时',r.low],['少一周且押金不退',r.shock]]){
+   if(n!=null&&n< -cents(d.loss))blocks.push(label+'情景超过亏损上限 '+cash(-cents(d.loss)-n)+'。');
+  }
+ }
+ if(r.net==null&&!empty)todo.push('结余待补。核对基础时薪、参考工时、周数、预扣和每项费用。');
+ if(!d.goal)focus.push('先选一个最想实现的目标，再列出不能接受的条件。');
+ for(const k of [d.goal,d.second]){
+  if(!k)continue;
+  let msg;
+  if(k==='save'){
+   msg=d.target==null?'设下结余目标，核对全部前期费用。':r.net==null?'费用未齐，暂不能判断目标能否达到。':r.net>=cents(d.target)?'参考情景达到目标，余量 '+cash(r.net-cents(d.target))+'。':'参考情景距目标还差 '+cash(cents(d.target)-r.net)+'。';
+  }else if(k==='english'){
+   msg=info('wanted','minutes')?(d.minutes<d.wanted?'每班比希望的对话时长少 '+(d.wanted-d.minutes)+' 分钟，请核实轮岗机会。':'预计对话时间达到目标，核实新人能否负责真实对话。'):d.talk==='rare'?'目前交流机会少，先问能否轮岗。':d.talk==='frequent'?'交流较多，问清新人能否参与同样的对话。':'问清每班主动开口的时长和交流对象。';
+  }else if(k==='life'){
+   msg=info('commute','limit')?(d.commute<=d.limit?'单程在可接受时长内。':'单程通勤超出上限。')+'再看周末能否采购和返程。':'用员工入口和实际班次核对单程时间及通勤上限。';
+  }else if(k==='culture'){
+   msg=info('events','eventGoal')?(d.events>=d.eventGoal?'活动次数看起来够，先确认能否请假。':'每月还少 '+(d.eventGoal-d.events)+' 次活动机会，看看周末能否调整排班。'):'先列每月希望参加的活动次数，再和排班核对。';
+  }else msg=d.loss==null?'设定最坏能承受的损失和首薪前备用金。':r.low==null||r.gap==null||r.shock==null?'还缺低工时、费用或首薪前预算，无法核完风险。':'比较低工时、押金未退两种情景与自己的亏损上限，再核对每日资金低点。';
+  focus.push(goals[k]+' · '+msg);
+ }
+ $('flag').textContent=[d.goal,d.second].filter(Boolean).map(k=>goals[k]).join(' / ')||'个人决策';
+ $('heading').textContent=empty?'选一项你最在意的事':blocks.length?'有条件需要先解决':todo.length?'还有依据需要补齐':'已填条件暂未发现冲突';
+ $('stats').replaceChildren();$('checks').replaceChildren();
+ for(const [k,label] of [['net','参考全季结余'],['low','低工时情景'],['shock','少一有薪周且押金不退'],['gap','首薪前资金缺口']])metric($('stats'),label,cash(r[k]));
+ for(const line of [...blocks,...focus,...todo])node($('checks'),'li',line);
+ $('ask').textContent=({english:'Which conversations would I handle in English, and who supports new hires on calls?',life:'What time do closing staff actually leave, and is there a ride home?',culture:'Can new staff join local activities on their days off?',risk:'When would I receive my first pay, and what happens if my start is delayed?',save:'Could you confirm the minimum weekly hours and all deductions in writing?'})[d.goal]||'先查一条最能影响决定的依据。';
+ if(!locked)return;
+ const details=$('details'),lessons=$('lessons');
+ details.replaceChildren();lessons.replaceChildren();
+ const delta=(title,n)=>metric(details,title,sign(n),n<0);
+ const tip=t=>node(lessons,'li',t);
+ if(r.mismatch){
+  metric(details,'按分项算出的结余',cash(r.real));metric(details,'账本直接填写',cash(cents(d.actualNet)));
+  tip('两个金额冲突。请检查工资扣租、押金和旅行是否重复计入，核清前暂停结余比较。');
+ }else{
+  metric(details,'实际结余',cash(r.actual));
+  if(r.actual!=null&&r.net!=null)delta('相对参考计划',r.actual-r.net);
+  if(r.actual!=null&&d.target!=null)delta('相对攒钱目标',r.actual-cents(d.target));
+  if(r.actual!=null&&d.loss!=null&&r.actual< -cents(d.loss))tip('实际超出亏损上限 '+cash(-cents(d.loss)-r.actual)+'。下次先用低工时核算可承受范围。');
+ }
+ if(info('actualWeeks','totalHours')){
+  const avg=d.totalHours/d.actualWeeks;
+  metric(details,'实际周均工时',avg.toFixed(2)+' 小时');
+  if(d.mid!=null)metric(details,'与参考周工时相比',(avg>d.mid?'+':'')+(avg-d.mid).toFixed(2)+' 小时');
+  if(d.basis==='minimum'&&d.mid!=null&&avg<d.mid)tip('均值低于写明的工时，请逐周核对计薪周期、请假与约定范围，再向 Sponsor 问清。');
+ }
+ if(d.actualMin!=null){
+  metric(details,'实际英语对话',d.actualMin+' 分钟 / 班');
+  for(const [k,name] of [['wanted','对话目标'],['minutes','原计划时长']])if(d[k]!=null)metric(details,'相比'+name,(d.actualMin>d[k]?'+':'')+(d.actualMin-d[k])+' 分钟 / 班');
+  if(d.wanted!=null&&d.actualMin<d.wanted)tip(reminders.language);
+ }
+ if(d.actualEvents!=null)metric(details,'每月活动实际 / 目标',d.actualEvents+' / '+(d.eventGoal??'未设'));
+ if(d.actualCommute!=null)metric(details,'单程平均 / 上限（分钟）',d.actualCommute+' / '+(d.limit??'未设'));
+ if(r.parts.length){
+  node(details,'h3','哪些项目改变了结余');
+  for(const [title,v] of r.parts)delta(title,v);
+  const biggest=r.parts.slice().sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
+  if(biggest[1]!==0)tip('金额影响最大的一项为“'+biggest[0]+'”，对结余的影响是 '+sign(biggest[1])+'。请结合凭据找具体原因。');
+ }
+ $('notes').textContent=r.parts.length?'正数增加结余，负数降低结余。工时变化按原时薪与预扣比例计算，余下工资差异可能来自实际薪级、加班、小费或预扣。这里只做金额分解。':'填写计划和回国后的工资、住宿、生活及一次性费用，可拆解结余差额。';
+ if(d.next&&!lessons.textContent.includes(reminders[d.next]))tip(reminders[d.next]);
+ if(d.gain)tip('你最看重的实际收获是“'+box.gain.selectedOptions[0].text+'”。这项体验单独保留。');
+ if(d.rechoose)tip('是否仍会这样选？你的回答是“'+box.rechoose.selectedOptions[0].text+'”。');
+ if(d.evidence!=='payroll')tip('实绩材料还需复核。不要将回忆或单个案例当作别人的收入依据。');
+}
+const example={goal:'english',second:'risk',english:'short',body:'yes',late:'no',loss:200,target:500,wanted:45,cash:1800,limit:30,talk:'frequent',minutes:50,calls:'yes',training:'yes',physical:'no',closing:'no',commute:25,transit:'yes',housing:'yes',sponsor:'yes',rate:16,tip:'no',basis:'expected',weeks:10,lower:24,mid:32,rent:140,cost:85,fee:1450,trip:300,pct:10,deposit:250,returnAmt:250,bridge:2};
+const mock={actualWeeks:10,totalHours:280,pay:3980,totalRent:1450,totalCost:800,fixed:1930,actualNet:-200,actualMin:25,actualCommute:35,evidence:'partial',rechoose:'maybe',gain:'friends',next:'low'};
+const keys=Object.keys(box),offerKeys=['goal','rate','tip','basis','weeks','mid','lower','rent','cost','fee','trip','pct','target','deposit','returnAmt','cash','bridge','commute','limit','housing','transit','sponsor','talk'];
+function replace(data,exampleFlag=false,lockFlag=false){
+ for(const [key] of all)box[key].value=data[key]??'';
+ demo=exampleFlag;locked=lockFlag;dirty=Object.keys(data).length>0;
+ $('status').textContent='';draw();
+}
+const okay=()=>!dirty||confirm('将替换这页的计划与复盘，未导出的内容会丢失。继续吗？');
+window.loadOffer=(d,exampleFlag)=>{
+ if(locked){alert('当前计划已锁定。请先导出，再在个人复盘页解锁或清空。');return false}
+ if(typeof exampleFlag!=='boolean'||!d||typeof d!=='object')return false;
+ const data={};
+ for(const field of all){
+  const [k,label]=field;if(!offerKeys.includes(k))continue;
+  const v=d[k]==null||d[k]==='unknown'||d[k]===''?null:d[k];
+  if(!rules(field,v)){alert('请先检查岗位页的'+label+'。');return false}
+  if(v!=null)data[k]=v;
+ }
+ if(!Object.keys(data).length||cross(data).length){alert('请先填写有效岗位条件。');return false}
+ if(!okay())return false;
+ replace(data,exampleFlag);
+ $('status').textContent='已带入首页的条件，未带入地点和岗位名。个人偏好、培训、班次等请单独填写。';
+ window.scrollTo(0,0);
+ return true;
+};
+$('jump').onclick=()=>$('report').scrollIntoView();
+$('clear').onclick=()=>{if(okay())replace({})};
+$('demo').onclick=()=>{if(okay()){replace({...example,...mock},true,true);$('status').textContent='已载入虚构的计划与实绩。可调整实际值查看差额。点击重新编辑将清空实绩。'}};
+$('lock').onclick=()=>{
+ if(locked){
+  if(!confirm('修改原计划会移除本页的全部实际数据与反思，请先导出留档。仍要继续吗？'))return;
+  for(const key of reviewKeys)box[key].value='';
+ }
+ locked=!locked;dirty=true;draw();
+ $('status').textContent=locked?'计划已锁定，请导出 JSON 才能在关页后保留。':'已解锁，原复盘已从本页移除。';
+};
+function snapshot(){
+ const {data,errors}=read();if(errors.length)return;
+ const plan={},review={};
+ for(const k of keys)(reviewKeys.has(k)?review:plan)[k]=data[k];
+ return {schema:'swt-profile-v1',demo,locked,plan,review};
+}
+function save(){
+ const obj=snapshot();if(!obj)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json;charset=utf-8'}));
+ const a=node(document.body,'a','');a.href=url;a.download=(demo?'demo-':'')+'swt-profile-'+(Object.values(obj.review).some(x=>x!=null)?'review':locked?'plan':'draft')+'.json';a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ $('status').textContent='已请求下载明文文件。请确认文件保存在私人文件夹内，与同一计划早先的版本分开存放。';
+}
+for(const id of ['save','backup','archive'])$(id).onclick=save;
+function exact(obj,arr){return obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===arr.length&&arr.every(k=>Object.hasOwn(obj,k))}
+function verify(obj){
+ if(!exact(obj,['schema','demo','locked','plan','review'])||obj.schema!=='swt-profile-v1'||typeof obj.demo!=='boolean'||typeof obj.locked!=='boolean')return false;
+ if(!exact(obj.plan,keys.filter(k=>!reviewKeys.has(k)))||!exact(obj.review,[...reviewKeys]))return false;
+ if(!Object.values(obj.plan).some(v=>v!=null)||(!obj.locked&&Object.values(obj.review).some(v=>v!=null)))return false;
+ const data={...obj.plan,...obj.review};
+ return all.every(f=>rules(f,data[f[0]]))&&!cross(data).length;
+}
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ e.target.value='';
+ try{
+  if(f.size>32768)throw Error();
+  const obj=JSON.parse(await f.text());
+  if(!verify(obj))throw Error();
+  if(!okay())return;
+  replace({...obj.plan,...obj.review},obj.demo,obj.locked);
+  $('status').textContent='已载入'+(demo?'虚构样例':'个人文件')+'。只接受本工具的固定数字和选项，请核对数据来源。';
+ }catch{$('status').textContent='未载入。仅接受本页导出的有效 JSON，最大 32 KB。原内容未改。'}
+};
+replace({});
+</script></body></html>

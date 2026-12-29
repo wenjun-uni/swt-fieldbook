@@ -1,4 +1,4 @@
 interface:
   display_name: "SWT 决策指南"
-  short_description: "结合个人目标、工作州与岗位条款，比较工时、现金、通勤和英语交流机会"
-  default_prompt: "请用 $swt-fieldbook 评估我的美国 SWT 岗位。先提取已知条件，指出最可能改变选择的证据，按我的目标做情景试算。"
+  short_description: "查雇主历年招募和当地开销，按个人条件选岗，回国核对真实收支与体验"
+  default_prompt: "请用 $swt-fieldbook 结合我的目标判断岗位，核对公开招募、当地开销和本人文件，指出哪些信息会改变建议。"

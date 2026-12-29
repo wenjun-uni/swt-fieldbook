@@ -2,7 +2,7 @@
  const $=id=>document.getElementById(id),goals={save:'攒钱',english:'练英语',life:'生活便利',risk:'控制风险'};
  const tri={unknown:'待确认',yes:'是',no:'否'};
  const fields={
-  workLocation:[['state','工作州',{ '':'选择州或特区',...Object.fromEntries(Object.entries(geo).map(([a,g])=>[a,a+' · '+g.zh]))}],['place','城市或镇','text'],['role','岗位或职责 · 不填姓名','text'],['season','工作季 · 如 2027 夏','text']],
+  workLocation:[['state','工作州',{ '':'选择州或特区',...Object.fromEntries(Object.entries(geo).map(([a,g])=>[a,a+' · '+g.zh]))}],['place','城市或镇','text'],['role','岗位或职责 · 不填姓名','text'],['season','工作季 · 如 2027 夏','text'],['employer','雇主或门店 · 选填英文','text']],
   hoursD:[['rate','税前基础时薪 $'],['tip','小费口径',{unknown:'待核实',no:'无小费',extra:'另有小费，暂不计入',included:'报价含小费，待拆分'}],['basis','参考工时依据',{unknown:'待核实',expected:'书面预计',minimum:'书面最低',oral:'口头或自行假设'}],['weeks','总计费周数',52],['lower','低工时 / 周',168],['mid','参考工时 / 周',168],['upper','高工时 / 周',168]],
   costD:[['rent','每周个人房租'],['cost','每周餐饮、交通等'],['fee','前期不可退总额含机票'],['trip','另外的旅行费'],['pct','预扣假设 %',99.99],['target','希望全季净攒下'],['deposit','预付押金'],['returnAmt','预计退回押金'],['cash','付费前可用现金'],['bridge','首薪前付几次周费',52]],
   gatesD:[['commute','单程通勤分钟',1440],['limit','能接受的分钟上限',1440],['housing','全程床位已落实？',tri],['transit','晚班有办法回来？',tri],['sponsor','Sponsor 已确认岗位？',tri],['talk','工作中英语对话',{unknown:'待确认',frequent:'频繁',rare:'很少'}]]
@@ -14,7 +14,7 @@
  const amt=x=>x==null?'待核':(x<0?'−':'')+'$'+(Math.abs(x)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  for(const [id,grp] of Object.entries(fields))for(const [key,label,type] of grp){
   const el=node($(id),'label',label),sel=typeof type==='object',x=inputs[key]=node(el,sel?'select':'input','');
-  x.id='d-'+key;x.autocomplete='off';
+  if(key==='employer')el.style.gridColumn='1/-1'; x.id='d-'+key;x.autocomplete='off';
   if(sel)for(const [v,t] of Object.entries(type))x.add(new Option(t,v));
   else if(type==='text'){x.maxLength=65;x.spellcheck=false}
   else {x.type='number';x.min=key==='weeks'?1:key==='rate'?0.01:0;x.max=type||10000000;x.step=['weeks','bridge','commute','limit'].includes(key)?1:0.01;x.placeholder='未知留空';x.inputMode='decimal'}
@@ -40,6 +40,20 @@
   for(const b of $('goals').children){b.classList.toggle('on',b.dataset.goal===goal);b.setAttribute('aria-pressed',b.dataset.goal===goal)}
   const [spine,strips,nums,ins,local,qs]=['spineD','strips','numsD','insightsD','localD','questionsD'].map(id=>{const el=$(id);el.replaceChildren();return el});
   $('whereD').textContent=[goals[goal],d.state,d.place,d.role,d.season].filter(Boolean).join(' · ');
+  const openFacts=()=>window.showPublicFacts(d.state,d.place,d.employer);
+  $('lookupGo').onclick=openFacts;
+  const norm=s=>s.toLowerCase().trim().replace(/\s+/g,' ');
+  const n=offers.filter(o=>(!d.state||d.state===o.state)&&(!d.place||norm(d.place)===norm(o.city))&&norm(o.employer).includes(norm(d.employer))).length;
+  const evidence=$('fastLook');evidence.replaceChildren();
+  const fast=node(evidence,'button',n?'查 '+n+' 条候选岗位及当地费用 →':'无匹配公告 · 查看当地开销 →');fast.onclick=openFacts;
+  node(evidence,'p','按工作州、城市和雇主名称筛选。未核实同店同岗前，请勿代入旧报价。','small');
+  $('profileGo').disabled=$('sendProfile').disabled=!!errors.length;
+  $('profileNote').textContent=errors.length?'请先修正首页输入。':'只带入选项与数字，未保存前刷新会丢失。';
+  $('sendProfile').onclick=$('profileGo').onclick=()=>{
+    const win=document.querySelector('[data-art="profile"] iframe').contentWindow;
+    if(typeof win.loadOffer!=='function'){alert('复盘页尚未加载。请稍后重试。');return}
+    if(!errors.length&&win.loadOffer(d,demo))location.hash='profile';
+  };
   const region=geo[d.state];node(local,'h3',region?region.en+' · '+region.zh:'按实际工作地查证');
   if(region){
    node(local,'p',region.wageNote);
@@ -72,7 +86,7 @@
   for(const t of [...new Set(r.questions)])node(qs,'p',t);
   $('downD').onclick=()=>{
    const rows=all.map(([k,label])=>label+'　'+(inputs[k].options?inputs[k].selectedOptions[0].text:d[k]??'待核实'));
-   const report=['SWT 决策指南 2.0 · '+mode,'目标　'+goals[goal],...rows,'',...['whereD','headlineD','spineD','strips','numsD','insightsD','localD','questionsD'].map(k=>$(k).innerText),region?['labor','wage','tax','dmv'].map(k=>region[k]).join('\n'):'','仅按填写的条件演算，不预测实际收入、排班、税额、签证或雇主表现。'].join('\n');
+   const report=['SWT 决策指南 3.0 · '+mode,'目标　'+goals[goal],...rows,'',...['whereD','headlineD','spineD','strips','numsD','insightsD','localD','questionsD'].map(k=>$(k).innerText),region?['labor','wage','tax','dmv'].map(k=>region[k]).join('\n'):'','仅按填写的条件演算，不预测实际收入、排班、税额、签证或雇主表现。'].join('\n');
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([report],{type:'text/plain;charset=utf-8'}));a.download='swt-check.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }
  }

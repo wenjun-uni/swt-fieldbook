@@ -11,7 +11,7 @@ python3 -B -m unittest discover -s tests -p 'test_*.py'
 node --test tests/test_decision.cjs
 ~~~
 
-39 项 Python 测试覆盖排期、末班车、预算、到账、手记和同类记录。19 项 JavaScript 测试检查四个目标、不完整条件、舍入边界、压力情景和目标阈值。测试验证计算与筛选逻辑，不能测出真实就业结果或政策是否变化。
+51 项 Python 测试覆盖排期、末班车、预算、到账、手记、同类记录、雇主筛选、县级租金和票价计算。19 项 JavaScript 测试检查四个目标、不完整条件、舍入边界、压力情景和目标阈值。测试验证计算与筛选逻辑，不能测出真实就业结果或政策是否变化。
 
 ## 重建本地页面
 
@@ -24,6 +24,18 @@ npm run smoke
 ~~~
 
 重建写入 swt-fieldbook/assets/index.html。浏览器检查在断网环境运行，检查页面内链、四种目标、数据导出、冲突字段跨页传递、表单清空、州与城镇提示、预算脚本对照、工资页、手记导入、日期、末班车、桌面及窄屏布局。截图和虚构测试数据库保存在 trial 目录，不要上传。浏览器检查不要求访问实际麦克风。
+
+## 3.0 资料与个人计划
+
+浏览器测试同时验证公开岗位筛选、住所跨州选择、原始来源保留、空值处理、生活费用回填、个人档案导入导出、锁定和实际差额归因。验证并不涉及学生的真实档案。
+
+~~~sh
+python3 -B swt-fieldbook/scripts/employers.py --check
+python3 -B swt-fieldbook/scripts/market.py --state MD --city "Ocean City" --employer "Dunes Suites"
+python3 -B swt-fieldbook/scripts/market.py --state AK --city Juneau --role front --days 5 --rides 2
+~~~
+
+核实来源变化时可主动运行 employers.py 的 --recheck。动态网页只确认响应，须人工复核事实。县级资料重建方法见[数据说明](../swt-fieldbook/references/costs.md)。更新数据后同步改动验证数量、抽样点和版本年份，保留原快照。
 
 ## 真人试用记录
 

@@ -1,0 +1,35 @@
+{
+  "checked":"2026-12-29",
+  "food":{
+    "period":"2026-11",
+    "source":"USDA Thrifty Food Plan",
+    "url":"https://www.fns.usda.gov/sites/default/files/resource-files/CostofFoodNov2026Thrifty.pdf",
+    "annex":"https://www.fns.usda.gov/sites/default/files/resource-files/CostofFoodNov2026AKHI.pdf",
+    "index":"https://www.fna.usda.gov/research/cnpp/usda-food-plans/cost-food-monthly-reports",
+    "unit":"USD per person per week, in a four-person household, all meals and snacks at home",
+    "groups":{"14–19":[60.30,75.60],"20–50":[58.80,73.90],"51–70":[54.80,65.20],"71+":[60.50,62.20]},
+    "columns":["Female","Male"],
+    "householdFactor":[1.2,1.1,1.05,1,0.95,0.95,0.9],
+    "monthlyReferenceFamily":{"Anchorage":1290.10,"Hawaii":1575.70},
+    "regionalContext":{"year":2025,"source":"Alaska Economic Trends · July 2026 · Groceries · 257 个城市或都会区的较高收入家庭消费篮子，调查均值 100","url":"https://live.laborstats.alaska.gov/sites/default/files/trends/jul26art1.pdf#page=7","AK":{"Juneau":128.4,"Anchorage":123.7,"Fairbanks":123.0},"HI":{"Honolulu":131.4}}
+  },
+  "routes":[
+    {"states":["MD"],"cities":["Ocean City"],"agency":"Ocean City · Coastal Highway Beach Bus","day":4,"notes":"主线普通成人全天票。West Ocean City 过桥接驳、特殊活动和 Shore Transit 需另查。","url":"https://oceancitymd.gov/oc/departments/public-works/ocean-city-beach-bus/"},
+    {"states":["AK"],"cities":["Juneau"],"agency":"Capital Transit","ride":2,"month":40,"notes":"19 岁及以上成人。20 次套票与应用封顶规则另查。月票按实际购买月份计算，不按 4 周自动摊销。","url":"https://juneaucapitaltransit.org/fares/"},
+    {"states":["DE"],"cities":["Rehoboth Beach","Lewes"],"agency":"DART · Beach Bus","ride":2,"day":4,"notes":"季节海滩巴士普通价，按当季线路确认。不含 305 等长途线路。","url":"https://www.dartfirststate.com/RiderInfo/BeachBus/index.shtml"},
+    {"states":["ME"],"cities":["Bar Harbor","Trenton","Acadia"],"agency":"Island Explorer","ride":0,"notes":"只限运营季和覆盖线路。进入国家公园仍需按规定购票。","url":"https://exploreacadia.com/questions.html"},
+    {"states":["MA"],"cities":["Provincetown","North Truro","Truro"],"agency":"CCRTA · 固定线路","ride":0,"notes":"限固定路线，不含按需服务。另核接驳车季节和方向。","url":"https://capecodrta.org/fares-passes/rates/"},
+    {"states":["WY"],"cities":["Jackson"],"agency":"START · Jackson 镇内","ride":2,"notes":"仅限镇内普通单程。跨州通勤另计。","url":"https://jacksonwy.gov/396/Fares"},
+    {"states":["WY"],"cities":["Jackson","Teton Village"],"agency":"START · Jackson ↔ Teton Village","ride":4,"notes":"限指定起讫，Stilson 与通勤专线另有收费。","url":"https://jacksonwy.gov/396/Fares"},
+    {"states":["CA","NV"],"cities":["South Lake Tahoe","Stateline"],"agency":"Tahoe Transportation District","ride":0,"expires":"2027-05","notes":"免票公告只覆盖至 2027 年 5 月，夏季不可沿用，等待新价。","url":"https://tahoetransportation.org/fares/"}
+  ],
+  "countyHints":{
+    "MD":{"Ocean City":"24047","West Ocean City":"24047"},
+    "AK":{"Juneau":"02110","Anchorage":"02020","Fairbanks":"02090"},
+    "DE":{"Rehoboth Beach":"10005","Lewes":"10005"},
+    "ME":{"Bar Harbor":"23009","Trenton":"23009"},
+    "WY":{"Jackson":"56039","Teton Village":"56039"},
+    "MA":{"Provincetown":"25001","North Truro":"25001","Truro":"25001"},
+    "CA":{"South Lake Tahoe":"06017"},"NV":{"Stateline":"32005"},"SC":{"Myrtle Beach":"45051"}
+  }
+}
