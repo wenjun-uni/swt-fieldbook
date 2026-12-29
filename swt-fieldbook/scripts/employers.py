@@ -14,7 +14,7 @@ DIRECTORY = Path(__file__).resolve().parent
 CATALOGUE = DIRECTORY.parent / "references" / "employers.json"
 if not CATALOGUE.exists():
     CATALOGUE = DIRECTORY / "employers.json"
-HOSTS = frozenset({"stany.pl", "www.speedwing.org", "cdn.unitedtowers.com",
+HOSTS = frozenset({"www.ihappyeducation.com","www.acadexthailand.com","stany.pl", "www.speedwing.org", "cdn.unitedtowers.com",
                    "orange-bg.fra1.cdn.digitaloceanspaces.com", "ieo-worktravel.com"})
 
 
@@ -22,7 +22,7 @@ def validate(items):
     """Require field-level attribution. Prohibit actual personal records here."""
     if not isinstance(items, list) or not items:
         raise ValueError("空目录")
-    ids, sources = set(), set()
+    ids, sources, hashes = set(), set(), set()
     for row in items:
         id_ = row["id"]
         if not id_ or id_ in ids or row["url"] in sources:
@@ -41,6 +41,19 @@ def validate(items):
             raise ValueError("请先人工审阅来源域名和链接 " + id_)
         if url.path.endswith(".pdf") and not re.fullmatch("[a-f0-9]{64}", row["sha256"] or ""):
             raise ValueError("缺少 PDF 摘要 " + id_)
+        if row["sha256"]:
+            if row["sha256"] in hashes:
+                raise ValueError("重复文档 " + id_)
+            hashes.add(row["sha256"])
+        if row.get("alternate"):
+            alt=row["alternate"]
+            alturl=parse.urlsplit(alt["url"])
+            if (alturl.scheme!="https" or alturl.netloc not in HOSTS or alturl.query or alturl.fragment
+                    or not re.fullmatch("[a-f0-9]{64}",alt["sha256"]) or alt["url"] in sources
+                    or alt["sha256"] in hashes or not alt["pages"]):
+                raise ValueError("异价来源有误 "+id_)
+            sources.add(alt["url"])
+            hashes.add(alt["sha256"])
         if type(row["year"]) != int or not 2000 <= row["year"] <= 2100:
             raise ValueError("年份格式错误 " + id_)
         for key in ("hours", "hoursLow", "hoursHigh", "previousHours", "rent", "rate"):
@@ -74,7 +87,7 @@ def recheck(row):
         if not (paths.cafile or paths.capath) and Path("/etc/ssl/cert.pem").is_file():
             context.load_verify_locations("/etc/ssl/cert.pem")
         opener = request.build_opener(NoRedirect, request.HTTPSHandler(context=context))
-        public_record = request.Request(row["url"], headers={"User-Agent":"SWT-Fieldbook/3.0 (public source verification)"})
+        public_record = request.Request(row["url"], headers={"User-Agent":"SWT-Fieldbook/4.0 (public source verification)"})
         with opener.open(public_record, timeout=12) as page:
             if row["sha256"] is None:
                 return "网页响应正常，仍须人工核准内容和日期"
@@ -101,8 +114,29 @@ def select(items, args):
             continue
         if args.recheck:
             r = dict(r, linkCheck=recheck(r))
+            if r.get('alternate'):
+                r['alternateCheck']=recheck(r['alternate'])
         result.append(r)
     return result
+
+
+def series_key(r):
+    return (r['state'],r['city'].casefold(),r['season'],r.get('siteKey',r['employer']).casefold(),
+            r.get('roleKey',r['role']).casefold())
+
+
+def timelines(items,hits):
+    """Show comparable published terms, even when the query picked a single season."""
+    keys={series_key(r) for r in hits}
+    groups={}
+    for item in items:
+        key=series_key(item)
+        if key in keys:
+            groups.setdefault(key,[]).append(item)
+    fields=('year','employer','role','city','state','rate','hours','hoursLow','hoursHigh','rent','rentBasis',
+            'hoursBasis','tips','yearBasis','url','pages','notes','alternate','mapMatched','addressConfirmed')
+    return [[{k:i[k] for k in fields if k in i} for i in sorted(g,key=lambda x:x['year'])]
+            for g in groups.values() if len({x['year'] for x in g})>1]
 
 
 def main():
@@ -123,7 +157,7 @@ def main():
     rows = select(items, args)
     print(json.dumps({
         "范围": "指定来源的公开岗位资料，不代表雇主表现或可获工时。上年平均填报值仅作追问线索。",
-        "结果": rows,
+        "结果": rows, "跨年招聘对照（按同城场所和岗位匹配）":timelines(items,rows),
         "提示": "请核实门店地址、季别和具体职责，不自动写入预算。" if rows
                 else "没有匹配的公开记录。无法据此评价雇主。核实英文别名、分店、岗位和年份。"
     }, ensure_ascii=False, indent=2))

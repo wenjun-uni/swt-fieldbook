@@ -14,6 +14,7 @@ const docs=[
 ['story','留下一件真事','把当时经历和今天的反思分别记下，保存在自己的设备。','本地手记'],
 ['profile','个人画像与回国复盘','设定不能妥协的条件，锁定计划，对照实际偏差。','本地档案'],
 ['lookup','查雇主与当地开销','查原始岗位材料、整户月租、公交和食品预算。','公开资料'],
+['report-guide','完整报告的 15 项依据','核实原件、解释现金差异，找出会改变选择的信息。','报告方法'],
 ['employers','怎么看历史工时','区分往年填报与本人实绩，核实雇主与具体门店。','证据说明'],
 ['costs','怎样使用县级房租','按住宿县查看整户月租和误差，另查员工床位。','数据口径'],
 ['data','公开资料与更新','看懂来源和局限，了解如何更新。','数据口径'],
@@ -33,14 +34,14 @@ const docs=[
 ['evidence','查证与分享','区分旧经验、当季条件和仍需核实的规则。','资料核实']];
 const examples=['walkthrough.md','cohorts-demo.csv','calendar.json','shift-demo.json','review-demo.json','offers.json','ledger.csv'];
 let body=docs.slice(7).map(([id,name])=>{
-const html=md(get(app+'references/'+(id==='profile-guide'?'profile':id)+'.md')).replace('</h1>', '</h1>'+ (['choose','prepare'].includes(id)?get('widgets.html').split('<hr>')[id==='choose'?0:1]:'')).replace(/href="(?:\.\.\/assets\/)?([\w-]+)\.(md|html)"/g,'href="#$1"').replaceAll('href="../examples/','href="#ex-');
+const html=md(get(app+'references/'+(id==='profile-guide'?'profile':id==='report-guide'?'report':id)+'.md')).replace('</h1>', '</h1>'+ (['choose','prepare'].includes(id)?get('widgets.html').split('<hr>')[id==='choose'?0:1]:'')).replace(/href="(?:\.\.\/assets\/)?([\w-]+)\.(md|html)"/g,'href="#$1"').replaceAll('href="../examples/','href="#ex-');
 return `<article data-art="${id}" hidden>${html}<a class="topbtn" href="#home">← 返回岗位判断</a></article>`}).join('')+
 examples.map(s=>s==='walkthrough.md'?`<article hidden data-art="ex-walkthrough.md">${md(get(app+'examples/'+s))}<a href="#home">返回岗位判断</a></article>`:`<article hidden data-art="ex-${s}"><h1>虚构演练 · ${s}</h1><pre>${get(app+'examples/'+s)}</pre><a href="#home">全部主题</a></article>`).join('');
 for(const [key,name] of docs.slice(0,6)){
  const html=get(app+'assets/'+key+'.html').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
  body+=`<div data-art="${key}" hidden><iframe allow="microphone 'self'" title="${name}" srcdoc="${html}"></iframe></div>`;
 }
-body+=get('lookup.html');
+body+=get('lookup.html')+'<div data-art="report" hidden><div class="tabs"><a href="#home">← 调整输入</a><button id="printD">打印或存为 PDF</button><button id="exportD">下载文字报告</button></div><div id="fullReport"></div><div class="tabs"><a href="#home">← 返回岗位判断</a></div></div>';
 function mini(){
  const $=id=>document.getElementById(id);
  const mins=iso=>Date.parse(iso+'Z')/60000;
@@ -93,5 +94,9 @@ const townChecks=${get('townChecks.json')};
 const offers=${dataset('employers')};
 const acs=${dataset('costs')};
 const prices=${dataset('prices')};
+const countyCosts=${dataset('local')};
+const places=${dataset('places')};
+${get('field.js')}
+${get('report.js')}
 ${get('dashboard.js')}
 ${get('lookup.js')}</script>`+foot);

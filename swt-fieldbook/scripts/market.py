@@ -6,6 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 import costs
 import employers
+import places
+import local_costs
 
 BASE = Path(__file__).resolve().parents[1] / 'references'
 
@@ -27,8 +29,8 @@ def query(state, city, employer='', role='', year=None, county='', days=None, ri
     town = norm(city)
     hits = employers.select(catalogue, SimpleNamespace(
         state=st, city=city, employer=employer, role=role, year=year, recheck=False))
-    hints = prices['countyHints'].get(st, {})
-    fips = county or next((v for k,v in hints.items() if norm(k)==town), None)
+    options = places.candidates(acs,prices,st,town)
+    fips = county or (options[0] if len(options)==1 else None)
     rent = costs.lookup(acs, fips) if fips else None
     if rent:
         rent['依据'] = '手选居住县' if county else '工作城市对应的建议县，需确认住宿是否在此'
@@ -65,7 +67,10 @@ def query(state, city, employer='', role='', year=None, county='', days=None, ri
     for place, value in rc.get(st,{}).items():
         if norm(place)==town:
             budget['地区指数'] = [rc['year'], value, rc['source'], rc['url'], '不可与 USDA 相乘']
-    return {'工作地点':[city,st], '公开岗位候选':hits, '住房背景':rent, '可能相关线路':fares,
+    nearby = [x for x in prices.get('extras',[]) if x['state']==st and norm(x['city'])==town]
+    return {'工作地点':[city,st], '可能的县，多个时请手选':[[r[0],r[1]] for r in acs['states'][st] if r[0] in options],
+            '地方价格例子':nearby, '居住县开销':local_costs.lookup(fips),
+            '跨年招聘对照（按同城场所和岗位匹配）':employers.timelines(catalogue,hits), '公开岗位候选':hits, '住房背景':rent, '可能相关线路':fares,
             '食品参考':budget, '食品和线路核对日':prices['checked'],
             '阅读限制':'岗位仅供按门店与年份核对。上年均值为资料方填报。空表表示未匹配，不代表无岗位、无车或免费。核准当季文件后再行动。'}
 

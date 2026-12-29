@@ -12,6 +12,27 @@
 | 当地公交官网 | 精确到路线的票价，用个人班表查周末、首末站和接驳 | 此人能赶上车或具有学生折扣 |
 | 本人收据、到账、班表 | 解释自己的差额，回到[个人复盘](../assets/profile.html) | 其他同事的工作条件 |
 
+## 按住宿地查三年的餐费
+
+本版从 [Urban Institute 县级数据](https://datacatalog.urban.org/dataset/snap-meal-gap-2025)提取 2023、2024、2025 年的 costpermeal，按五位 FIPS 精确匹配 3,144 个县及同级地区。模型以满足食品保障条件的低收入家庭支出为基础，根据不同县的食品价格进行调整，详见[测算方法](https://www.urban.org/data-tools/does-snap-cover-cost-meal-your-county)。它无法推断个人餐费、餐厅菜单价格或福利资格。跨年调查口径和边界可能改变，不能作为个人通胀率。
+
+举例，2025 年 Juneau 每餐 $4.32，若自付 21 餐为 $90.72，若包 7 餐则为 $60.48。MD 的 Worcester County 每餐 $3.75。只在自愿选择后用于试算，不能再加一遍 USDA 整周食品费。工作地和居住地不同，按实际住所选县。点击带回周费时，同一工作地点和雇主将采用所选县作报告参考。参考金额不会自动计入费用。
+
+- [美国人口普查局 2020 地名与县关系表](https://www.census.gov/library/reference/code-lists/ansi.2020.html)用于提示地点，和当前边界或邮编可能不同。多县或重名不代选。少量额外地点由 prices.json 的 countyHints 补充。住所优先，园区、接站点和邮寄地址不能替代住所。
+- [阿拉斯加州 2024–2026 年租金调查](https://live.laborstats.alaska.gov/housing/rentall.html)补充九个可精确匹配地区的整户合同月租、调整月租、调查户数和空置率。调查地区口径不清时不并入。不可当作暑期宿舍报价。
+- 补充 27 组交通票制及 54 条地方记录。50 条有具体价格（含适用条件下的免费），4 条仅作核实提醒。按季、门店、线路和票种核实。一个餐厅或一次活动不能推出整座城市的平均消费。
+
+### 数据署名与重建
+
+Urban Institute. 2026. [SNAP Meal Gap (2025)](https://datacatalog.urban.org/dataset/snap-meal-gap-2025). Adapted from Urban Institute data using CPS and Feeding America / NielsenIQ. Licensed under [ODC-BY 1.0](https://opendatacommons.org/licenses/by/1-0/). Sources for [2024](https://datacatalog.urban.org/dataset/snap-meal-gap-2024) and earlier years are included in the [multi-year comparison](https://www.urban.org/data-tools/does-snap-cover-cost-meal-your-county).
+
+从[公开地图数据](https://apps.urban.org/features/does-snap-cover-cost-meal-your-county-2022/snap-2-data-102726.csv)、[阿拉斯加原表](https://live.laborstats.alaska.gov/housing/csv/Alaska_rentals.csv)和[地名原表](https://www2.census.gov/geo/docs/reference/codes2020/national_place_by_county2020.txt)下载到工作目录，依次命名为 urban.csv、akrent.csv、towns.txt。使用以下命令生成待审副本。核对来源摘要、年份、地理边界、空值和抽样点后再替换，重新构建离线页面。脚本不会自动覆盖文件。
+
+~~~sh
+python3 scripts/local_costs.py urban.csv akrent.csv --out local-review.json
+python3 scripts/places.py towns.txt --out places-review.json
+~~~
+
 ## 一周吃饭怎么估
 
 [USDA 2026 年 11 月节俭食物计划](https://www.fns.usda.gov/sites/default/files/resource-files/CostofFoodNov2026Thrifty.pdf)用全餐及零食在家制作的美国本土 48 州及特区平均成本。原表按四人家庭中每人每周列值，20–50 岁组为 $58.80 / $73.90（女 / 男）。独自采购烹饪按表中建议加 20%，为 $70.56 / $88.68。用户可选合伙做饭人数，不能按舍友人数自动套算。表中两种方案不是消费上下限。餐补只减去实际替代的餐费，无厨房、无法冷藏或经常外食应另询当地菜单。

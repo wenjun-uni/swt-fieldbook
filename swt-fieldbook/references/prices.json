@@ -1,35 +1,1218 @@
 {
-  "checked":"2026-12-29",
-  "food":{
-    "period":"2026-11",
-    "source":"USDA Thrifty Food Plan",
-    "url":"https://www.fns.usda.gov/sites/default/files/resource-files/CostofFoodNov2026Thrifty.pdf",
-    "annex":"https://www.fns.usda.gov/sites/default/files/resource-files/CostofFoodNov2026AKHI.pdf",
-    "index":"https://www.fna.usda.gov/research/cnpp/usda-food-plans/cost-food-monthly-reports",
-    "unit":"USD per person per week, in a four-person household, all meals and snacks at home",
-    "groups":{"14–19":[60.30,75.60],"20–50":[58.80,73.90],"51–70":[54.80,65.20],"71+":[60.50,62.20]},
-    "columns":["Female","Male"],
-    "householdFactor":[1.2,1.1,1.05,1,0.95,0.95,0.9],
-    "monthlyReferenceFamily":{"Anchorage":1290.10,"Hawaii":1575.70},
-    "regionalContext":{"year":2025,"source":"Alaska Economic Trends · July 2026 · Groceries · 257 个城市或都会区的较高收入家庭消费篮子，调查均值 100","url":"https://live.laborstats.alaska.gov/sites/default/files/trends/jul26art1.pdf#page=7","AK":{"Juneau":128.4,"Anchorage":123.7,"Fairbanks":123.0},"HI":{"Honolulu":131.4}}
+  "checked": "2026-12-29",
+  "food": {
+    "period": "2026-11",
+    "source": "USDA Thrifty Food Plan",
+    "url": "https://www.fns.usda.gov/sites/default/files/resource-files/CostofFoodNov2026Thrifty.pdf",
+    "annex": "https://www.fns.usda.gov/sites/default/files/resource-files/CostofFoodNov2026AKHI.pdf",
+    "index": "https://www.fna.usda.gov/research/cnpp/usda-food-plans/cost-food-monthly-reports",
+    "unit": "USD per person per week, in a four-person household, all meals and snacks at home",
+    "groups": {
+      "14–19": [
+        60.3,
+        75.6
+      ],
+      "20–50": [
+        58.8,
+        73.9
+      ],
+      "51–70": [
+        54.8,
+        65.2
+      ],
+      "71+": [
+        60.5,
+        62.2
+      ]
+    },
+    "columns": [
+      "Female",
+      "Male"
+    ],
+    "householdFactor": [
+      1.2,
+      1.1,
+      1.05,
+      1,
+      0.95,
+      0.95,
+      0.9
+    ],
+    "monthlyReferenceFamily": {
+      "Anchorage": 1290.1,
+      "Hawaii": 1575.7
+    },
+    "regionalContext": {
+      "year": 2025,
+      "source": "Alaska Economic Trends · July 2026 · Groceries · 257 个城市或都会区的较高收入家庭消费篮子，调查均值 100",
+      "url": "https://live.laborstats.alaska.gov/sites/default/files/trends/jul26art1.pdf#page=7",
+      "AK": {
+        "Juneau": 128.4,
+        "Anchorage": 123.7,
+        "Fairbanks": 123.0
+      },
+      "HI": {
+        "Honolulu": 131.4
+      }
+    }
   },
-  "routes":[
-    {"states":["MD"],"cities":["Ocean City"],"agency":"Ocean City · Coastal Highway Beach Bus","day":4,"notes":"主线普通成人全天票。West Ocean City 过桥接驳、特殊活动和 Shore Transit 需另查。","url":"https://oceancitymd.gov/oc/departments/public-works/ocean-city-beach-bus/"},
-    {"states":["AK"],"cities":["Juneau"],"agency":"Capital Transit","ride":2,"month":40,"notes":"19 岁及以上成人。20 次套票与应用封顶规则另查。月票按实际购买月份计算，不按 4 周自动摊销。","url":"https://juneaucapitaltransit.org/fares/"},
-    {"states":["DE"],"cities":["Rehoboth Beach","Lewes"],"agency":"DART · Beach Bus","ride":2,"day":4,"notes":"季节海滩巴士普通价，按当季线路确认。不含 305 等长途线路。","url":"https://www.dartfirststate.com/RiderInfo/BeachBus/index.shtml"},
-    {"states":["ME"],"cities":["Bar Harbor","Trenton","Acadia"],"agency":"Island Explorer","ride":0,"notes":"只限运营季和覆盖线路。进入国家公园仍需按规定购票。","url":"https://exploreacadia.com/questions.html"},
-    {"states":["MA"],"cities":["Provincetown","North Truro","Truro"],"agency":"CCRTA · 固定线路","ride":0,"notes":"限固定路线，不含按需服务。另核接驳车季节和方向。","url":"https://capecodrta.org/fares-passes/rates/"},
-    {"states":["WY"],"cities":["Jackson"],"agency":"START · Jackson 镇内","ride":2,"notes":"仅限镇内普通单程。跨州通勤另计。","url":"https://jacksonwy.gov/396/Fares"},
-    {"states":["WY"],"cities":["Jackson","Teton Village"],"agency":"START · Jackson ↔ Teton Village","ride":4,"notes":"限指定起讫，Stilson 与通勤专线另有收费。","url":"https://jacksonwy.gov/396/Fares"},
-    {"states":["CA","NV"],"cities":["South Lake Tahoe","Stateline"],"agency":"Tahoe Transportation District","ride":0,"expires":"2027-05","notes":"免票公告只覆盖至 2027 年 5 月，夏季不可沿用，等待新价。","url":"https://tahoetransportation.org/fares/"}
+  "routes": [
+    {
+      "states": [
+        "MD"
+      ],
+      "cities": [
+        "Ocean City"
+      ],
+      "agency": "Ocean City · Coastal Highway Beach Bus",
+      "day": 4,
+      "notes": "主线普通成人全天票。West Ocean City 过桥接驳、特殊活动和 Shore Transit 需另查。",
+      "url": "https://oceancitymd.gov/oc/departments/public-works/ocean-city-beach-bus/"
+    },
+    {
+      "states": [
+        "AK"
+      ],
+      "cities": [
+        "Juneau"
+      ],
+      "agency": "Capital Transit",
+      "ride": 2,
+      "month": 40,
+      "notes": "19 岁及以上成人。20 次套票与应用封顶规则另查。月票按实际购买月份计算，不按 4 周自动摊销。",
+      "url": "https://juneaucapitaltransit.org/fares/"
+    },
+    {
+      "states": [
+        "DE"
+      ],
+      "cities": [
+        "Rehoboth Beach",
+        "Lewes"
+      ],
+      "agency": "DART · Beach Bus",
+      "ride": 2,
+      "day": 4,
+      "notes": "季节海滩巴士普通价，按当季线路确认。不含 305 等长途线路。",
+      "url": "https://www.dartfirststate.com/RiderInfo/BeachBus/index.shtml"
+    },
+    {
+      "states": [
+        "ME"
+      ],
+      "cities": [
+        "Bar Harbor",
+        "Trenton",
+        "Acadia"
+      ],
+      "agency": "Island Explorer",
+      "ride": 0,
+      "notes": "只限运营季和覆盖线路。进入国家公园仍需按规定购票。",
+      "url": "https://exploreacadia.com/questions.html"
+    },
+    {
+      "states": [
+        "MA"
+      ],
+      "cities": [
+        "Provincetown",
+        "North Truro",
+        "Truro"
+      ],
+      "agency": "CCRTA · 固定线路",
+      "ride": 0,
+      "notes": "限固定路线，不含按需服务。另核接驳车季节和方向。",
+      "url": "https://capecodrta.org/fares-passes/rates/"
+    },
+    {
+      "states": [
+        "WY"
+      ],
+      "cities": [
+        "Jackson"
+      ],
+      "agency": "START · Jackson 镇内",
+      "ride": 2,
+      "notes": "仅限镇内普通单程。跨州通勤另计。",
+      "url": "https://jacksonwy.gov/396/Fares"
+    },
+    {
+      "states": [
+        "WY"
+      ],
+      "cities": [
+        "Jackson",
+        "Teton Village"
+      ],
+      "agency": "START · Jackson ↔ Teton Village",
+      "ride": 4,
+      "notes": "限指定起讫，Stilson 与通勤专线另有收费。",
+      "url": "https://jacksonwy.gov/396/Fares"
+    },
+    {
+      "states": [
+        "CA",
+        "NV"
+      ],
+      "cities": [
+        "South Lake Tahoe",
+        "Stateline"
+      ],
+      "agency": "Tahoe Transportation District",
+      "ride": 0,
+      "expires": "2027-05",
+      "notes": "免票公告只覆盖至 2027 年 5 月，夏季不可沿用，等待新价。",
+      "url": "https://tahoetransportation.org/fares/"
+    },
+    {
+      "states": [
+        "AK"
+      ],
+      "cities": [
+        "Sitka"
+      ],
+      "agency": "the RIDE · 固定线路",
+      "ride": 2,
+      "day": 5,
+      "month": 50,
+      "notes": "18–59 岁成人。固定线路早期票表，乘车前向 Sitka Tribe 核对价格与假日停运。6 次卡 $10；不适用于 Care-A-Van。",
+      "url": "https://ridesitka.wordpress.com/the-ride/fares/"
+    },
+    {
+      "states": [
+        "AK"
+      ],
+      "cities": [
+        "Anchorage"
+      ],
+      "agency": "People Mover",
+      "ride": 2,
+      "day": 5,
+      "month": 60,
+      "notes": "19–59 岁成人。日票使用日午夜失效；连续 7 天票 $26，月票为连续 30 天。车上现金须备零钱。",
+      "url": "https://www.muni.org/departments/public_transportation/people_mover/fares_passes.php"
+    },
+    {
+      "states": [
+        "AK"
+      ],
+      "cities": [
+        "Fairbanks"
+      ],
+      "agency": "MACS Transit",
+      "ride": 1.5,
+      "day": 3,
+      "month": 40,
+      "notes": "19–59 岁成人。日票到当晚午夜。月票按自然月，15 日之后另有 $20 半月票。",
+      "url": "https://www.macstransit.com/352/Bus-Fares"
+    },
+    {
+      "states": [
+        "AK"
+      ],
+      "cities": [
+        "Ketchikan"
+      ],
+      "agency": "The Bus · 固定线路",
+      "ride": 2,
+      "day": 5,
+      "month": 25,
+      "notes": "19–59 岁成人。仅限固定线路，另有 $20 的数字 25 次票，勿按单次票重复计算。",
+      "url": "https://www.kgbak.us/287/Fares"
+    },
+    {
+      "states": [
+        "CO"
+      ],
+      "cities": [
+        "Avon"
+      ],
+      "agency": "Avon Transit",
+      "ride": 0,
+      "notes": "镇内服务免费。站点、季节和班次会调整，冬季时刻表不可套用夏季，不含其他运营商。",
+      "url": "https://www.avon.org/2038/Mobility"
+    },
+    {
+      "states": [
+        "CO"
+      ],
+      "cities": [
+        "Breckenridge"
+      ],
+      "agency": "Breck Free Ride",
+      "ride": 0,
+      "notes": "仅限镇内与度假村基地间的 Free Ride。需复核各线路末班时间，机场或跨城交通另计。",
+      "url": "https://www.breckenridge.com/explore-the-resort/about-the-resort/getting-here.aspx"
+    },
+    {
+      "states": [
+        "IL"
+      ],
+      "cities": [
+        "Gurnee",
+        "Waukegan",
+        "Grayslake"
+      ],
+      "agency": "Pace · 普通固定线路",
+      "ride": 2,
+      "day": 5,
+      "month": 60,
+      "notes": "单次按普通电子支付，现金 $2.25。24 小时票适用 Pace/CTA；这里的 30 天票仅限 Pace 普通线。Premium 另计。",
+      "url": "https://www.pacebus.com/fares"
+    },
+    {
+      "states": [
+        "MA"
+      ],
+      "cities": [
+        "Dennis Port",
+        "Hyannis",
+        "West Yarmouth",
+        "Yarmouth",
+        "South Yarmouth",
+        "West Dennis",
+        "South Dennis",
+        "West Harwich",
+        "Harwichport",
+        "Harwich",
+        "South Harwich",
+        "East Harwich",
+        "Chatham",
+        "South Orleans",
+        "Orleans"
+      ],
+      "agency": "CCRTA · H2O Hyannis–Orleans",
+      "ride": 0,
+      "notes": "仅适用于固定路线。当前链接的秋冬班表截至 2027 年 1 月 22 日，暑期另查当季站点和班次。按需接送另计。",
+      "url": "https://capecodrta.org/bus_routes/h2o-hyannis-orleans/"
+    },
+    {
+      "states": [
+        "MD"
+      ],
+      "cities": [
+        "West Ocean City",
+        "Ocean City",
+        "Salisbury"
+      ],
+      "agency": "Shore Transit · 固定线路",
+      "ride": 3,
+      "month": 100,
+      "notes": "普通现金价。7 天票 $25、30 天票 $100，首次办卡另付 $2。与镇营 Beach Bus、过桥接驳分别核对。",
+      "url": "https://shoretransit.org/fares/"
+    },
+    {
+      "states": [
+        "ME"
+      ],
+      "cities": [
+        "Old Orchard Beach",
+        "Saco",
+        "Biddeford"
+      ],
+      "agency": "BSOOB Transit · Local",
+      "ride": 2.25,
+      "notes": "普通本地现金价。50、51、52、53、60、71 路等；Express 和 ZOOM $4.50，Dirigo 封顶和季节电车另核。",
+      "url": "https://bsoobtransit.org/fare-prices-and-products/"
+    },
+    {
+      "states": [
+        "MO"
+      ],
+      "cities": [
+        "Kansas City"
+      ],
+      "agency": "RideKC · 普通巴士",
+      "ride": 2,
+      "day": 4,
+      "month": 62.5,
+      "notes": "上车不收现金。普通票，另有 $20 周票，月票为 30 天。自动封顶需始终使用同一支付方式。",
+      "url": "https://ridekc.org/fares-passes/all-about-fares/"
+    },
+    {
+      "states": [
+        "NY"
+      ],
+      "cities": [
+        "Queensbury",
+        "Glens Falls",
+        "South Glens Falls",
+        "Lake George",
+        "Hudson Falls",
+        "Kingsbury",
+        "Fort Edward",
+        "Moreau"
+      ],
+      "agency": "CDTA · 普通巴士",
+      "ride": 1.5,
+      "notes": "普通线现金票，不找零。BusPlus $2，Northway Xpress 按区间另计。需核实工作地附近实际班次。",
+      "url": "https://www.cdta.org/cdta-fares"
+    },
+    {
+      "states": [
+        "OH"
+      ],
+      "cities": [
+        "Sandusky"
+      ],
+      "agency": "Sandusky Transit System · 固定路线",
+      "ride": 2,
+      "month": 50,
+      "notes": "Erie 县 2025 指南，出发前重核。月票为 31 天，不含 Dial-A-Ride，不代表固定线路直达 Cedar Point。",
+      "url": "https://www.glcap.org/media/wnop4anr/erie-county-mobility-management-guide-2025.pdf#page=17"
+    },
+    {
+      "states": [
+        "PA"
+      ],
+      "cities": [
+        "Allentown",
+        "Bethlehem"
+      ],
+      "agency": "LANtaBus",
+      "ride": 2.5,
+      "day": 5,
+      "month": 70,
+      "notes": "成人单程，另有同价 3 小时票。日票至服务日结束，31 天票须用 ValleyRide 账户。",
+      "url": "https://lantabus.com/fares/"
+    },
+    {
+      "states": [
+        "SC"
+      ],
+      "cities": [
+        "Myrtle Beach"
+      ],
+      "agency": "Coast RTA · 固定线路",
+      "ride": 1,
+      "notes": "试行普通票价，每次上车计费。单人持续使用同一非接触支付方式时 24 小时封顶 $3.50，现金不按此封顶。",
+      "url": "https://coastrta.com/contactless-fare-payment/"
+    },
+    {
+      "states": [
+        "TN"
+      ],
+      "cities": [
+        "Pigeon Forge",
+        "Sevierville"
+      ],
+      "agency": "Pigeon Forge · North Parkway",
+      "ride": 1,
+      "day": 3,
+      "notes": "只到 Sevierville 部分地区，先核查站点。单票每次上车收费，日票须到办公室或用应用购买，不能用于 Gatlinburg 市内。",
+      "url": "https://www.cityofpigeonforgetn.gov/236/Fares"
+    },
+    {
+      "states": [
+        "TN"
+      ],
+      "cities": [
+        "Pigeon Forge"
+      ],
+      "agency": "Pigeon Forge · Dollywood",
+      "ride": 2.5,
+      "day": 3,
+      "notes": "只计 Dollywood 线。日票可于车站办公室或应用购买，另核乐园营业日和下班接驳。",
+      "url": "https://www.cityofpigeonforgetn.gov/236/Fares"
+    },
+    {
+      "states": [
+        "VA"
+      ],
+      "cities": [
+        "Williamsburg"
+      ],
+      "agency": "WATA",
+      "ride": 1.5,
+      "day": 3,
+      "month": 45,
+      "notes": "普通票。7 天 $15，月票为 30 天。车上购买单程或日票备零钱，勿自动套用本地学生优惠。",
+      "url": "https://www.gowata.org/101/Fares"
+    },
+    {
+      "states": [
+        "VA"
+      ],
+      "cities": [
+        "Virginia Beach",
+        "Norfolk"
+      ],
+      "agency": "Hampton Roads Transit · GoMobile",
+      "ride": 2,
+      "day": 4.5,
+      "notes": "成人普通票。GoMobile 同账户封顶另见运营方说明。VB Wave 海滨季节线另查当季服务日。",
+      "url": "https://gohrt.com/mobile/"
+    }
   ],
-  "countyHints":{
-    "MD":{"Ocean City":"24047","West Ocean City":"24047"},
-    "AK":{"Juneau":"02110","Anchorage":"02020","Fairbanks":"02090"},
-    "DE":{"Rehoboth Beach":"10005","Lewes":"10005"},
-    "ME":{"Bar Harbor":"23009","Trenton":"23009"},
-    "WY":{"Jackson":"56039","Teton Village":"56039"},
-    "MA":{"Provincetown":"25001","North Truro":"25001","Truro":"25001"},
-    "CA":{"South Lake Tahoe":"06017"},"NV":{"Stateline":"32005"},"SC":{"Myrtle Beach":"45051"}
-  }
+  "countyHints": {
+    "MD": {
+      "Ocean City": "24047",
+      "West Ocean City": "24047"
+    },
+    "AK": {
+      "Juneau": "02110",
+      "Anchorage": "02020",
+      "Fairbanks": "02090"
+    },
+    "DE": {
+      "Rehoboth Beach": "10005",
+      "Lewes": "10005"
+    },
+    "ME": {
+      "Bar Harbor": "23009",
+      "Trenton": "23009",
+      "Jackman": "23025",
+      "Phippsburg": "23023"
+    },
+    "WY": {
+      "Jackson": "56039",
+      "Teton Village": "56039"
+    },
+    "MA": {
+      "Provincetown": "25001",
+      "North Truro": "25001",
+      "Truro": "25001",
+      "Harwich": "25001",
+      "Hyannis": "25001"
+    },
+    "CA": {
+      "South Lake Tahoe": "06017"
+    },
+    "NV": {
+      "Stateline": "32005"
+    },
+    "SC": {
+      "Myrtle Beach": "45051"
+    },
+    "MN": {
+      "Tofte": "27031"
+    },
+    "NH": {
+      "Gilford": "33001"
+    },
+    "NY": {
+      "Queensbury": "36113"
+    },
+    "RI": {
+      "Bristol": "44001"
+    },
+    "TX": {
+      "Concan": "48463"
+    },
+    "VA": {
+      "Doswell": "51085"
+    }
+  },
+  "placeSources": [
+    {
+      "state": "MA",
+      "city": "Harwich",
+      "code": "25001",
+      "url": "https://tigerweb.geo.census.gov/tigerwebmain/Files/bas26/tigerweb_bas26_cousub_2025_acs25_ma.html"
+    },
+    {
+      "state": "MA",
+      "city": "Hyannis",
+      "code": "25001",
+      "url": "https://www.capecod.gov/departments/registry-of-deeds/resources/villages-of-cape-cod/"
+    },
+    {
+      "state": "ME",
+      "city": "Jackman",
+      "code": "23025",
+      "url": "https://tigerweb.geo.census.gov/tigerwebmain/Files/bas26/tigerweb_bas26_cousub_2025_acs25_me.html"
+    },
+    {
+      "state": "ME",
+      "city": "Phippsburg",
+      "code": "23023",
+      "url": "https://tigerweb.geo.census.gov/tigerwebmain/Files/bas26/tigerweb_bas26_cousub_2025_acs25_me.html"
+    },
+    {
+      "state": "MN",
+      "city": "Tofte",
+      "code": "27031",
+      "url": "https://tigerweb.geo.census.gov/tigerwebmain/Files/bas26/tigerweb_bas26_cousub_2025_acs25_mn.html"
+    },
+    {
+      "state": "NH",
+      "city": "Gilford",
+      "code": "33001",
+      "url": "https://tigerweb.geo.census.gov/tigerwebmain/Files/bas26/tigerweb_bas26_cousub_2025_acs25_nh.html"
+    },
+    {
+      "state": "NY",
+      "city": "Queensbury",
+      "code": "36113",
+      "url": "https://tigerweb.geo.census.gov/tigerwebmain/Files/bas26/tigerweb_bas26_cousub_2025_acs25_ny.html"
+    },
+    {
+      "state": "RI",
+      "city": "Bristol",
+      "code": "44001",
+      "url": "https://tigerweb.geo.census.gov/tigerwebmain/Files/bas26/tigerweb_bas26_cousub_2025_acs25_ri.html"
+    },
+    {
+      "state": "TX",
+      "city": "Concan",
+      "code": "48463",
+      "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08195000/"
+    },
+    {
+      "state": "VA",
+      "city": "Doswell",
+      "code": "51085",
+      "url": "https://www.hanovervirginia.com/news-events/kings-dominion-unwraps-a-new-winterfest-experience-for-2027/"
+    }
+  ],
+  "extras": [
+    {
+      "state": "AK",
+      "city": "Juneau",
+      "category": "交通",
+      "item": "Token Transit 成人 20 次包",
+      "amount": 31.5,
+      "unit": "20 次",
+      "source": "Capital Transit · Fares and Passes",
+      "url": "https://juneaucapitaltransit.org/fares/",
+      "checked": "2026-12-29",
+      "notes": "仅应用购买，激活需联网。此套票不参与月封顶。"
+    },
+    {
+      "state": "AK",
+      "city": "Juneau",
+      "category": "交通",
+      "item": "应用内普通单次票自然月封顶",
+      "amount": 40,
+      "unit": "自然月",
+      "source": "Capital Transit · Fares and Passes",
+      "url": "https://juneaucapitaltransit.org/fares/",
+      "checked": "2026-12-29",
+      "notes": "限 19 岁及以上普通票在应用内当月激活，达到上限后当月余下时间免费。不要再叠加月票。"
+    },
+    {
+      "state": "AK",
+      "city": "Juneau",
+      "category": "抵达",
+      "item": "机场 Capital Transit 成人票",
+      "amount": 2,
+      "unit": "单程",
+      "source": "Juneau International Airport · Passenger Services",
+      "url": "https://juneau.org/airport/passenger-services",
+      "checked": "2026-12-29",
+      "notes": "机场注明空间有限，先核实到达时段、行李与换乘。与普通公交同一笔开销。"
+    },
+    {
+      "state": "AK",
+      "city": "Juneau",
+      "category": "抵达",
+      "item": "机场普通行李暂存",
+      "amount": 30,
+      "unit": "天",
+      "source": "Juneau International Airport · Passenger Services",
+      "url": "https://juneau.org/airport/passenger-services",
+      "checked": "2026-12-29",
+      "notes": "Alaska Seaplanes 柜台名额有限，先问接受时段。冷藏或冷冻另收费。"
+    },
+    {
+      "state": "AK",
+      "city": "Juneau",
+      "category": "日用",
+      "item": "图书馆黑白打印或复印",
+      "amount": 0.25,
+      "unit": "页",
+      "source": "Juneau Public Libraries · Technology Services",
+      "url": "https://juneau.org/library/technology-services",
+      "checked": "2026-12-29",
+      "notes": "三处分馆均可自助操作，彩色 $0.50/页，只收现金或支票。"
+    },
+    {
+      "state": "AK",
+      "city": "Juneau",
+      "category": "日用",
+      "item": "图书馆上网",
+      "amount": 0,
+      "unit": "开放时段",
+      "source": "Juneau Public Libraries · Technology Services",
+      "url": "https://juneau.org/library/technology-services",
+      "checked": "2026-12-29",
+      "notes": "图书馆开放时可免费上网，访客凭临时证每天可使用公共电脑一小时。"
+    },
+    {
+      "state": "AK",
+      "city": "Juneau",
+      "category": "活动",
+      "item": "市立泳池成人日票",
+      "amount": 9,
+      "unit": "天",
+      "source": "City and Borough of Juneau · Swim Fees",
+      "url": "https://juneau.org/parks-recreation/juneau-pools/swim-fees",
+      "checked": "2026-12-29",
+      "notes": "18–64 岁，含税。可凭收据在两处泳池开放时段使用，闭馆或包场另核。"
+    },
+    {
+      "state": "AK",
+      "city": "Juneau",
+      "category": "餐饮",
+      "item": "Little Hong Kong 鸡肉炒饭",
+      "amount": 12,
+      "unit": "份",
+      "source": "Juneau Little Hong Kong · 菜单",
+      "url": "https://juneaulittlehongkong.com/",
+      "checked": "2026-12-29",
+      "notes": "一家店的菜单标价，未另估税、小费或外送。只作单餐例子。"
+    },
+    {
+      "state": "AK",
+      "city": "Juneau",
+      "category": "物价样本",
+      "item": "AFPC 冬季七类商品购物篮",
+      "amount": 56.38,
+      "unit": "组",
+      "source": "Alaska Food Policy Council · Alaska Grocery Basket Project",
+      "url": "https://www.akfoodpolicycouncil.org/akgrocerybasket/",
+      "checked": "2026-12-29",
+      "notes": "2026 年 1 月社区报送的低价购物篮，含苹果、生菜、面包、牛奶、牛肉、鸡蛋和婴儿配方奶粉。仅单次观察，不能换算成学生每周伙食费。"
+    },
+    {
+      "state": "AK",
+      "city": "Anchorage",
+      "category": "物价样本",
+      "item": "AFPC 冬季七类商品购物篮",
+      "amount": 56.38,
+      "unit": "组",
+      "source": "Alaska Food Policy Council · Alaska Grocery Basket Project",
+      "url": "https://www.akfoodpolicycouncil.org/akgrocerybasket/",
+      "checked": "2026-12-29",
+      "notes": "2026 年 1 月社区报送的低价购物篮，含苹果、生菜、面包、牛奶、牛肉、鸡蛋和婴儿配方奶粉。仅单次观察，不能换算成学生每周伙食费。"
+    },
+    {
+      "state": "AK",
+      "city": "Homer",
+      "category": "物价样本",
+      "item": "AFPC 冬季七类商品购物篮",
+      "amount": 66.12,
+      "unit": "组",
+      "source": "Alaska Food Policy Council · Alaska Grocery Basket Project",
+      "url": "https://www.akfoodpolicycouncil.org/akgrocerybasket/",
+      "checked": "2026-12-29",
+      "notes": "2026 年 1 月社区报送的低价购物篮，含苹果、生菜、面包、牛奶、牛肉、鸡蛋和婴儿配方奶粉。仅单次观察，不能换算成学生每周伙食费。"
+    },
+    {
+      "state": "AK",
+      "city": "Nome",
+      "category": "物价样本",
+      "item": "AFPC 冬季七类商品购物篮",
+      "amount": 75.24,
+      "unit": "组",
+      "source": "Alaska Food Policy Council · Alaska Grocery Basket Project",
+      "url": "https://www.akfoodpolicycouncil.org/akgrocerybasket/",
+      "checked": "2026-12-29",
+      "notes": "2026 年 3 月社区报送的低价购物篮，含苹果、生菜、面包、牛奶、牛肉、鸡蛋和婴儿配方奶粉。仅单次观察，不能换算成学生每周伙食费。"
+    },
+    {
+      "state": "AK",
+      "city": "Tok",
+      "category": "物价样本",
+      "item": "AFPC 冬季七类商品购物篮",
+      "amount": 56.73,
+      "unit": "组",
+      "source": "Alaska Food Policy Council · Alaska Grocery Basket Project",
+      "url": "https://www.akfoodpolicycouncil.org/akgrocerybasket/",
+      "checked": "2026-12-29",
+      "notes": "2026 年 1 月社区报送的低价购物篮，含苹果、生菜、面包、牛奶、牛肉、鸡蛋和婴儿配方奶粉。仅单次观察，不能换算成学生每周伙食费。"
+    },
+    {
+      "state": "AK",
+      "city": "Iliamna",
+      "category": "物价样本",
+      "item": "AFPC 冬季七类商品购物篮",
+      "amount": 109.9,
+      "unit": "组",
+      "source": "Alaska Food Policy Council · Alaska Grocery Basket Project",
+      "url": "https://www.akfoodpolicycouncil.org/akgrocerybasket/",
+      "checked": "2026-12-29",
+      "notes": "2026 年 1 月社区报送的低价购物篮，含苹果、生菜、面包、牛奶、牛肉、鸡蛋和婴儿配方奶粉。仅单次观察，不能换算成学生每周伙食费。"
+    },
+    {
+      "state": "AK",
+      "city": "Copper Center",
+      "category": "交通",
+      "item": "Copper River Basin 普通线",
+      "amount": 5,
+      "unit": "单程",
+      "source": "Gulkana Village Council · Soaring Eagle Transit",
+      "url": "https://gulkanacouncil.org/programs/transit/",
+      "checked": "2026-12-29",
+      "notes": "官网列周一、三、五连接 Copper Center 与 Glennallen，往返 $8。须提前确认上下车点，不能假定每天有车。"
+    },
+    {
+      "state": "AK",
+      "city": "Copper Center",
+      "category": "交通",
+      "item": "偏离固定线路的预约接送起步价",
+      "amount": 15,
+      "unit": "次起",
+      "source": "Gulkana Village Council · Soaring Eagle Transit",
+      "url": "https://gulkanacouncil.org/programs/transit/",
+      "checked": "2026-12-29",
+      "notes": "每英里 $1，最低 $15。限服务区，工作日提前联系。"
+    },
+    {
+      "state": "AK",
+      "city": "Seward",
+      "category": "交通",
+      "item": "夏季免费市区环线（往季）",
+      "amount": 0,
+      "unit": "次",
+      "source": "Seward City Tours",
+      "url": "https://sewardcitytours.com/free-shuttle/",
+      "checked": "2026-12-29",
+      "notes": "仅确认 2026 年 5 月 14 日至 9 月 14 日，环线无固定到站分钟。新一季请重查，不能预算为全年免费。"
+    },
+    {
+      "state": "AK",
+      "city": "Denali National Park",
+      "category": "交通",
+      "item": "Riley Creek Loop 入口区班车",
+      "amount": 0,
+      "unit": "次",
+      "source": "National Park Service · Denali Free Buses",
+      "url": "https://www.nps.gov/dena/planyourvisit/courtesy-shuttle-buses.htm",
+      "checked": "2026-12-29",
+      "notes": "2027 年 5 月 15 日至 9 月 20 日分段运行，5 月 20 日至 9 月 6 日为 5–19 时。仅园区指定路线，不含园外宿舍或门票。"
+    },
+    {
+      "state": "AK",
+      "city": "Ketchikan",
+      "category": "交通",
+      "item": "The Bus 电子 25 次票",
+      "amount": 20,
+      "unit": "25 次",
+      "source": "Ketchikan Gateway Borough · Fares",
+      "url": "https://www.kgbak.us/287/Fares",
+      "checked": "2026-12-29",
+      "notes": "成人常规票。核对电子票购票条件与固定路线，勿与月票叠加。"
+    },
+    {
+      "state": "MD",
+      "city": "Ocean City",
+      "category": "交通",
+      "item": "West OC Park & Ride 过桥车普通服务日",
+      "amount": 0,
+      "unit": "次",
+      "source": "Town of Ocean City · Park & Ride",
+      "url": "https://oceancitymd.gov/oc/departments/public-works/ocean-city-park-and-ride/",
+      "checked": "2026-12-29",
+      "notes": "只限 West OC 与 South Division Street 之间实际运营的非特别活动日。接驳停开时 Shore Transit 独立收费。"
+    },
+    {
+      "state": "MD",
+      "city": "Ocean City",
+      "category": "交通",
+      "item": "过桥车指定特别活动日",
+      "amount": 4,
+      "unit": "天",
+      "source": "Town of Ocean City · Park & Ride",
+      "url": "https://oceancitymd.gov/oc/departments/public-works/ocean-city-park-and-ride/",
+      "checked": "2026-12-29",
+      "notes": "镇方列举了航空展、独立日等。按当季公告确认；持有效 Beach Bus 当日票可按镇方规则换乘，勿重复付费。"
+    },
+    {
+      "state": "MD",
+      "city": "West Ocean City",
+      "category": "交通",
+      "item": "West OC Park & Ride 过桥车普通服务日",
+      "amount": 0,
+      "unit": "次",
+      "source": "Town of Ocean City · Park & Ride",
+      "url": "https://oceancitymd.gov/oc/departments/public-works/ocean-city-park-and-ride/",
+      "checked": "2026-12-29",
+      "notes": "只限 West OC 与 South Division Street 之间实际运营的非特别活动日。接驳停开时 Shore Transit 独立收费。"
+    },
+    {
+      "state": "MD",
+      "city": "West Ocean City",
+      "category": "交通",
+      "item": "过桥车指定特别活动日",
+      "amount": 4,
+      "unit": "天",
+      "source": "Town of Ocean City · Park & Ride",
+      "url": "https://oceancitymd.gov/oc/departments/public-works/ocean-city-park-and-ride/",
+      "checked": "2026-12-29",
+      "notes": "镇方列举了航空展、独立日等。按当季公告确认；持有效 Beach Bus 当日票可按镇方规则换乘，勿重复付费。"
+    },
+    {
+      "state": "MD",
+      "city": "Ocean City",
+      "category": "交通",
+      "item": "Beach Bus 手机票有效期",
+      "amount": 4,
+      "unit": "乘车日",
+      "source": "Town of Ocean City · Bus Pay by Phone",
+      "url": "https://oceancitymd.gov/oc/departments/public-works/transportation/bus-pay-by-phone/",
+      "checked": "2026-12-29",
+      "notes": "从激活起至次日凌晨 4 点。同一张日票不重复计入，跨 4 点返程须重新核票。"
+    },
+    {
+      "state": "MD",
+      "city": "Ocean City",
+      "category": "日用",
+      "item": "公共图书馆发送传真",
+      "amount": 1.75,
+      "unit": "首页",
+      "source": "Worcester County Library · Services",
+      "url": "https://worcesterlibrary.org/about/resources-services",
+      "checked": "2026-12-29",
+      "notes": "Ocean City 分馆仅提供发送服务，后续每页 $1。"
+    },
+    {
+      "state": "MD",
+      "city": "Ocean City",
+      "category": "餐饮",
+      "item": "OC Wasabi 鸡肉炒饭",
+      "amount": 16.5,
+      "unit": "份",
+      "source": "OC Wasabi · 菜单",
+      "url": "https://ocwasabi.com/menu/fried-rice/",
+      "checked": "2026-12-29",
+      "notes": "沿海公路一家店的菜单标价，未另估税、小费或外送。只作单餐例子。"
+    },
+    {
+      "state": "MD",
+      "city": "Ocean City",
+      "category": "交通",
+      "item": "E-Point 前往 Salisbury 办事接驳",
+      "amount": 10,
+      "unit": "往返",
+      "source": "E-Point Student Travel Center · Shuttle",
+      "url": "https://ocstudentcenter.com/about-usa/social-securitysevis/",
+      "checked": "2026-12-29",
+      "notes": "服务商列 5–6 月早班，页面未标年份。仅为私人交通报价，出行前确认班次和是否有必要。"
+    },
+    {
+      "state": "MD",
+      "city": "Ocean City",
+      "category": "抵达",
+      "item": "IAD 或 BWI 机场拼车",
+      "amount": 90,
+      "unit": "人次",
+      "source": "E-Point · Shared Ride Prices",
+      "url": "https://ocstudentcenter.com/pick-up-from-airport-and-city/pick-up-from-philadelphia/",
+      "checked": "2026-12-29",
+      "notes": "私人接驳单程价目表，另列 PHL $100、JFK 或 EWR $110。页面未标年份，先问行李、拼车条件、晚到安排和最终报价。"
+    },
+    {
+      "state": "MD",
+      "city": "Berlin",
+      "category": "抵达",
+      "item": "IAD 或 BWI 机场拼车",
+      "amount": 90,
+      "unit": "人次",
+      "source": "E-Point · Shared Ride Prices",
+      "url": "https://ocstudentcenter.com/pick-up-from-airport-and-city/pick-up-from-philadelphia/",
+      "checked": "2026-12-29",
+      "notes": "私人接驳单程价目表，另列 PHL $100、JFK 或 EWR $110。页面未标年份，先问行李、拼车条件、晚到安排和最终报价。"
+    },
+    {
+      "state": "DE",
+      "city": "Rehoboth Beach",
+      "category": "抵达",
+      "item": "IAD 或 BWI 机场拼车",
+      "amount": 90,
+      "unit": "人次",
+      "source": "E-Point · Shared Ride Prices",
+      "url": "https://ocstudentcenter.com/pick-up-from-airport-and-city/pick-up-from-philadelphia/",
+      "checked": "2026-12-29",
+      "notes": "私人接驳单程价目表，另列 PHL $100、JFK 或 EWR $110。页面未标年份，先问行李、拼车条件、晚到安排和最终报价。"
+    },
+    {
+      "state": "DE",
+      "city": "Lewes",
+      "category": "抵达",
+      "item": "IAD 或 BWI 机场拼车",
+      "amount": 90,
+      "unit": "人次",
+      "source": "E-Point · Shared Ride Prices",
+      "url": "https://ocstudentcenter.com/pick-up-from-airport-and-city/pick-up-from-philadelphia/",
+      "checked": "2026-12-29",
+      "notes": "私人接驳单程价目表，另列 PHL $100、JFK 或 EWR $110。页面未标年份，先问行李、拼车条件、晚到安排和最终报价。"
+    },
+    {
+      "state": "DE",
+      "city": "Dewey Beach",
+      "category": "抵达",
+      "item": "IAD 或 BWI 机场拼车",
+      "amount": 90,
+      "unit": "人次",
+      "source": "E-Point · Shared Ride Prices",
+      "url": "https://ocstudentcenter.com/pick-up-from-airport-and-city/pick-up-from-philadelphia/",
+      "checked": "2026-12-29",
+      "notes": "私人接驳单程价目表，另列 PHL $100、JFK 或 EWR $110。页面未标年份，先问行李、拼车条件、晚到安排和最终报价。"
+    },
+    {
+      "state": "DE",
+      "city": "Bethany Beach",
+      "category": "抵达",
+      "item": "IAD 或 BWI 机场拼车",
+      "amount": 90,
+      "unit": "人次",
+      "source": "E-Point · Shared Ride Prices",
+      "url": "https://ocstudentcenter.com/pick-up-from-airport-and-city/pick-up-from-philadelphia/",
+      "checked": "2026-12-29",
+      "notes": "私人接驳单程价目表，另列 PHL $100、JFK 或 EWR $110。页面未标年份，先问行李、拼车条件、晚到安排和最终报价。"
+    },
+    {
+      "state": "AL",
+      "city": "Gulf Shores",
+      "category": "交通",
+      "item": "BRATS 预约车 0–5 英里",
+      "amount": 2,
+      "unit": "单程",
+      "source": "Baldwin County · BRATS Fares",
+      "url": "https://www.baldwincountyal.gov/services/brats/routes-and-scheduling/fares",
+      "checked": "2026-12-29",
+      "notes": "5.1–10 英里 $2.50，10.1–15 英里 $3。额外停靠另计，预付不退。服务范围与上车时间须先确认。"
+    },
+    {
+      "state": "IL",
+      "city": "Gurnee",
+      "category": "交通",
+      "item": "565 路至 Six Flags Great America",
+      "amount": null,
+      "unit": "班次待核",
+      "source": "Pace · Route 565",
+      "url": "https://pacebus.com/route/565",
+      "checked": "2026-12-29",
+      "notes": "运营方列出乐园及 Gurnee Mills 附近的指定站点。核实绕行公告、员工入口与末班车。票价参照同页 Pace 普通线。"
+    },
+    {
+      "state": "ME",
+      "city": "Old Orchard Beach",
+      "category": "交通",
+      "item": "夏季电车（往季）",
+      "amount": 2,
+      "unit": "单程",
+      "source": "BSOOB Transit · Seasonal Trolleys",
+      "url": "https://bsoobtransit.org/schedules/seasonal-trolleys-2/",
+      "checked": "2026-12-29",
+      "notes": "2026 年完整服务为 6 月 20 日至 9 月 6 日。备零钱，请另查新季服务日，不可将此价套用到常规巴士。"
+    },
+    {
+      "state": "ME",
+      "city": "Old Orchard Beach",
+      "category": "交通",
+      "item": "QuickRide 预约车",
+      "amount": 2.25,
+      "unit": "单程",
+      "source": "BSOOB Transit · QuickRide",
+      "url": "https://bsoobtransit.org/quickride/",
+      "checked": "2026-12-29",
+      "notes": "仅服务区内，周一到周五 7–18 时，另查实际可订时段。"
+    },
+    {
+      "state": "MI",
+      "city": "Mackinaw City",
+      "category": "交通",
+      "item": "Straits Regional Ride 预约接驳",
+      "amount": null,
+      "unit": "单程按里程",
+      "source": "Cheboygan County · Rates and Fares",
+      "url": "https://www.cheboygancounty.net/wp-content/uploads/2023/05/Rates-Fares-Information.pdf",
+      "checked": "2026-12-29",
+      "notes": "县方仍链接此表。0–4.99、5–19.99、20–34.99、35+ 英里全票分别 $4、$5、$6、$8。只限工作日，提前向调度确认线路、里程、站点和价格。"
+    },
+    {
+      "state": "MT",
+      "city": "West Glacier",
+      "category": "抵达",
+      "item": "火车站至 Apgar 的 Village Inn",
+      "amount": 12,
+      "unit": "成人单程",
+      "source": "Glacier National Park Lodges · West Side Shuttle",
+      "url": "https://www.glaciernationalparklodges.com/red-bus-tours/shuttles/",
+      "checked": "2026-12-29",
+      "notes": "Xanterra 公布 2027 年 5 月 14 日至 9 月 30 日服务，限早班，须提前电话预订，随火车调整，不到营地。"
+    },
+    {
+      "state": "MT",
+      "city": "West Glacier",
+      "category": "抵达",
+      "item": "火车站至 Lake McDonald Lodge",
+      "amount": 20,
+      "unit": "成人单程",
+      "source": "Glacier National Park Lodges · West Side Shuttle",
+      "url": "https://www.glaciernationalparklodges.com/red-bus-tours/shuttles/",
+      "checked": "2026-12-29",
+      "notes": "Xanterra 公布 2027 年 5 月 14 日至 9 月 30 日服务，限早班，须提前电话预订，不代表员工通勤安排。"
+    },
+    {
+      "state": "NJ",
+      "city": "Wildwood",
+      "category": "交通",
+      "item": "Boardwalk 观光电车（往季）",
+      "amount": 5,
+      "unit": "次",
+      "source": "Doo Wildwood · Sightseer Tram Car",
+      "url": "https://dooww.com/sightseer-tram-car/",
+      "checked": "2026-12-29",
+      "notes": "2026 年步道观光线。5 次册 $23，日间腕带 $13 只到 17 时。新季价格、日期待查，勿套用全城。"
+    },
+    {
+      "state": "NY",
+      "city": "Queensbury",
+      "category": "交通",
+      "item": "876 路 Great Escape 季节电车",
+      "amount": 1.5,
+      "unit": "次",
+      "source": "CDTA · Trolleys",
+      "url": "https://cdta.org/trolleys",
+      "checked": "2026-12-29",
+      "notes": "官网预告 2027 年夏季重开，连接 Glens Falls、Great Escape 和 Lake George。需重核具体运营日与晚班。"
+    },
+    {
+      "state": "OH",
+      "city": "Sandusky",
+      "category": "员工福利",
+      "item": "Cedar Point 市内交通",
+      "amount": 0,
+      "unit": "符合资格时",
+      "source": "Six Flags · Cedar Point 招聘页",
+      "url": "https://jobs.sixflags.com/en/cedar-point/",
+      "checked": "2026-12-29",
+      "notes": "招聘页列本地免费交通。先问雇主适用人群、线路、员工入口和末班时间，不代表 STS 免费。"
+    },
+    {
+      "state": "OH",
+      "city": "Sandusky",
+      "category": "员工福利",
+      "item": "Cedar Point 员工宿舍洗衣",
+      "amount": 0,
+      "unit": "符合资格时",
+      "source": "Six Flags · Cedar Point 招聘页",
+      "url": "https://jobs.sixflags.com/en/cedar-point/",
+      "checked": "2026-12-29",
+      "notes": "仅限符合条件的员工宿舍，须按本人入住协议确认，洗涤用品另核。"
+    },
+    {
+      "state": "TN",
+      "city": "Sevierville",
+      "category": "交通",
+      "item": "North Parkway 停靠范围",
+      "amount": null,
+      "unit": "站点待核",
+      "source": "Pigeon Forge · Mass Transit Trolley",
+      "url": "https://www.mypigeonforge.com/planning/getting-around/mass-transit-trolley/",
+      "checked": "2026-12-29",
+      "notes": "只覆盖 Sevierville 部分地区，至 Governor’s Crossing 与 Walmart 一带折返。不可从城市名推断直达雇主。"
+    },
+    {
+      "state": "VA",
+      "city": "Doswell",
+      "category": "员工福利",
+      "item": "Kings Dominion 购物班车（往季）",
+      "amount": 0,
+      "unit": "符合资格时",
+      "source": "Kings Dominion · 2026 Ride Operator 招募表，FSL 转载",
+      "url": "https://www.fsl.es/documents/d/guest/kings-dominion-ride-operator_2026",
+      "checked": "2026-12-29",
+      "notes": "据文件名标示的 2026 岗位表，员工可搭购物、影院及 Richmond 市区班车。先核对本人合同、班次和预约要求。"
+    },
+    {
+      "state": "VA",
+      "city": "Virginia Beach",
+      "category": "交通",
+      "item": "VB Wave 海滨线（往季）",
+      "amount": 2,
+      "unit": "单程",
+      "source": "HRT · VB Wave & Bayfront Bus",
+      "url": "https://gohrt.com/modes/vb-wave-bayfront-shuttle/",
+      "checked": "2026-12-29",
+      "notes": "2026 季票价，日票 $4.50，不同线路开放日期不同，9 月部分线路仅周末服务。请另查新季。"
+    },
+    {
+      "state": "WI",
+      "city": "Wisconsin Dells",
+      "category": "住宿",
+      "item": "Mt. Olympus 指定 IRH 宿舍床位",
+      "amount": 120,
+      "unit": "人周",
+      "source": "Mt. Olympus · J1 Student Information",
+      "url": "https://www.mtolympuspark.com/j1/",
+      "checked": "2026-12-29",
+      "notes": "雇主网页未标招募年。仅限对应住宿方案，需核本人合约与计租期，不能代表全城。"
+    },
+    {
+      "state": "WI",
+      "city": "Wisconsin Dells",
+      "category": "住宿",
+      "item": "Mt. Olympus 指定 IRH 押金",
+      "amount": 200,
+      "unit": "次",
+      "source": "Mt. Olympus · J1 Student Information",
+      "url": "https://www.mtolympuspark.com/j1/",
+      "checked": "2026-12-29",
+      "notes": "网页要求提前 30 天支付以保留床位，退款有条件。押金会占用现金，不能当作必然损失。仅限相同合约。"
+    },
+    {
+      "state": "WI",
+      "city": "Wisconsin Dells",
+      "category": "住宿",
+      "item": "Mt. Olympus 指定 IRH 管理费",
+      "amount": 125,
+      "unit": "次",
+      "source": "Mt. Olympus · J1 Student Information",
+      "url": "https://www.mtolympuspark.com/j1/",
+      "checked": "2026-12-29",
+      "notes": "雇主网页列为不可退；核对是否已经计入前期费用。仅限相同合约。"
+    },
+    {
+      "state": "WI",
+      "city": "Wisconsin Dells",
+      "category": "住宿",
+      "item": "Mt. Olympus 指定 IRH 洗衣费",
+      "amount": 75,
+      "unit": "整个项目",
+      "source": "Mt. Olympus · J1 Student Information",
+      "url": "https://www.mtolympuspark.com/j1/",
+      "checked": "2026-12-29",
+      "notes": "雇主网页列为整季费用，不能当作周费。仅限相同合约。"
+    },
+    {
+      "state": "WI",
+      "city": "Wisconsin Dells",
+      "category": "返程",
+      "item": "ORD 或 MKE 机场拼车（往季）",
+      "amount": 85,
+      "unit": "人次",
+      "source": "Easy Transportation · Summer 2026",
+      "url": "https://easytransportationj1.com/",
+      "checked": "2026-12-29",
+      "notes": "2026 年服务商返程价，须同日同机场至少 2 人拼车。单人及附加行李另计，新季需重查。"
+    },
+    {
+      "state": "WY",
+      "city": "Yellowstone National Park",
+      "category": "交通",
+      "item": "园内公共交通",
+      "amount": null,
+      "unit": "需另行安排",
+      "source": "National Park Service · Yellowstone",
+      "url": "https://www.nps.gov/yell/planyourvisit/directions.htm",
+      "checked": "2026-12-29",
+      "notes": "国家公园管理局说明园内无公共交通。商业接送、雇主班车和城际交通另问，勿填 0。"
+    },
+    {
+      "state": "MD",
+      "city": "Ocean City",
+      "category": "季租",
+      "item": "Summer Semester 夏季住宿起价",
+      "amount": 2500,
+      "unit": "美元 / 季起",
+      "source": "Summer Semester OCMD",
+      "url": "https://www.summersemesteroc.com/rates-floor-plans",
+      "checked": "2026-12-29",
+      "notes": "另需押金。页面未标具体年份或按床按套口径，先确认收费对象、人数、起止日与可退条件。不能按有薪周自动分摊。"
+    }
+  ]
 }

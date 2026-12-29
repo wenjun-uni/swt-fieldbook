@@ -201,3 +201,11 @@ test('单列小费不加到基础收入，口径未明确时提示核实', () =>
   assert.deepEqual(run({ tip: 'extra' }).scenarios, run({}).scenarios);
   assert.match(text(run({ tip: 'unknown' }).unknown), /小费|时薪/);
 });
+
+test('工资代扣与生活费预付分别计算，空白不视为零',()=>{
+ const x={rent:140,fee:2500,cash:2500,deposit:0,returnAmt:0,bridge:2,cost:125};
+ assert.equal(run({...x,rentBridge:2}).gap,53000);
+ assert.equal(run({...x,rentBridge:0}).gap,25000);
+ assert.equal(run({...x,rentBridge:null}).gap,undefined);
+ assert.equal(row(run({...x,rentBridge:2})).net,row(run({...x,rentBridge:0})).net);
+});

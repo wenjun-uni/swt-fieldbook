@@ -1,25 +1,27 @@
 <div data-art="lookup" hidden id="lookup">
  <header class="hero"><div class="eyebrow" id="dataHeading"></div><h1>查雇主历史，也查每周开销</h1>
  <p class="lead">按城市查岗位，按居住县查租金。保留原始单位和资料年份，旧报价不会自动写到你的预算里。</p>
- <div class="tabs"><button id="mdExample">Ocean City · MD</button><button id="akExample">Juneau · AK</button><button id="everywhere">看所有岗位</button><a href="#home">返回判断</a></div>
+ <div class="tabs"><button id="mdExample">Ocean City · MD</button><button id="akExample">Juneau · AK</button><button id="cedar">跨年示例 · Cedar Point</button><button id="everywhere">看所有岗位</button><a href="#home">返回判断</a></div>
  <div class="fgrid" id="filters">
  <label>工作州<select id="qState"></select></label>
- <label>工作城市 · 英文全名<input id="qCity" list="qCities" placeholder="例 Juneau" maxlength="64" autocomplete="off"><datalist id="qCities"></datalist></label>
+ <label>工作城市 · 英文全名<input id="qCity" list="qCities" placeholder="例 Juneau" maxlength="180" autocomplete="off"><datalist id="qCities"></datalist></label>
  <label>雇主 / 门店 · 关键词<input id="qEmployer" placeholder="选填，先从城市找" maxlength="80" autocomplete="off"></label>
- <label>岗位 / 年份 · 关键词<input id="qRole" placeholder="例 Housekeeping" maxlength="64" autocomplete="off"></label>
+ <label>岗位 / 年份 · 关键词<input id="qRole" placeholder="例 Housekeeping" maxlength="180" autocomplete="off"></label>
  </div></header>
  <div class="tabs"><button id="skipCost">跳到当地开销 ↓</button><a href="#profile-guide">了解个人画像和复盘</a></div><div id="columns">
  <div class="entrycol">
- <label class="small"><input type="checkbox" id="hasHistory"> 只看列出上一年季节员工平均工时的材料</label><div class="spread"><h2>招募条件与历史工时</h2><b class="minor" id="qCount"></b></div>
+ <label class="small"><input type="checkbox" id="multiYear"> 仅看有跨年对照的同城同名岗位</label><br><label class="small"><input type="checkbox" id="hasHistory"> 只看列出上一年季节员工平均工时的材料</label><div class="spread"><h2>招募条件与历史工时</h2><b class="minor" id="qCount"></b></div>
  <p id="qExplanation"></p><div id="qJobs"></div></div>
  <div class="entrycol">
  <h2 id="costHead">当地开销</h2>
  <section class="panel">
- <h3>整户月租 · 县级统计</h3><div class="fgrid"><label>居住州<select id="rState"></select></label><label>居住县或同级地区<select id="rCounty"></select></label></div><div id="qRent"></div>
+ <h3>整户月租 · 县级统计</h3><div class="fgrid"><label>居住州<select id="rState"></select></label><label>居住县或同级地区<select id="rCounty"></select></label></div><p class="small" id="countiesNote"></p><div id="qRent"></div></section>
+ <section class="panel"><h3>一周的饭钱 · 按居住县</h3><label>每周自付餐数 · 演算用<input id="mealCount" type="number" value="21" min="0" max="35" step="1"></label><div id="localFood"></div>
+ </section><section class="panel" id="examplesLocal"><h3>当地价格实例</h3><div id="extras"></div>
  </section>
  <section class="panel"><h3>公交票价 · 按通勤日计算</h3><div class="fgrid"><label>每周通勤几天<input type="number" id="daysRide" min="0" max="7" step="1" placeholder="0 至 7"></label><label>每天付费乘车次数<input type="number" id="ridesDay" min="0" max="20" step="1" placeholder="往返一般 2 次"></label></div><div id="qBus"></div></section>
  <section class="panel"><h3>自己做饭 · USDA 节俭食物计划</h3><div class="fgrid"><label>原表年龄组<select id="groupFood"></select></label><label>一起买菜做饭的人数<select id="houseFood"></select></label></div><div id="qFood"></div></section>
- <section class="panel" id="sumCosts"><h3>制定我的每周预算</h3><p>用你的报价或自选假设填入美元。仅相加这三类，房租单列，不能重复计入。</p><div class="fgrid"><label>餐饮<input id="foodM" type="number" min="0" step=".01" max="99999"></label><label>通勤<input id="busM" type="number" min="0" step=".01" max="99999"></label><label>其余必要开销<input id="otherM" type="number" min="0" step=".01" max="99999"></label></div><b id="qSum"></b><br><button id="useCosts" disabled>把周费合计带回首页</button><p class="small">不会覆盖首页的周租、押金或旅行费。换工作城市会重置此处草稿。</p></section>
+ <section class="panel" id="sumCosts"><h3>制定我的每周预算</h3><p>用你的报价或自选假设填入美元。仅相加这三类，房租单列，不能重复计入。</p><div class="fgrid"><label>餐饮<input id="foodM" type="number" min="0" step=".01" max="99999"></label><label>通勤<input id="busM" type="number" min="0" step=".01" max="99999"></label><label>其余必要开销<input id="otherM" type="number" min="0" step=".01" max="99999"></label></div><b id="qSum"></b><br><button id="useCosts" disabled>把周费合计带回首页</button><p class="small">不会覆盖首页的周租、押金或旅行费。本页按州、城市和雇主分开暂存草稿，切回来会恢复。刷新或关闭页面后清空。</p></section>
  </div>
  </div><div class="tabs"><a href="#home">← 返回岗位判断</a><a href="#employers">岗位资料口径</a><a href="#costs">县级数据口径</a><a href="#data">使用与更新</a></div>
 </div>

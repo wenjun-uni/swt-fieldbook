@@ -18,3 +18,27 @@ blockquote{margin:14px 0;border-left:4px solid var(--orange);padding:4px 14px;ba
 @media(max-width:850px){.mobileOnly{display:inline-block;margin:8px 0 0}.navin{gap:5px;padding:9px 0}.navin .row{gap:5px 12px}.navin .row a{font-size:13px}.navin .row a[href="#paycheck"],.navin .row a[href="#conversation"]{display:none}html{scroll-padding-top:105px}.assessment{padding-top:20px}.assessment h1{font-size:clamp(23px,7.4vw,35px)}}
 #lookup .hero{padding:26px 0 14px}#lookup h1{font-size:clamp(27px,4vw,44px)}#lookup .hero .tabs,#lookup .hero p{margin:10px 0}#filters{grid-template-columns:repeat(4,minmax(0,1fr))}#columns{display:grid;grid-template-columns:1.12fr 1fr;gap:25px}#lookup h2{font-size:27px;margin:7px 0 10px}#lookup h3{font-size:19px;line-height:1.6}#lookup .panel{margin:12px 0;padding:18px}#lookup .panel p{font-size:15px;margin:9px 0}#lookup .panel .small{font-size:13px}#lookup .bigVal{font:600 26px/1.5 Georgia,serif;color:#14634e}#lookup .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#lookup .facts div{background:#eef1e6;padding:10px 12px;border-radius:8px;font-size:14px}#lookup .facts b{display:block;font-size:18px}#lookup .entrycol{min-width:0}#lookup .fieldKey{font-size:14px;color:var(--orange)}#lookup .fgrid label{min-width:0}#lookup .panel a{font-size:14px;margin-right:13px}#lookup button:disabled,#assessor button:disabled{opacity:.55;cursor:default}#profileGo{margin-top:6px}#lookup .today{border-left:3px solid var(--orange);padding-left:12px}#fastLook{margin:6px 0}#fastLook button{background:var(--pale)}#fastLook button:hover{background:var(--sea)}
 @media(max-width:850px){#filters{grid-template-columns:1fr 1fr}#columns{grid-template-columns:1fr;gap:4px}.navin .row{gap:5px 8px}#lookup .panel{padding:14px}#lookup .fgrid select{font-size:14px}.navin .row [href="#budget"]{display:none}}
+.history{border-left:3px solid var(--sea);background:#eaf1e7;padding:12px 14px;margin:14px 0 10px;font-size:14px}
+#lookup .history a{display:block;margin:4px 0;font-size:14px;line-height:1.8;font-variant-numeric:tabular-nums}
+#lookup .history p,#lookup #extras p{font-size:13px}
+#extras details{padding:8px 0;border-bottom:1px solid var(--edge);font-size:14px}
+#localFood a{margin-right:14px}
+#lookup input[type=checkbox]{width:17px;vertical-align:middle;min-height:0}
+#fullReport{padding:20px 4%;margin:auto;max-width:940px;background:var(--paper);border-radius:16px}
+#fullReport h1{font-size:28px}
+.reportItem{padding:18px 0;border-top:1px solid var(--edge)}
+#fullReport .reportItem h3{margin:0 0 9px;color:var(--sea);font-size:17px}
+.reportItem p{font-size:15px;line-height:1.85;margin:5px 0}
+#fullReport>a{display:block;margin:12px 0}
+#fullReport .reportItem:first-of-type{background:var(--ink);border-radius:12px;color:white;padding:18px}
+#fullReport .reportItem:first-of-type h3{color:#ffbe90}
+#reportGo,#aviator{background:var(--ink);color:white}
+@media print{
+ @page{margin:14mm}
+ #fullReport{max-width:none;padding:0;background:white}
+ #fullReport .reportItem{break-inside:avoid;padding:9px 0}
+ #fullReport .reportItem:first-of-type,#fullReport .reportItem:first-of-type h3{color:var(--ink);background:white}
+ #fullReport a:after{content:"  " attr(href);font-size:9px}
+ #fullReport p{font-size:11px}#fullReport .reportItem h3{font-size:14px}
+}
+.tryListing{display:block;margin-top:12px;font-size:14px;padding:7px 11px}

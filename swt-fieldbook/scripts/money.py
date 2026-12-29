@@ -48,7 +48,8 @@ def validate(raw, index):
     check(isinstance(raw, dict), prefix + "应为对象")
     missing = FIELDS - raw.keys()
     check(not missing, prefix + "缺少 " + ", ".join(sorted(missing)))
-    extra = raw.keys() - FIELDS - {"refund_day"}
+    extra = raw.keys() - FIELDS - {"refund_day", "rent_timing", "prepaid_weeks", "min_rent_weeks",
+                                    "tips", "premium", "deltas", "side_pay", "exchange"}
     check(not extra, prefix + "未知字段 " + ", ".join(sorted(extra)))
     o = raw.copy()
     name = o["name"]
@@ -75,6 +76,34 @@ def validate(raw, index):
     check(o["refund"] <= o["deposit"], prefix + "refund 不能超过 deposit")
     if o["refund"] or "refund_day" in o:
         integer(o.get("refund_day"), prefix + "refund_day", 1460)
+    o.setdefault('rent_timing','weekly')
+    check(o['rent_timing'] in ('weekly','payroll'), prefix+'rent_timing 应为 weekly 或 payroll')
+    n = o.setdefault('prepaid_weeks',0)
+    check(type(n) is int and 0 <= n <= weeks, prefix+'预付周数有误')
+    integer(o.setdefault('min_rent_weeks',weeks),prefix+'最低计租周数',52)
+    for k in ('tips','premium'):
+        o[k] = number(o.get(k,0),prefix+k,100000)
+    if 'exchange' in o:
+        check(number(o['exchange'],prefix+'exchange',100)>0,prefix+'汇率应为正数')
+    deltas = o.get('deltas')
+    if deltas is not None:
+        check(isinstance(deltas,list) and len(deltas)==weeks,prefix+'逐周工时调整项数应等于周数')
+        for w, delta in enumerate(deltas,1):
+            check(type(delta) in (D,int),prefix+'偏移量需要数字')
+            number(abs(delta),prefix+'偏移量',168)
+            check((w not in off or delta==0) and 0 <= min(o['hours'])+delta <= max(o['hours'])+delta <=168,
+                  prefix+'逐周工时超界或无薪周偏移不为 0')
+    elif 'deltas' in o:
+        raise ValueError(prefix+'deltas 请传列表')
+    if o['tips']+o['premium'] > 0:
+        check(all(o['hours'][0]+d>0 for w,d in enumerate(o.get('deltas',[0]*weeks),1) if w not in off),
+              prefix+'工时为零时不能计入小费或溢价，请拆分情景或标为无薪周')
+    side=o.get('side_pay',[])
+    check(isinstance(side,list) and len(side)<=100, prefix+'二工净额需是至多 100 笔的列表')
+    for item in side:
+        check(isinstance(item,list) and len(item)==2,prefix+'二工需要 [到账日,已扣成本的净额]')
+        integer(item[0],prefix+'二工到账日',1460)
+        number(item[1],prefix+'二工净额',100000)
     return o
 
 
@@ -92,35 +121,54 @@ def cents(value):
 
 
 def need_hours(target, hourly_net):
-    return (max(D(0), target) / hourly_net).quantize(CENT, rounding=ROUND_CEILING)
+    return (max(D(0), target-D("0.005")) / hourly_net).quantize(CENT, rounding=ROUND_CEILING)
 
 
 def forecast(o, scenario):
     hours = o["hours"][list(SCENARIOS).index(scenario)]
     weeks, period = o["weeks"], o["pay_every_weeks"]
-    weekly = sum(o[k] for k in ("rent", "food", "transport", "other"))
-    work_cost = o["upfront"] + o["deposit"] + weeks * weekly
-    net_cost = work_cost + o["travel"] - o["refund"]
-    # 同日支出先于收入。每个计薪周期按累计工资差额入账，保证最后合计精确到分。
+    weekly = sum(o[k] for k in ("food", "transport", "other"))
+    billed = max(weeks, o.get('min_rent_weeks', weeks))
+    advance = o.get('prepaid_weeks', 0)
+    payroll = o.get('rent_timing') == 'payroll'
+    work_cost = o["upfront"] + o["deposit"] + weeks * weekly + billed * o['rent']
+    side = sum((D(amount) for _,amount in o.get('side_pay',[])),D(0))
+    net_cost = work_cost + o["travel"] - o["refund"] - side
     outflow, inflow = defaultdict(Decimal), defaultdict(Decimal)
-    outflow[0] = o["upfront"] + o["deposit"]
-    outflow[7*weeks + 1] = o["travel"]
+    outflow[0] = o["upfront"] + o["deposit"] + advance * o['rent']
+    outflow[7*weeks + 1] = o["travel"] + (billed-weeks)*o['rent']
+    for day, amount in o.get('side_pay',[]):
+        inflow[day] += amount
     if o["refund"]:
-        inflow[o["refund_day"]] = o["refund"]
+        inflow[o["refund_day"]] += o["refund"]
     first = None
     paid = 0
-    wage = D(0)
-    rate = o["hourly_rate"] * (1 - o["withhold_pct"]/100)
+    wage = gross = hold = total_hours = D(0)
+    share = 1 - o["withhold_pct"]/100
+    rate = o["hourly_rate"] * share
+    extra = o.get('tips',0) + o.get('premium',0)
+    shifts = o.get('deltas',[0]*weeks)
     for week in range(1, weeks + 1):
-        outflow[7*(week-1)+1] += weekly
-        paid += int(week not in o["unpaid_weeks"])
+        start = 7*(week-1)+1
+        outflow[start] += weekly
+        if week > advance:
+            if payroll:
+                hold += o['rent']
+            else:
+                outflow[start] += o['rent']
+        if week not in o["unpaid_weeks"]:
+            paid += 1
+            total_hours += hours + shifts[week-1]
         if week % period == 0 or week == weeks:
             payday = o["first_pay_day"] + ((week-1)//period)*7*period
-            cumulative = cents(rate * hours * paid)
-            if cumulative > wage and first is None:
+            gross = o['hourly_rate']*total_hours + extra*paid
+            cumulative = cents(gross * share)
+            deposit = cumulative - wage - hold
+            if deposit > 0 and first is None:
                 first = payday
-            inflow[payday] += cumulative - wage
-            wage = cumulative
+            inflow[payday] += max(0,deposit)
+            outflow[payday] += max(0,-deposit)
+            wage, hold = cumulative, D(0)
     balance = peak = prepay = D(0)
     recovered = 0
     for day in sorted(outflow.keys() | inflow.keys()):
@@ -135,13 +183,16 @@ def forecast(o, scenario):
             recovered = day
     assert balance == wage - net_cost
     return {
-        "每周工时": hours, "有薪周数": paid, "税前工资": cents(o["hourly_rate"]*hours*paid),
-        "到手工资": wage, "工作收入": wage+o["refund"], "工作支出": work_cost,
+        "每周工时": cents(total_hours/paid), "基准工时":hours, "总工时":total_hours,
+        "有薪周数": paid, "计租周数":billed, "税前工资": cents(gross), "二工净增":side,
+        "预扣后附加假设":cents(extra*paid*share), "按假设折人民币":cents(balance*o['exchange']) if 'exchange' in o else None,
+        "主岗不含小费和溢价的结余":cents(total_hours*rate)-work_cost-o['travel']+o['refund'],
+        "到手工资": wage, "工作收入": wage+o["refund"]+side, "工作支出": work_cost,
         "旅行收入": D(0), "旅行支出": o["travel"], "最终净结余": balance,
         "首笔工资到账日": first, "首薪前需备现金": prepay,
         "首薪前缺口": max(D(0), prepay-o["opening_cash"]),
         "全程需备现金": peak, "全程缺口": max(D(0), peak-o["opening_cash"]),
-        "持续回本日": recovered, "回本所需周工时": need_hours(net_cost, rate*paid)
+        "持续回本日": recovered, "回本所需周工时": need_hours(net_cost-extra*paid*share, rate*paid)
     }
 
 
@@ -158,7 +209,7 @@ def compare(offers):
                 diff = row["最终净结余"] - rows[ref]["最终净结余"]
                 unit = row["有薪周数"] * o["hourly_rate"] * (1-o["withhold_pct"]/100)
                 row.update({"比较对象": ref, "净结余差": diff,
-                            "追平对方所需周工时": need_hours(row["到手工资"]-diff, unit)})
+                            "追平对方所需周工时": need_hours(row["工作支出"]+row["旅行支出"]-o["refund"]-row["二工净增"]+rows[ref]["最终净结余"]-(o.get("tips",0)+o.get("premium",0))*row["有薪周数"]*(1-o["withhold_pct"]/100), unit)})
         result[label] = {name: rows[name] for name in ranked}
     return result
 

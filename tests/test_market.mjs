@@ -13,18 +13,18 @@ try{
  fs.mkdirSync('trial',{recursive:true});
  await click('lookupGo');await by('qJobs').waitFor();
  await page.screenshot({path:'trial/records.png'});
- assert.match(await text('qCount'),/^11 /);assert.match(await text('qRent'),/1,159 ± \$85/);assert.match(await text('qFood'),/70.56 \/ \$88.68/);
+ assert.match(await text('qCount'),/^20 /);assert.match(await text('qRent'),/1,159 ± \$85/);assert.match(await text('qFood'),/70.56 \/ \$88.68/);
  await fill('daysRide',5);await fill('ridesDay',2);assert.match(await text('qBus'),/\$20 \/ 周/);
- await click('hasHistory');assert.match(await text('qCount'),/^4 /);await click('hasHistory');
- await fill('qEmployer','Dunes suites');assert.match(await text('qJobs'),/35 h/);assert.match(await text('qCount'),/^1 /);
+ await click('hasHistory');assert.match(await text('qCount'),/^11 /);await click('hasHistory');
+ await fill('qEmployer','Dunes suites');assert.match(await text('qJobs'),/35 h/);assert.match(await text('qCount'),/^2 /);
  await fill('qEmployer','holiday inn');assert.match(await text('qJobs'),/14 周/);
- await click('akExample');assert.match(await text('qCount'),/^5 /);assert.match(await text('qRent'),/1,444 ± \$58/);
+ await click('akExample');assert.match(await text('qCount'),/^6 /);assert.match(await text('qRent'),/1,444 ± \$58/);
  assert.match(await text('qFood'),/128\.4/);assert.match(await text('qBus'),/月票 \$40/);
  await fill('qRole','front');assert.match(await text('qCount'),/^1 /);assert.match(await text('qJobs'),/Aviator Suites/);
  await page.screenshot({path:'trial/juneau.png'});
  await fill('qRole','nomatch');assert.match(await text('qJobs'),/^$/);assert.match(await text('qExplanation'),/没有匹配/);
  await fill('qCity','Ocean City');assert.match(await text('qCount'),/^0 /);assert.match(await text('qRent'),/选择宿舍/);assert.match(await text('qBus'),/未收录/);
- await click('everywhere');assert.match(await text('qCount'),/^30 /);
+ await click('everywhere');assert.match(await text('qCount'),/^259 /);
  await by('rState').selectOption('MD');await by('rCounty').selectOption('24047');assert.match(await text('qRent'),/Worcester/);
  await click('mdExample');
  for(const width of [320,375,768,1280]){

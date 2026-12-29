@@ -80,7 +80,7 @@ footer b{color:var(--ink)}
 .single .row>*:nth-child(3){display:none}
 .row small{display:block;color:var(--hint);font-size:12px;line-height:1.3;font-weight:400}
 .row strong{font-size:14px}.row input{height:42px;margin:0;padding:5px 8px;text-align:right;font-size:16px}
-.row input[type=date]{font-size:13px;padding:2px}
+.row select{width:100%;min-width:0;padding:4px;height:42px;background:white;border:1px solid #9eafa2;border-radius:8px;color:inherit}.row input[type=date]{font-size:13px;padding:2px}
 .row div{min-width:0}
 .line{margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line);font-weight:750;color:var(--orange)}
 .output{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 0}
@@ -104,7 +104,7 @@ details{margin-top:15px}summary{cursor:pointer;font-weight:700}
 #columns b{text-align:center}
 @media(max-width:920px){.layout{grid-template-columns:1fr}main{max-width:650px}}
 @media(max-width:520px){.row{grid-template-columns:1.14fr 1fr 1fr;gap:6px}
-.row small{font-size:11px}.row input[type=date]{font-size:11px}
+.row small{font-size:11px}.row select{width:100%;min-width:0;padding:4px;height:42px;background:white;border:1px solid #9eafa2;border-radius:8px;color:inherit}.row input[type=date]{font-size:11px}
 .output{gap:7px}.results table{font-size:13px}.row strong{font-size:13px}.row input{padding:4px}#receipt .output p{font-size:13px}}
 </style></head>
 <body><main>
@@ -116,7 +116,7 @@ details{margin-top:15px}summary{cursor:pointer;font-weight:700}
 <section class="card" id="editor"><div class="spread"><h2><span>01</span>填写岗位条件</h2><div class="tools tabs" id="count"><button data-count="1">一份</button><button data-count="2">对比两份</button></div></div>
 <p class="hint">金额均为美元。明确没有填 0，未知请保留空白。首周第一天记作第 1 天。日期选填，仅用于把日序换成日历日期。</p>
 <div class="row" id="columns"><div>项目 · USD</div><b>Offer A</b><b>Offer B</b></div>
-<div id="fields"></div>
+<p class="hint" id="transferNote"></p><div id="fields"></div>
 <div class="line">保存这组假设</div><div class="tools"><button id="save" class="primary">下载预算 JSON</button><a href="#result">查看计算结果 ↓</a></div>
 <p id="issue" role="status"></p>
 <p class="hint">导出岗位 A / B 的预算参数和日序，日历日期留在本页。可用 <code>python3 scripts/money.py plan offers.json</code> 复算。</p></section>
@@ -128,8 +128,8 @@ details{margin-top:15px}summary{cursor:pointer;font-weight:700}
 <section class="card"><h2><span>04</span>钱在哪一天进出？</h2><p class="hint">点击岗位查看当前情景。累计收支从零算起，不包含自有现金。负数表示当日需垫付。</p><div id="dates"></div></section>
 <section class="card"><h2>计算口径</h2>
 <p class="hint">第 0 天支付不可退费用和押金，每周首日付当周生活费，无薪周照付。最后一周结束次日付全部旅行费。退押金仅在填写的到账日计入一次。</p>
-<p class="hint">同日先付后收。首个计薪周期没有工资时首薪顺延，尾段不足一个周期仍按下一常规发薪日入账。持续回本指此后累计收支不再为负。没有工资时首薪前按全程计算。</p>
-<p class="hint">按统一时薪和自填预扣比例模拟，不判断税负，不另算小费或加班溢价。追平工时固定对方净结余及其余条件，向上取至 0.01 小时，须核实实际排班。</p></section></div></div>
+<p class="hint">同日先付后收。主岗扣租后没有到账时首薪顺延，尾段不足一个周期仍按下一常规发薪日入账。持续回本指此后累计收支不再为负。没有工资时首薪前按全程计算。</p>
+<p class="hint">按统一时薪和自填预扣比例模拟，不判断税负，主岗首薪按扣租后首次正额到账计算。附加收入必须另行确认。追平工时固定对方净结余及其余条件，向上取至 0.01 小时，须核实实际排班。</p></section></div></div>
 <footer><b>SWT 决策指南</b>　离线预算工具 · 所有演示数字均为虚构。预算无法保证工时或收入。</footer></main>
 <script>
 'use strict';
@@ -167,16 +167,25 @@ const fields=[
 ['upfront','不可退费用','Upfront · 含机票'],['deposit','支付押金','Deposit'],['refund','预计退回','Refund'],['refund_day','退还到账日','Refund · 第几天'],
 '退还额为 0 时，退还到账日可留空。退还条件不明时可先模拟不退的情况。',
 '生活与旅行',
-['rent','每周住宿','Rent'],['food','每周餐饮','Food'],['transport','每周交通','Transport'],['other','每周其他','Other'],['travel','旅行总额','Travel']];
+['rent','每周住宿','Rent'],['food','每周餐饮','Food'],['transport','每周交通','Transport'],['other','每周其他','Other'],['travel','旅行总额','Travel'],
+'房租何时支付',
+['rent_timing','扣租方式','周付或随薪扣'],['prepaid_weeks','第 0 天预付','周数 · 空按 0'],['min_rent_weeks','最短计租期','周 · 空按总周数'],
+'预付覆盖最早几周，剩余周租依所选方式结算。最低租期超出部分在工作结束次日另付。随薪扣款超过工资时假设当日补足。',
+'可选收入模拟',
+'以下留空不模拟。工时增减按每周顺序填，例如三周填 -4,0,5。无薪周填 0。低、中、高同时增减，结果显示实际平均。',
+['deltas','每周工时增减','用逗号分隔'],['tips','小费假设','税前 $ / 有薪周'],['premium','额外加班溢价','税前 $ / 有薪周'],
+'已计基本时薪的加班只填额外差价。小费与溢价按每个有薪周固定金额假设，随主岗一起预扣和发放。请先看仅主岗结余。',
+['side_pay','二工净增','日序:美元'],['exchange','汇率假设','人民币 / 美元'],
+'二工另做情景，先与 Sponsor 核实。扣除预扣与额外费用后按到账日填，如 21:150,35:120。负净额或提前垫款请单列流水。'];
 const names=['A','B'],modes=['低','中','高'],hourKeys=['low','mid','high'];
 const limits={weeks:52,first_pay_day:730,pay_every_weeks:52,refund_day:1460};
 let count=2,mode=1,examples=true,offers=[];
 $('fields').innerHTML=fields.map(f=>typeof f==='string'?f.length>12?'<p class="hint">'+f+'</p>':'<div class="line">'+f+'</div>':
-'<div class="row"><div><strong>'+f[1]+'</strong><small>'+f[2]+'</small></div>'+names.map(n=>'<input autocomplete="off" id="'+n+'_'+f[0]+'" aria-label="'+n+' '+f[1]+'" '+(f[0]==='start'?'type="date" min="1900-01-01" max="2200-12-31"':'inputmode="'+(f[0]==='unpaid_weeks'?'text':'decimal')+'"')+'>' ).join('')+'</div>').join('');
+'<div class="row"><div><strong>'+f[1]+'</strong><small>'+f[2]+'</small></div>'+names.map(n=>f[0]==='rent_timing'?'<select aria-label="'+n+' 扣租方式" id="'+n+'_rent_timing"><option value="">请选择</option><option value="weekly">周初付</option><option value="payroll">随薪扣</option></select>':'<input autocomplete="off" id="'+n+'_'+f[0]+'" aria-label="'+n+' '+f[1]+'" '+(f[0]==='start'?'type="date" min="1900-01-01" max="2200-12-31"':'inputmode="'+(['unpaid_weeks','deltas','side_pay'].includes(f[0])?'text':'decimal')+'"')+'>' ).join('')+'</div>').join('');
 function load(useDemo){
- examples=useDemo;
+ $('transferNote').textContent='';examples=useDemo;
  demo.offers.forEach(o=>fields.filter(Array.isArray).forEach(([k])=>{
- const i=hourKeys.indexOf(k),v=k==='unpaid_weeks'?o[k].join(',')||'0':i<0?o[k]:o.hours[i];
+ const i=hourKeys.indexOf(k),v=k==='rent_timing'?'weekly':k==='unpaid_weeks'?o[k].join(',')||'0':i<0?o[k]:o.hours[i];
  $(o.name+'_'+k).value=useDemo?(v??''):'';
  }));
  mode=1; render();
@@ -187,6 +196,23 @@ function parse(name,errors){
  for(const f of fields.filter(Array.isArray)){
   const k=f[0],input=$(name+'_'+k),s=input.value.trim(),n=Number(s);
   if(k==='start'){if(!input.validity.valid)fail(k,'请填写有效日期');continue}
+  if(k==='rent_timing'){if(!['weekly','payroll'].includes(s))fail(k,'请先确认付租方式');o[k]=s;continue}
+  if(['deltas','side_pay','exchange','prepaid_weeks','min_rent_weeks','tips','premium'].includes(k)&&!s)continue;
+  if(k==='prepaid_weeks'||k==='min_rent_weeks'){
+   if(!/^\d+$/.test(s)||n<(k==='prepaid_weeks'?0:1)||n>(k==='prepaid_weeks'?o.weeks:52))fail(k,'周数超出范围');
+   o[k]=n;continue
+  }
+  if(k==='deltas'){
+   const a=s.split(/[,，]/).map(v=>v.trim());
+   if(a.length!==o.weeks||a.some((v,j)=>!/^[+-]?\d+(\.\d{1,2})?$/.test(v)||+v+o.hours[0]<0||+v+o.hours[2]>168||(o.unpaid_weeks?.includes(j+1)&&+v!==0)))fail(k,'应每周一项，各档在 0–168 之间，无薪周填 0');
+   o.deltas=a.map(Number);continue
+  }
+  if(k==='side_pay'){
+   const a=s.split(/[,，]/).map(v=>v.trim().split(/[:：]/));
+   if(a.length>100||a.some(([d,a,...z])=>z.length||!/^\d+$/.test(d)||+d<1||+d>1460||!/^\d+(\.\d{1,2})?$/.test(a)||+a>100000))fail(k,'请用 日序:非负金额 格式，日序为 1–1460');
+   o.side_pay=a.map(v=>v.map(Number));continue
+  }
+  if((k==='exchange'&&(!n||n>100))||(['tips','premium'].includes(k)&&n>100000))fail(k,'超出范围');
   if(k==='refund_day'&&o.refund===0&&!s)continue;
   if(!s){fail(k,'还没填');continue}
   if(k==='unpaid_weeks'){
@@ -202,6 +228,7 @@ function parse(name,errors){
   if(hourKeys.includes(k)){if(n>168||n<o.hours.at(-1))fail(k,'需从低到高排列且不超过 168');o.hours.push(n)}
   else o[k]=n;
  }
+ if(((o.tips||0)+(o.premium||0))>0&&o.hours.length&&Array.from({length:Math.min(52,o.weeks||0)},(_,j)=>j).some(j=>!o.unpaid_weeks?.includes(j+1)&&o.hours[0]+(o.deltas?.[j]||0)===0))fail('low','某周为零，不能预设该周有小费或溢价。请列为无薪周或拆开试算');
  if(o.refund>o.deposit)fail('refund','不能超过押金');
  if(o.first_pay_day<7*Math.min(o.weeks,o.pay_every_weeks))fail('first_pay_day','不能早于首个周期结束');
  return o;
@@ -216,23 +243,31 @@ function date(name,d){
 }
 function calc(o,i){
  let name=o.name,h=o.hours[i],rate=BigInt(c(o.hourly_rate))*BigInt(10000-c(o.withhold_pct)),paid=0,wage=0,first=null;
- const weekly=['rent','food','transport','other'].reduce((s,k)=>s+c(o[k]),0),p=o.pay_every_weeks;
+ const advance=o.prepaid_weeks||0, billed=Math.max(o.weeks,o.min_rent_weeks||0),rent=c(o.rent);
+ let hold=0,total=0,side=0;
+ const extra=BigInt(c(o.premium||0)+c(o.tips||0))*100n*BigInt(10000-c(o.withhold_pct));
+ const weekly=['food','transport','other'].reduce((s,k)=>s+c(o[k]),0),p=o.pay_every_weeks;
  const events=new Map();
  function add(d,out,inc,what){
   const e=events.get(d)||{d,out:0,inc:0,why:[]};
   e.out+=out;e.inc+=inc;e.why.push(what);events.set(d,e)
  }
- add(0,c(o.upfront)+c(o.deposit),0,'前期及押金');
- add(o.weeks*7+1,c(o.travel),0,'旅行');
+ add(0,c(o.upfront)+c(o.deposit)+advance*rent,0,'前期、押金及预付租金');
+ add(o.weeks*7+1,c(o.travel)+(billed-o.weeks)*rent,0,'旅行及超期租金');
  if(o.refund)add(o.refund_day,0,c(o.refund),'退押金');
+ for(const [day,amt] of o.side_pay||[]){side+=c(amt);add(day,0,c(amt),'二工净增')}
  for(let w=1;w<=o.weeks;w++){
-  add((w-1)*7+1,weekly,0,'周费');
-  if(!o.unpaid_weeks.includes(w))paid++;
+  const due=w>advance?rent:0, payroll=o.rent_timing==='payroll';
+  add((w-1)*7+1,weekly+(payroll?0:due),0,'周费');
+  if(payroll)hold+=due;
+  if(!o.unpaid_weeks.includes(w)){paid++;total+=c(h)+c(o.deltas?.[w-1]||0)}
   if(w%p===0||w===o.weeks){
    const d=o.first_pay_day+Math.floor((w-1)/p)*7*p;
-   const cumulative=Number((rate*BigInt(c(h)*paid)+500000n)/1000000n);
-   if(cumulative>wage){first??=d;add(d,0,cumulative-wage,'工资')}
-   wage=cumulative;
+   const cumulative=Number((rate*BigInt(total)+extra*BigInt(paid)+500000n)/1000000n);
+   const deposit=cumulative-wage-hold;
+   if(deposit>0)first??=d;
+   if(deposit||hold)add(d,Math.max(0,-deposit),Math.max(0,deposit),hold?'工资抵租 '+usd(hold)+(deposit<0?'，补差':''):'工资');
+   wage=cumulative;hold=0;
   }
  }
  let net=0,peak=0,pre=0,back=0;
@@ -244,14 +279,21 @@ function calc(o,i){
   net+=e.inc;e.net=net;if(net>=0&&back===null)back=e.d;
  }
  const unit=rate*BigInt(paid);
- const need=goal=>(Number((BigInt(Math.max(0,wage-net+goal))*1000000n+unit-1n)/unit)/100).toFixed(2);
- return {name,h,rows,first,peak,pre,back,wage,net,need,gap:Math.max(0,peak-c(o.opening_cash)),early:Math.max(0,pre-c(o.opening_cash))}
+ const need=goal=>{
+   const x=BigInt(wage-net+goal)*1000000n-extra*BigInt(paid)-500000n;
+   return (x<=0n?0:Number((x+unit-1n)/unit)/100).toFixed(2)
+ };
+ const base=Number((rate*BigInt(total)+500000n)/1000000n)-wage-side+net;
+ const rmb=o.exchange?Number((BigInt(Math.abs(net))*BigInt(c(o.exchange))+50n)/100n)*Math.sign(net):null;
+ h=Math.floor((2*total+paid)/(2*paid))/100;
+ return {name,h,rows,first,peak,pre,back,wage,net,need,base,billed,side,rmb,gap:Math.max(0,peak-c(o.opening_cash)),early:Math.max(0,pre-c(o.opening_cash))}
+
 }
 function render(){
  $('editor').classList.toggle('single',count===1);
  document.querySelectorAll('[data-count]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.count===count));
  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===mode));
- document.querySelectorAll('input').forEach(el=>el.removeAttribute('aria-invalid'));
+ document.querySelectorAll('input,select').forEach(el=>el.removeAttribute('aria-invalid'));
  const errors=[];
  offers=names.slice(0,count).map(n=>parse(n,errors));
  $('save').disabled=!!errors.length;
@@ -264,7 +306,7 @@ function render(){
  const all=modes.map((_,i)=>offers.map(o=>calc(o,i)).sort((a,b)=>b.net-a.net));
  const rs=all[mode],a=rs[0],b=rs[1];
  const lead=b?(a.net===b.net?'两份净结余相同':a.name+' 比 '+b.name+' 多留 '+usd(a.net-b.net)):'单份岗位 · '+modes[mode]+'工时';
- $('report').innerHTML='<div class="output">'+rs.map(r=>`<div><p>Offer ${r.name} · 每周 ${r.h} h</p><strong class="${r.net<0?'hot':''}">${usd(r.net)}</strong><p>最终净结余</p><br><p>首薪前缺口</p><b class="${r.early?'hot':''}">${usd(r.early)}</b><p>全程最大缺口</p><b class="${r.gap?'hot':''}">${usd(r.gap)}</b></div>`).join('')+'</div><div class="details"><strong>'+lead+'</strong>'+rs.map(r=>`<p><strong>${r.name}</strong> · 到手工资 ${usd(r.wage)}，全程需备 ${usd(r.peak)}<br>首薪 ${date(r.name,r.first)} · 持续回本 ${date(r.name,r.back)}<br>回本需每周 ${r.need(0)} 小时</p>`).join('')+(b?`<p>固定 ${a.name} 条件，${b.name} 追平需每周 ${b.need(a.net)} 小时。</p>`:'')+'</div>';
+ $('report').innerHTML='<div class="output">'+rs.map(r=>`<div><p>Offer ${r.name} · 每周 ${r.h} h</p><strong class="${r.net<0?'hot':''}">${usd(r.net)}</strong><p>最终净结余</p><br><p>首薪前缺口</p><b class="${r.early?'hot':''}">${usd(r.early)}</b><p>全程最大缺口</p><b class="${r.gap?'hot':''}">${usd(r.gap)}</b></div>`).join('')+'</div><div class="details"><strong>'+lead+'</strong>'+rs.map(r=>`<p><strong>${r.name}</strong> · 主岗预扣后、扣租前 ${usd(r.wage)}<br>仅主岗基础工资方案结余 ${usd(r.base)}<br>计租 ${r.billed} 周，二工净增 ${usd(r.side)}${r.rmb==null?"":"<br>折合人民币 "+(r.rmb/100).toFixed(2)}，全程需备 ${usd(r.peak)}<br>首薪 ${date(r.name,r.first)} · 持续回本 ${date(r.name,r.back)}<br>回本需每周 ${r.need(0)} 小时</p>`).join('')+(b?`<p>固定 ${a.name} 条件，${b.name} 追平需每周 ${b.need(a.net)} 小时。</p>`:'')+'</div>';
  $('ranking').innerHTML='<table><thead><tr><th>工时</th><th>岗位</th><th>净结余</th><th>最大缺口</th></tr></thead><tbody>'+all.map((rows,i)=>rows.map(r=>`<tr class="${i===mode?'pick':''}"><td>${modes[i]} · ${r.h}h</td><td>${r.name}</td><td class="${r.net<0?'warn':''}">${usd(r.net)}</td><td>${usd(r.gap)}</td></tr>`).join('')).join('')+'</tbody></table>';
  const opened=[...$('dates').querySelectorAll('details[open]')].map(d=>d.dataset.name);
  $('dates').innerHTML=rs.map(r=>`<details data-name="${r.name}" ${opened.includes(r.name)?'open':''}><summary>Offer ${r.name} · ${modes[mode]}工时</summary><p class="hint">首薪前需备 ${usd(r.pre)}。同日先扣支出，表中累计为当日结算后金额。</p><table><thead><tr><th>日期与事项</th><th>支出</th><th>到账</th><th>累计</th></tr></thead><tbody>${r.rows.map(e=>`<tr><td>${date(r.name,e.d)}<br><small>${e.why.join(' / ')}</small></td><td>${usd(e.out)}</td><td>${usd(e.inc)}</td><td>${usd(e.net)}</td></tr>`).join('')}</tbody></table></details>`).join('');
@@ -278,6 +320,13 @@ $('save').onclick=()=>{
  render();if($('save').disabled)return;
  const url=URL.createObjectURL(new Blob([JSON.stringify({offers},null,2)],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download='offers.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+window.loadScenario=(d,fromSample)=>{
+ count=1;load(false);examples=fromSample;
+ const vals={hourly_rate:d.rate,weeks:d.weeks,low:d.lower,mid:d.mid,high:d.upper,withhold_pct:d.pct,rent:d.rent,upfront:d.fee,deposit:d.deposit,refund:d.returnAmt,travel:d.trip,opening_cash:d.cash,other:d.cost};
+ for(const [name,v] of Object.entries(vals))$('A_'+name).value=v??'';
+ $('transferNote').textContent='首页非房租周费合计暂放在「每周其他」。若按分项填写，先移除合计，避免重复。另核无薪周、扣租方式、预交周数、发薪日和押金退款日。';
+ render();window.scrollTo(0,0);
 };
 load(true);
 </script></body></html>

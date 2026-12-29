@@ -8,15 +8,15 @@ class Facts(unittest.TestCase):
     def test_offers(self):
         rows=read('employers')
         employers.validate(rows)
-        self.assertEqual((len(rows), len(set(x['employer'] for x in rows)),sum(x['previousHours'] is not None for x in rows)),(30,29,19))
-        self.assertEqual(len({x['state'] for x in rows}),13)
-        self.assertEqual(sum(x['sha256'] is not None for x in rows),28)
+        self.assertEqual((len(rows), len(set(x['employer'] for x in rows)),sum(x['previousHours'] is not None for x in rows)),(259,157,131))
+        self.assertEqual(len({x['state'] for x in rows}),32)
+        self.assertEqual(sum(x['sha256'] is not None for x in rows),172)
         self.assertFalse(any(x['kind']!='offer' for x in rows))
 
     def test_ocean_city(self):
         r=query('md',' ocean  city ',employer='dunes suites',days=5,rides=2,household=1)
         self.assertEqual(r['公开岗位候选'][0]['previousHours'],35)
-        self.assertEqual(len(r['公开岗位候选']),1)
+        self.assertEqual(len(r['公开岗位候选']),2)
         self.assertEqual(r['食品参考']['mainlandReferences'],['70.56','88.68'])
         self.assertEqual(r['可能相关线路'][0]['普通票假设周费不计月票'],20)
         self.assertEqual(r['住房背景']['data']['median'],1159)
@@ -33,7 +33,7 @@ class Facts(unittest.TestCase):
 
     def test_same_name(self):
         r=query('NJ','Ocean City')
-        self.assertIsNone(r['住房背景'])
+        self.assertEqual(r['住房背景']['data']['fips'],'34009')
         self.assertFalse(r['公开岗位候选'])
         self.assertFalse(r['可能相关线路'])
 

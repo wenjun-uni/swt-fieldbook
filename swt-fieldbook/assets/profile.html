@@ -136,7 +136,7 @@ ul:empty{display:none}
 </div>
 <div class="card"><h2>怎样读这些数字</h2>
 <p class="hint">全季结余按预扣后的工资，减去整季周费、前期费用、旅行费和未退押金。低工时由你设定，压力情景另按参考工时减少一周工资且押金不退。每周生活费照付。没有给任一情景分配概率。</p>
-<p class="hint">首薪前仅计已列前期费用、押金和需预付的周费。缺口为零不能保证全程都够用。对话分钟衡量练习机会，不评定英语水平。</p>
+<p class="hint">全额随薪扣且不预付时，首薪前预付房租填 0。首薪前仅计已列前期费用、押金和需预付的周费。缺口为零不能保证全程都够用。对话分钟衡量练习机会，不评定英语水平。</p>
 </div>
 </div>
 </aside>
@@ -166,7 +166,7 @@ const groups={
  ['lower','低工时 / 周',168],['weeks','总计费周数',52,1,1],
  ['pct','预扣假设 %',99.99],['rent','每周个人房租'],
  ['cost','每周餐饮交通等'],['fee','不可退前期总费含机票'],
- ['trip','另计旅行费'],['bridge','首薪前付几次周费',52,0,1],['deposit','支付押金'],['returnAmt','预计押金退回']
+ ['trip','另计旅行费'],['bridge','首薪前生活费周数',52,0,1],['rentBridge','首薪前预付几周房租',52,0,1],['deposit','支付押金'],['returnAmt','预计押金退回']
  ],
  return:[
  ['actualWeeks','实际计费周数',52,1,1],['totalHours','整季实付工时',8736],
@@ -212,6 +212,7 @@ function cross(d){
  if(d.goal&&d.goal===d.second)errs.push('两个目标请选不同项，也可以留空次要目标。');
  if(has(d,'lower','mid')&&d.lower>d.mid)errs.push('低工时不能超过参考工时。');
  if(has(d,'deposit','returnAmt')&&d.returnAmt>d.deposit)errs.push('押金退回不能超过预付金额。');
+ if(has(d,'rentBridge','weeks')&&d.rentBridge>d.weeks)errs.push('预付租金周数超过项目周数，请复核。');
  if(has(d,'bridge','weeks')&&d.bridge>d.weeks)errs.push('首薪前周费次数超过项目周数，请复核。');
  if(has(d,'actualWeeks','totalHours')&&d.totalHours>168*d.actualWeeks)errs.push('实付工时超出所填周数，请核对。');
  return errs;
@@ -227,7 +228,7 @@ function calc(d){
  const net=ready&&d.mid!=null?pay(d.mid*d.weeks)-expenses:null;
  const low=ready&&d.lower!=null?pay(d.lower*d.weeks)-expenses:null;
  const shock=net!=null?pay(d.mid*(d.weeks-1))-expenses-cents(d.returnAmt):null;
- const gap=enough('deposit','cash','fee','bridge','rent','cost')?Math.max(0,cents(d.fee)+cents(d.deposit)+d.bridge*(cents(d.rent)+cents(d.cost))-cents(d.cash)):null;
+ const gap=enough('deposit','cash','fee','bridge','rentBridge','rent','cost')?Math.max(0,cents(d.fee)+cents(d.deposit)+d.rentBridge*cents(d.rent)+d.bridge*cents(d.cost)-cents(d.cash)):null;
  const real=enough('pay','totalRent','totalCost','fixed')?cents(d.pay)-cents(d.totalRent)-cents(d.totalCost)-cents(d.fixed):null;
  const mismatch=real!=null&&d.actualNet!=null&&real!==cents(d.actualNet);
  const actual=mismatch?null:real??(d.actualNet!=null?cents(d.actualNet):null);
@@ -356,9 +357,9 @@ function draw(){
  if(d.rechoose)tip('是否仍会这样选？你的回答是“'+box.rechoose.selectedOptions[0].text+'”。');
  if(d.evidence!=='payroll')tip('实绩材料还需复核。不要将回忆或单个案例当作别人的收入依据。');
 }
-const example={goal:'english',second:'risk',english:'short',body:'yes',late:'no',loss:200,target:500,wanted:45,cash:1800,limit:30,talk:'frequent',minutes:50,calls:'yes',training:'yes',physical:'no',closing:'no',commute:25,transit:'yes',housing:'yes',sponsor:'yes',rate:16,tip:'no',basis:'expected',weeks:10,lower:24,mid:32,rent:140,cost:85,fee:1450,trip:300,pct:10,deposit:250,returnAmt:250,bridge:2};
+const example={goal:'english',second:'risk',english:'short',body:'yes',late:'no',loss:200,target:500,wanted:45,cash:1800,limit:30,talk:'frequent',minutes:50,calls:'yes',training:'yes',physical:'no',closing:'no',commute:25,transit:'yes',housing:'yes',sponsor:'yes',rate:16,tip:'no',basis:'expected',weeks:10,lower:24,mid:32,rent:140,cost:85,fee:1450,trip:300,pct:10,deposit:250,returnAmt:250,bridge:2,rentBridge:2};
 const mock={actualWeeks:10,totalHours:280,pay:3980,totalRent:1450,totalCost:800,fixed:1930,actualNet:-200,actualMin:25,actualCommute:35,evidence:'partial',rechoose:'maybe',gain:'friends',next:'low'};
-const keys=Object.keys(box),offerKeys=['goal','rate','tip','basis','weeks','mid','lower','rent','cost','fee','trip','pct','target','deposit','returnAmt','cash','bridge','commute','limit','housing','transit','sponsor','talk'];
+const keys=Object.keys(box),offerKeys=['goal','rate','tip','basis','weeks','mid','lower','rent','cost','fee','trip','pct','target','deposit','returnAmt','cash','bridge','rentBridge','commute','limit','late','closing','housing','transit','sponsor','talk'];
 function replace(data,exampleFlag=false,lockFlag=false){
  for(const [key] of all)box[key].value=data[key]??'';
  demo=exampleFlag;locked=lockFlag;dirty=Object.keys(data).length>0;
@@ -397,7 +398,7 @@ function snapshot(){
  const {data,errors}=read();if(errors.length)return;
  const plan={},review={};
  for(const k of keys)(reviewKeys.has(k)?review:plan)[k]=data[k];
- return {schema:'swt-profile-v1',demo,locked,plan,review};
+ return {schema:'swt-profile-v2',demo,locked,plan,review};
 }
 function save(){
  const obj=snapshot();if(!obj)return;
@@ -408,7 +409,7 @@ function save(){
 for(const id of ['save','backup','archive'])$(id).onclick=save;
 function exact(obj,arr){return obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===arr.length&&arr.every(k=>Object.hasOwn(obj,k))}
 function verify(obj){
- if(!exact(obj,['schema','demo','locked','plan','review'])||obj.schema!=='swt-profile-v1'||typeof obj.demo!=='boolean'||typeof obj.locked!=='boolean')return false;
+ if(!exact(obj,['schema','demo','locked','plan','review'])||obj.schema!=='swt-profile-v2'||typeof obj.demo!=='boolean'||typeof obj.locked!=='boolean')return false;
  if(!exact(obj.plan,keys.filter(k=>!reviewKeys.has(k)))||!exact(obj.review,[...reviewKeys]))return false;
  if(!Object.values(obj.plan).some(v=>v!=null)||(!obj.locked&&Object.values(obj.review).some(v=>v!=null)))return false;
  const data={...obj.plan,...obj.review};
@@ -421,10 +422,15 @@ $('file').onchange=async e=>{
  try{
   if(f.size>32768)throw Error();
   const obj=JSON.parse(await f.text());
+  const old=obj?.schema==='swt-profile-v1';
+  if(old&&exact(obj.plan,keys.filter(k=>!reviewKeys.has(k)&&k!=='rentBridge'))){
+   obj.schema='swt-profile-v2';
+   obj.plan.rentBridge=obj.plan.bridge;
+  }
   if(!verify(obj))throw Error();
   if(!okay())return;
   replace({...obj.plan,...obj.review},obj.demo,obj.locked);
-  $('status').textContent='已载入'+(demo?'虚构样例':'个人文件')+'。只接受本工具的固定数字和选项，请核对数据来源。';
+  $('status').textContent='已载入'+(demo?'虚构样例':'个人文件')+'。只接受本工具的固定数字和选项，请核对数据来源。'+(old?'旧档案按原假设等周预付租金，请确认实际扣租方式。':'');
  }catch{$('status').textContent='未载入。仅接受本页导出的有效 JSON，最大 32 KB。原内容未改。'}
 };
 replace({});

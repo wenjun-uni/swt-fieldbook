@@ -6,6 +6,11 @@ function assess(d) {
  gate('housing','住宿尚未落实','当前没有落实可入住的住房。','Is a bed confirmed for my entire stay, and what happens to my housing if my shifts change?');
  gate('transit','晚班回程未核实','现有班次和回程安排有冲突。','What time do closing staff actually leave, and how can I get home after the last shuttle?');
  gate('sponsor','Sponsor 对具体门店和岗位的确认状态不明','该岗位还未获 Sponsor 确认，不能据此安排开工。','Has the sponsor confirmed this employer, worksite and role for my program dates?');
+ if(d.late==='no'&&d.closing!=='no'){
+  if(d.closing==='yes')out.blocks.push('岗位有夜班，与你不能上夜班的限制冲突。');
+  else out.unknown.push('你不接受夜班，尚未核实最晚下班和轮班安排。');
+  out.questions.unshift('What is the latest time I would finish, and can daytime-only shifts be confirmed in writing?');
+ }
  if(d.commute>0&&value(d.limit)&&d.commute>d.limit)out.blocks.push('通勤超过你设的单程上限 '+(d.commute-d.limit)+' 分钟。');
  if(value(d.limit)&&!value(d.commute))out.unknown.push('没有门到门的通勤时间');
  if(d.basis!=='minimum')out.questions.push('Is there a written minimum? How many hours did people in this role actually work in the quietest weeks?');
@@ -33,8 +38,13 @@ function assess(d) {
  const missing=Object.keys(keys).filter(k=>!has(k)).map(k=>keys[k]);
  if(missing.length)out.unknown.push('全季核算缺 '+missing.join('、'));
  if(!has('lower','mid','upper'))out.unknown.push('工时情景不完整，只展示已填的情景。');
- if(!has('cash','bridge'))out.unknown.push('核算周转还需可用资金及首薪前需承担的周费次数。');
- if(has('bridge','rent','cost','fee','deposit','cash'))out.gap=Math.max(0,money(d.fee)+money(d.deposit)+d.bridge*(money(d.rent)+money(d.cost))-money(d.cash));
+ // Only legacy callers omit the rent field. A blank on the form is unknown.
+ const advance=Object.hasOwn(d,'rentBridge')?d.rentBridge:d.bridge;
+ if(!has('cash','bridge')||!value(advance))out.unknown.push('周转需填可用资金、首薪前生活费及预付租金周数。全额随薪扣租且不预付时，预付租金填 0。');
+ if(has('bridge','rent','cost','fee','deposit')&&value(advance)){
+   out.reserve=money(d.fee)+money(d.deposit)+d.bridge*money(d.cost)+advance*money(d.rent);
+   if(has('cash'))out.gap=Math.max(0,out.reserve-money(d.cash));
+ }
  if(out.gap>0)out.blocks.push('仅按已列前期支出，首薪前还缺 $'+(out.gap/100).toFixed(2)+'。');
  if(has('rate')&&d.tip!=='included'){
   const weekCost=has('rent','cost')?money(d.rent)+money(d.cost):null;

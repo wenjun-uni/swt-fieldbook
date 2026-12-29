@@ -11,7 +11,7 @@
  const states=Object.keys(geo).sort();
  function initState(k,blank){const x=$(k);option(x,blank,'');for(const a of states)option(x,a+' · '+geo[a].zh,a)}
  initState('qState','全部州');initState('rState','请选择');
- $('dataHeading').textContent='公开资料 · '+offers.length+' 条岗位文件记录 / '+Object.values(acs.states).flat().length.toLocaleString('en-US')+' 个县及同级地区';
+ $('dataHeading').textContent='公开资料 · '+offers.length+' 条岗位资料 · '+field.series+' 组跨年对照 / '+Object.values(acs.states).flat().length.toLocaleString('en-US')+' 个县及同级地区';
  const food=prices.food;
  for(const group of Object.keys(food.groups))option($('groupFood'),group+' 岁',group);
  $('groupFood').selectedIndex=1;
@@ -20,14 +20,27 @@
  let pageSize=5;
  function jobs(){
   const st=get('qState'),town=get('qCity'),company=norm(get('qEmployer')),job=norm(get('qRole'));
-  const list=offers.filter(o=>(!$('hasHistory').checked||o.previousHours!=null)&&match(st,o.state)&&match(town,o.city)&&norm(o.employer).includes(company)&&norm(o.role+' '+o.year).includes(job)).sort((a,b)=>b.year-a.year||a.employer.localeCompare(b.employer));
+  const list=offers.filter(o=>(!$('multiYear').checked||field.history(o).length)&&(!$('hasHistory').checked||o.previousHours!=null)&&match(st,o.state)&&match(town,o.city)&&norm(o.employer).includes(company)&&norm(o.role+' '+o.year).includes(job)).sort((a,b)=>b.year-a.year||a.employer.localeCompare(b.employer));
   $('qCount').textContent=list.length+' 条匹配';
   $('qExplanation').textContent=list.length?'按名称匹配的候选岗位。核实雇主主体、具体门店和岗位后再参考。以下是招募条件，不能证明实际排班、在招状态或个人收入。':'没有匹配记录。请核对英文拼写、州和门店，或向 Sponsor 索要当季说明。没有记录也不能证明好坏。';
   const box=$('qJobs');clean('qJobs');
+  const covered=new Set();
   for(const r of list.slice(0,pageSize)){
    const el=node(box,'div','','panel');
    node(el,'div',r.year+' · '+r.city+', '+r.state,'eyebrow');
    node(el,'h3',r.employer);node(el,'p',r.role,'fieldKey');
+   const group=field.history(r),gid=field.key(r);
+   if(group.length&&!covered.has(gid)){
+    covered.add(gid);
+    const line=node(el,'div','','history');
+    node(line,'b','历年招聘条件 · '+(r.addressConfirmed?'同一招聘地址':r.mapMatched?'相同地图链接':'同城同名，门店待核'));
+    for(const x of group){
+     const a=node(line,'a',field.terms(x));a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';
+     a.title=x.employer+' · '+x.yearBasis+' · '+x.pages;
+     if(x.alternate)node(line,'p','同季异价，另版 '+amount(x.alternate.rate)+'。请核对两份来源。','small');
+    }
+    node(line,'p','点各年核对原表。可能沿用旧模板、变更名称或在园区统一招聘。平均和区间、包餐与小费需逐项比。','small');
+   }
    const g=node(el,'div','','facts');
    fact(g,'资料时薪 · 美元',amount(r.rate));
    fact(g,'招募平均工时 / 周',r.hours==null?'未明确':r.hours+' h');
@@ -36,8 +49,10 @@
    node(el,'p',r.hoursBasis+(r.hoursLow!=null&&r.hoursHigh!=null?'（'+r.hoursLow+'–'+r.hoursHigh+' h）':'')+'。'+r.rentBasis+(r.tips?'。小费另核，不计入基础收入。':''));
    if(r.previousHours!=null)node(el,'p','上年约 '+r.previousYear+' 年（推算）。'+r.previousBasis,'small');
    node(el,'p',r.notes,'today');
+   if(r.alternate)link(el,'同季另一版本 · '+amount(r.alternate.rate)+' · '+r.alternate.pages,r.alternate.url);
    node(el,'p',r.source+' · '+r.yearBasis+' · '+r.checked+' 查阅','small');
    link(el,'查看来源',r.url);node(el,'small',r.pages||'查原始说明');
+   const b=node(el,'button','用这份公告演练 →','tryListing');b.onclick=()=>window.tryListing(r);
   }
   if(list.length>pageSize){const b=node(box,'button','再看五条');b.onclick=()=>{pageSize+=5;jobs()}}
  }
@@ -51,11 +66,14 @@
   clean('rCounty');option($('rCounty'),'请确认居住县','');
   const st=get('rState');
   for(const [f,n] of acs.states[st]||[])option($('rCounty'),n,f);
-  if(hint&&st===get('qState'))$('rCounty').value=pair(prices.countyHints[st],get('qCity'))||'';
+  const options=st===get('qState')?field.candidates(st,get('qCity')):[];
+  if(hint&&options.length===1)$('rCounty').value=options[0];
+  $('countiesNote').textContent=options.length>1?'该名称涉及多个县，请按住所选择。候选有 '+(acs.states[st]||[]).filter(r=>options.includes(r[0])).map(r=>r[1]).join('、'):options.length?'工作地仅提示候选县，按实际住处确认。':'请手选住所。未收录或跨州时不能猜测。';
   rent();
  }
  function rent(){
   clean('qRent');const p=$('qRent'),f=get('rCounty'),row=acs.states[get('rState')]?.find(r=>r[0]===f);
+  localFood();
   if(row){
    node(p,'p',row[1]+' · '+acs.year+' · 月租中位数','fieldKey');
    for(const [i,label] of [[2,'全户型'],[4,'一卧室'],[6,'两卧室']])node(p,'p',label+'　'+(row[i]==null?'未公布':amount(row[i])+(row[i+1]==null?'（误差未提供）':' ± '+amount(row[i+1]))));
@@ -63,6 +81,31 @@
   }else node(p,'p','选择宿舍所在的州、县，查看有数据的整户月租。未知时不按同名城镇推断。');
   node(p,'p','包含规定口径下的水电燃料等费用。长期整户统计无法替代暑期床位周租，不自动分摊。','small');
   link(p,acs.source,acs.url+(row?'?g=050XX00US'+f:''));
+  if(countyCosts.alaska[f]){
+   node(p,'b','阿拉斯加整户月租中位数 · 合同 / 调整后','fieldKey');
+   for(const t of field.localRent(f))node(p,'p',t,'small');
+   link(p,'州劳工部门调查',countyCosts.alaskaSource);
+  }
+ }
+ function localFood(){
+  const f=get('rCounty'),p=$('localFood'),n=read('mealCount');clean('localFood');
+  if(!countyCosts.cents[f]){node(p,'p','先选居住县，再看当地每餐成本模型。');return}
+  const cost=countyCosts.cents[f][2];
+  node(p,'p',field.localMeal(f)+' / 餐');
+  if(n!=null)node(p,'div',field.money(cost*n/100)+' / 周','bigVal');
+  node(p,'p','用 2025 年模型 × 自付餐数。参考家庭支出经县级食品价格调整，不代表菜单价或个人实付。与 USDA 计划二选一，不相加。','small');
+  node(p,'p',countyCosts.credit,'small');
+  link(p,'县级数据',countyCosts.source);link(p,'方法',countyCosts.method);link(p,'ODC-BY',countyCosts.license);
+ }
+ function localExamples(){
+  const p=$('extras');clean('extras');
+  const list=field.extras(get('qState'),get('qCity'));
+  $('examplesLocal').hidden=!list.length;
+  for(const x of list){
+   const d=node(p,'details','');
+   node(d,'summary',x.item+' · '+amount(x.amount)+' '+x.unit);
+   node(d,'p',x.notes,'small');link(d,x.source+' · '+x.checked,x.url);
+  }
  }
  function transit(){
   const p=$('qBus');clean('qBus');
@@ -105,23 +148,42 @@
   $('useCosts').onclick=()=>{
    const x=$('d-cost');
    if(!ok||!confirm('这会将首页“每周餐饮、交通等”改为 '+amount(sum)+'。请核对是否为同一岗位，并确认未重复计费。'))return;
+   window.receiveCounty(get('qState'),get('qCity'),get('qEmployer'),get('rCounty'));
    x.value=sum;x.dispatchEvent(new Event('input'));location.hash='home';
   };
  }
+ // Memory only. Keep a separate draft for each work location and employer.
+ const drafts=new Map(),keys=[...expenseKeys,'daysRide','ridesDay','mealCount','houseFood','groupFood','rState','rCounty'];
+ let active=null;
  function changePlace(){
-  for(const k of [...expenseKeys,'daysRide','ridesDay'])$(k).value='';
-  $('rState').value=get('qState');counties(true);refreshJobs();groceries();transit();total();
+  const next=JSON.stringify([get('qState'),norm(get('qCity')),norm(get('qEmployer'))]);
+  if(active!==next){
+   if(active!==null)drafts.set(active,Object.fromEntries(keys.map(k=>[k,$(k).value])));
+   active=next;
+   const draft=drafts.get(active);
+   for(const k of [...expenseKeys,'daysRide','ridesDay'])$(k).value=draft?.[k]??'';
+   $('mealCount').value=draft?.mealCount??21;
+   $('houseFood').value=draft?.houseFood??'1';
+   $('groupFood').value=draft?.groupFood??'20–50';
+   $('rState').value=draft?.rState??get('qState');counties(!draft);
+   if(draft){$('rCounty').value=draft.rCounty;rent()}
+  }
+  refreshJobs();groceries();transit();total();localExamples();
  }
  function search(st,city,name=''){
-  $('hasHistory').checked=false;$('qState').value=st;cities();$('qCity').value=city;$('qEmployer').value=name;$('qRole').value='';
+  $('hasHistory').checked=false;$('multiYear').checked=false;
+  $('qState').value=st;cities();$('qCity').value=city;$('qEmployer').value=name;$('qRole').value='';
   changePlace();
  }
  $('qState').onchange=()=>search(get('qState'),'');
- $('hasHistory').onchange=refreshJobs;$('qCity').oninput=changePlace;$('qEmployer').oninput=$('qRole').oninput=refreshJobs;
+ $('multiYear').onchange=$('hasHistory').onchange=refreshJobs;
+ $('qCity').oninput=$('qEmployer').oninput=changePlace;$('qRole').oninput=refreshJobs;
  $('rState').onchange=()=>counties(false);$('rCounty').onchange=rent;
  $('daysRide').oninput=$('ridesDay').oninput=transit;
+ $('mealCount').oninput=localFood;
  $('groupFood').onchange=$('houseFood').onchange=groceries;
  for(const k of expenseKeys)$(k).oninput=total;
+ $('cedar').onclick=()=>{search('OH','Sandusky','Cedar Point');$('qRole').value='Lifeguard';refreshJobs()};
  $('skipCost').onclick=()=>$('costHead').scrollIntoView();
  $('mdExample').onclick=()=>search('MD','Ocean City');$('akExample').onclick=()=>search('AK','Juneau');$('everywhere').onclick=()=>search('','');
  window.showPublicFacts=(st,town,employer)=>{search(st,town,employer);location.hash='lookup'};
