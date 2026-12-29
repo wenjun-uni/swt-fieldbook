@@ -1,0 +1,248 @@
+"""Build one private, portable decision report from one SWT attachment."""
+import argparse
+from datetime import date
+import json
+import math
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+
+import brief
+import calendar_check
+import history
+import market
+import offer_reader
+import roles
+import stress
+
+BASE = Path(__file__).resolve().parents[1]
+SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions'}
+COST_KEYS = set(stress.LABELS) | {'rentTiming','tips'}
+STRINGS = {'employer','role','city','state','english','start','end','earliestStart','latestStart','earliestEnd','latestEnd'}
+PERSONAL = r'@|https?://|\b\d{3}[- .]\d\d[- .]\d{4}\b|(?:\+?\d[ .()\-]*){9,}|\b(?:passport|sevis|ssn|social security|e-?mail|name of employee)\b'
+
+
+def clean(s, limit=460):
+    if not isinstance(s,str) or not s.strip() or len(s)>limit or re.search(PERSONAL,s,re.I):
+        raise ValueError('补充信息过长、为空或疑含个人标识，请仅传脱敏的简短事实。')
+    return ' '.join(s.split())
+
+
+def valid_url(url):
+    a=urlsplit(url)
+    if (a.scheme!='https' or not a.hostname or a.username or a.password or len(url)>520
+        or re.search(r'[\s<>"\\]|[?&](?:token|signature|key|email|name)=',url,re.I)):
+        raise ValueError('来源须为公开、无个人标识的 HTTPS 链接。')
+    return url
+
+
+def check_input(k,v):
+    if v is None:
+        return None
+    if k in STRINGS:
+        s=clean(v,125)
+        if k in STRINGS-{'employer','role','city','state','english'}:
+            return date.fromisoformat(s).isoformat()
+        return s.upper() if k=='state' else s
+    if k=='rentTiming' and v in ('weekly','payroll'):
+        return v
+    if k=='tips' and (type(v) is bool or v=='included'):
+        return v
+    if (k in ('rentTiming','tips') or type(v) not in (float,int) or not math.isfinite(v) or
+        not 0<=v<=1000000 or round(v,2)!=v or k in stress.HOURS and v>168 or
+        k in stress.INTEGER_MAX and (int(v)!=v or v>stress.INTEGER_MAX[k] or not v and k not in ('minRentWeeks','trainingWeeks')) or
+        k=='rate' and not v or k=='pct' and v>=100 or k=='year' and not (2000<=v<=2100 and int(v)==v)):
+        raise ValueError('需核对字段 '+k+' 的类型或范围。')
+    return int(v) if k in stress.INTEGER_MAX or k=='year' else v
+
+
+def validated(c):
+    if not isinstance(c,dict) or set(c)-SOURCE_KEYS:
+        raise ValueError('请使用 references/automatic.md 中的补充字段。')
+    for group,whitelist in [('fields',set(offer_reader.KEYS)),('budget',COST_KEYS),('assumptions',COST_KEYS)]:
+        if not isinstance(c.get(group,{}),dict) or set(c.get(group,{}))-whitelist:
+            raise ValueError('未识别的 '+group+' 字段。')
+        c[group]={k:check_input(k,v) for k,v in c.get(group,{}).items()}
+    if set(c['assumptions']) & set(c['budget']):
+        raise ValueError('本人输入与假设不能重复填写同一字段。')
+    if c.get('county') and not re.fullmatch(r'\d{5}',c['county']):
+        raise ValueError('居住县需五位 FIPS。')
+    if 'questions' in c:
+        q=c['questions']
+        if not isinstance(q,list) or len(q)!=3 or any(not isinstance(row,list) or len(row)!=3 for row in q):
+            raise ValueError('需三组核实对象与双语问题。')
+        for owner,zh,en in q:
+            clean(owner,80)
+            if not re.search('[一-龥]',clean(zh)) or not re.search('[a-zA-Z]',clean(en)):
+                raise ValueError('每个问题须有中英文版本。')
+    profile=c.get('profile',{})
+    if not isinstance(profile,dict) or set(profile)-{'goal','english','physical','late','car','loss','limit'}:
+        raise ValueError('未识别的个人偏好。')
+    for k,v in profile.items():
+        if k in ('late','car'):
+            if type(v) is not bool:
+                raise ValueError('请用 true 或 false 表示可否晚班及是否有车。')
+        elif k=='loss':
+            check_input(k,v)
+        else:
+            clean(v,130)
+    for kind in ('notes','sources'):
+        entries=c.get(kind,[])
+        if not isinstance(entries,list):
+            raise ValueError('notes 和 sources 需要数组。')
+        for a in entries:
+            if not isinstance(a,dict) or type(a.get('section'))!=int or not 1<=a['section']<=15:
+                raise ValueError('请给每项证据指定 1–15 之间的章节号。')
+            clean(a['fact'])
+            if kind=='sources':
+                valid_url(a['url'])
+                clean(a['title'],100)
+                date.fromisoformat(a['date'])
+            else:
+                clean(a['ref'],95)
+    return c
+
+
+def create(path,context=None,online=False):
+    ctx=validated(context or {})
+    raw=offer_reader.read_offer(path)
+    f,issues,ev=raw['fields'],raw['issues'],raw['evidence']
+    for k,v in f.items():
+        if k not in STRINGS and v is not None:
+            try:
+                f[k]=check_input(k,v)
+            except ValueError:
+                f[k]=None
+                issues.append(dict(code='invalid_'+k,message=brief.label(k)+' 超出可计算范围，暂未采用。',pages=ev.get(k,[])))
+        if k in STRINGS and v and (len(v)>125 or re.search(PERSONAL,v,re.I)):
+            f[k]=None
+            issues.append(dict(code='privacy',message='已隐藏疑含个人标识的字段，请以公开简称核对。',pages=[]))
+    for k,v in ctx['fields'].items():
+        if f.get(k) is not None and f[k]!=v:
+            issues.append(dict(code='review_'+k,message=brief.label(k)+' 人工复核与自动识别有差异，按复核标记处理。',pages=ev.get(k,[])))
+        f[k]=v
+        pg=ctx.get('pages',{}).get(k,[])
+        if not isinstance(pg,list) or any(type(x)!=int or x<1 or x>raw['pages'] for x in pg):
+            raise ValueError('复核页码不在原件范围内。')
+        ev[k]=pg
+    if 'rate' in ctx['fields'] and 'trainingRate' not in ctx['fields'] and 'trainingRate' in ev and any(i['code']=='review_rate' for i in issues):
+        f['trainingRate']=None
+    if 'year' in ctx['fields']:
+        raw['yearBasis']='原件人工复核'
+    if ctx['fields']:
+        issues[:]=[i for i in issues if i['code']!='missing_fields' and not (i['code']=='weekly_mismatch' and set(ctx['fields'])&{'hours','rate','weekly'})]
+    if all(f.get(k)!=None for k in ['rate','hours','weekly']) and f.get('tips') is False:
+        diff=round(f['rate']*f['hours']-f['weekly'],2)
+        if diff and not any(i['code']=='weekly_mismatch' for i in issues):
+            issues.append(dict(code='weekly_mismatch',message=f'计划工时与周薪栏相差 ${abs(diff):g}，须确认计算口径。',pages=ev.get('weekly',[])))
+    text=raw.pop('text')
+    if f.get('rent') and 'rent' not in ctx['fields'] and re.search(r'(?i)(?:rent|housing cost|cost per week)[^\n]{0,65}(?:per\s+(?:room|unit|apartment|house)\b|/room\b)',text):
+        f['rent']=None
+        issues.append(dict(code='per_room',message='租金可能按整房计价，未作为个人周租。请确认每人应付额。',pages=ev.get('rent',[])))
+    role=roles.evaluate(f,text)
+    for n,signals in role['signals'].items():
+        role['signals'][n]=[line for line in signals if line not in ctx.get('excludeSignals',[])]
+    catalogue=market.read('employers')
+    exact=next((r for r in catalogue if r['id']==raw.get('catalogueId')),None)
+    location={k:f.get(k) for k in ('state','city','employer','role')}
+    if exact:
+        for k in location:
+            if k not in ctx['fields']:
+                location[k]=exact[k]
+    local={}
+    if location['city'] and location['state']:
+        try:
+            local=market.query(location['state'],location['city'],location.get('employer') or '',location.get('role') or '',county=ctx.get('county',''))
+        except ValueError:
+            issues.append(dict(code='location',message='州、市或居住县待核，暂停匹配当地价格。',pages=[]))
+    hits=local.get('公开岗位候选',[]) if f.get('employer') and f.get('role') else []
+    if exact:
+        # File identity establishes the archive link only. Never substitute its financial terms.
+        hits=[exact]
+    hist=history.compare(hits,catalogue,online=online)
+    if exact:
+        hist['notes'].insert(0,'上传 PDF 与目录中 '+str(exact['year'])+' 年的'+('异价附件' if raw.get('alternate') else '公开原件')+'文件摘要完全相同。仅用于定位同一档案，历史金额不会代填个人条件。')
+    region=market.read('regions').get(f.get('state'),{})
+    dates=dict(ctx.get('windows',{}))
+    if f.get('start') and f.get('end'):
+        dates.setdefault('offer',[f['start'],f['end']])
+    cal=None
+    if dates:
+        try:
+            cal=calendar_check.compare(dates)
+        except ValueError:
+            issues.append(dict(code='dates',message='日期顺序或格式不明，暂停交集计算。',pages=[]))
+    data={k:f[k] for k in f if k in COST_KEYS and f[k]!=None}
+    data.update(ctx['assumptions'])
+    data.update(ctx['budget'])
+    if f.get('trainingRate') is not None and data.get('trainingWeeks') and f['trainingRate']!=data.get('rate'):
+        data.pop('trainingWeeks',None)
+        issues.append(dict(code='training',message='培训时薪与参考时薪不同，须按实际分期另算。',pages=ev.get('trainingRate',[])))
+    if data.get('tips')=='included':
+        data.pop('rate',None)
+    finance=stress.analyze(data)
+    report=brief.build(raw,ctx,local,region,hist,role,data,finance,cal)
+    report.update(date=date.today().isoformat(),data=data,finance=finance)
+    report['audit']=audit(report,raw,hist,ctx)
+    return dict(status=raw['status'],pages=raw['pages'],fields=f,evidence=ev,issues=issues,report=report)
+
+
+def audit(report,raw,hist,ctx):
+    sections=report['sections']
+    if len(sections)!=15 or any(not s['lines'] and not s['rows'] for s in sections):
+        raise ValueError('报告缺少必要章节。')
+    for s in sections:
+        if any(len(row)!=len(s['headers']) for row in s['rows']):
+            raise ValueError('报告表格列数不符。')
+        for link in s['links']:
+            valid_url(link['url'])
+    if len(sections[13]['rows'])<3 or len(sections[2]['rows'])<sum(len(g['rows']) for g in hist['groups']):
+        raise ValueError('需核实双语问题或档案引用。')
+    for row in report['finance']['cases']:
+        if row['net'] is not None and abs(row['net']-(row['after']-row['totalCost']))>.005:
+            raise ValueError('结余未通过核算。')
+    missing=[brief.label(k) for k in ('employer','role','city','state','rate','hours','rent') if raw['fields'].get(k) is None]
+    checks=hist['checks']
+    ok=sum(q['status']=='PDF 与核对版本相同' for q in checks)
+    return ['已检查 15 项结构、双语问法、档案行数与可算情景的收支恒等式。仍须复核原件和个人限制。',
+            '关键字段待确认 · '+('、'.join(missing) or '无空项，仍需核对矛盾和适用期'),
+            f'档案在线比对 {len(checks)} 份，PDF 一致 {ok} 份。'+
+            (f"另附对话核查来源 {len(ctx['sources'])} 条，核对时间见各项。" if ctx.get('sources') else '未附新网页调查，须补查当季条款。')]
+
+
+def render(report):
+    template=(BASE/'assets'/'offer-report.html').read_text(encoding='utf-8')
+    if template.count('__REPORT_DATA__')!=1:
+        raise ValueError('报告模板不完整。')
+    body=json.dumps(report,ensure_ascii=False,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
+    return template.replace('__REPORT_DATA__',body)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('offer',type=Path)
+    p.add_argument('--context',type=Path)
+    p.add_argument('--online',action='store_true',help='仅复核匹配的内置公开招聘链接')
+    p.add_argument('--out',type=Path,help='输出目录，拒绝覆盖已有报告')
+    args=p.parse_args()
+    if not args.offer.is_file():
+        p.error('请指定本人提供的 Offer 文件。')
+    try:
+        ctx=json.loads(args.context.read_text(encoding='utf-8-sig')) if args.context else {}
+        result=create(args.offer,ctx,args.online)
+        if args.out:
+            html=render(result['report'])
+            args.out.mkdir(parents=True,exist_ok=True)
+            with (args.out/'report.html').open('x',encoding='utf-8') as dest:
+                dest.write(html)
+        print(json.dumps(result,ensure_ascii=False,allow_nan=False))
+    except FileExistsError:
+        p.error('报告已存在，请指定新的输出目录。')
+    except (KeyError,TypeError,AttributeError,OverflowError):
+        p.error('请检查补充信息必填项及格式。')
+    except (OSError,ValueError,ArithmeticError) as error:
+        p.error(str(error))
+
+
+if __name__=='__main__':
+    main()

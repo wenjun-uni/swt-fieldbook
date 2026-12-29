@@ -42,13 +42,13 @@ def query(state, city, employer='', role='', year=None, county='', days=None, ri
             continue
         fare = dict(route)
         if days is not None and 'expires' not in route:
-            options = []
+            ticket_options = []
             if route.get('ride') is not None:
-                options.append(route['ride'] * rides)
+                 ticket_options.append(route['ride'] * rides)
             if 'day' in route:
-                options.append(route['day'] if rides else 0)
-            if options:
-                fare['普通票假设周费不计月票'] = days * min(options)
+                 ticket_options.append(route['day'] if rides else 0)
+            if ticket_options:
+                fare['普通票假设周费不计月票'] = days * min(ticket_options)
         fares.append(fare)
     f = prices['food']
     budget = dict(period=f['period'], url=f['url'], unit=f['unit'], columns=f['columns'],

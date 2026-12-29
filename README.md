@@ -1,10 +1,27 @@
-# SWT 决策指南 · 4.0 试用版
+# SWT 决策指南 · 5.0 试用版
 
-拿到美国 J-1 Summer Work Travel 的 Job Offer 后，先想一想，**什么条件一变，我就会换个选择？**
+把美国 **J-1 Summer Work Travel** 的 Job Offer 发到已安装本技能的对话中，说一句 **“帮我分析一下”**。
 
-用你自己的工时、租金、通勤和目标试算。可以只给州名，可以比较两份岗位，也可以带着第一张工资单回来复核。演练中公开的岗位条款附来源，个人条件为假设。这里没有真实雇主评分，也不预测签证、排班、收入或个人体验。
+1. 有权限的账号登录后[下载 ZIP](https://github.com/wenjun-uni/swt-fieldbook/archive/refs/heads/main.zip)，解压。只安装含有 [SKILL.md](swt-fieldbook/SKILL.md) 的内层 `swt-fieldbook` 目录，保留其全部文件。可按[安装说明](#在-codex-中使用)操作。
+2. 新开对话，上传已遮掉姓名、证件、电话、住址、签名和专属链接的 PDF、照片或岗位文字。若宿主没识别出附件是 SWT，明确输入 `$swt-fieldbook 帮我分析一下`。
+3. 看开头的有条件建议，再打开本次生成的 15 项报告。检查原件页码、历年差异、住房、当地开销、资格要求和三条中英问题。用报告里的试算区调整工时、租金、周数和其他费用。试算区不改原文，打印保留原报告。
+4. 想继续算个人回本，直接补充“我能做 11 周，机票加项目费共 2,400 美元，不能上夜班”。助手应沿用已确认条件，明确还缺什么，并说明判断变在哪里。
 
-## 先试两个真实岗位
+### 5.0 如何工作
+
+| 环节 | 交付内容 |
+| --- | --- |
+| 读本人文件 | [原件解析](swt-fieldbook/scripts/offer_reader.py)结合助手逐页复核，分开列明同页/跨页冲突、时薪和周薪、季节变化、混岗、培训与计价单位 |
+| 查相同岗位 | [历史对照](swt-fieldbook/scripts/history.py)按场所和职责分组。174 份公开 PDF 有逐页文字指纹，133 份可查表列周薪和页码。重复模板与异价版单独标记 |
+| 查当季新证据 | [对话流程](swt-fieldbook/references/automatic.md)要求助手主动查官网、不同招募渠道、当地交通和适用规则。来源带年份、查询日、链接和适用限制 |
+| 试算与取舍 | [收入及风险](swt-fieldbook/scripts/stress.py)按预计高低工时、不同周薪、时长、无薪周、交通、餐费、旅行、预扣、押金和发薪时间分别测算。缺个人费用时先看还可覆盖多少开支 |
+| 保存本次结果 | [报告入口](swt-fieldbook/scripts/analyze_offer.py)整合 15 项、三条双语问法、可调预算、回本门槛、工时敏感性图与现金流。缺少发薪信息不画推测流水 |
+
+**运行条件**　需要能使用技能和读取附件的助手。可运行 Python 3.9+ 时能生成独立 HTML。文字 PDF 优先使用已有 PyMuPDF、pypdf 或 pdftotext，扫描件需本地 Tesseract 或宿主视觉识别并复核。实时调查依赖宿主提供搜索和网页访问。单独运行脚本的 `--online` 只检查已收录的招聘链接。无相应能力时改为对话正文或离线资料，标注未核实部分。报告和补充文件是明文，分享前须自行复核。
+
+暂限美国 SWT。每个人的排班、签证和体验不同，未核实资料不作为收入保证。没有个人工资单时，只能比较公开招聘条件。仅有一份雇主材料也照样分析，绝不拼凑四年记录。
+
+## 也可以用离线决策台手动试算
 
 [下载私有仓库 ZIP](https://github.com/wenjun-uni/swt-fieldbook/archive/refs/heads/main.zip)，解压后在浏览器打开 **swt-fieldbook/assets/index.html**。无需安装或登录其他服务。GitHub 源码预览不能运行页面。也可安装到 Codex，用中文直接问。
 
@@ -20,9 +37,9 @@ $swt-fieldbook 比较 Myrtle Beach SC 的 WonderWorks Exhibits Attendant 在 202
 $swt-fieldbook 查 Sandusky OH 的 Cedar Point Lifeguard，指出哪些年份可能沿用旧表，哪些数据不足以证明实际工时。
 ~~~
 
-## 这次新增了什么
+## 数据覆盖与局限
 
-| 模块 | 4.0 试用版 | 证据边界 |
+| 模块 | 5.0 试用版 | 证据边界 |
 | --- | --- | --- |
 | [招聘档案](swt-fieldbook/references/employers.md) | 259 份，2023–2027 年，32 州、89 个城镇组合、157 个场所原名。131 份带上年工时栏 | 45 组跨年对照中，16 组招聘地址一致，11 组地图点相同，18 组仅同州同城同名同岗。均为招募材料 |
 | [当地开销](swt-fieldbook/references/data.md) | 3,144 个县及同级地区 2023–2025 餐费模型，[ACS 整户租金](swt-fieldbook/references/costs.md)中 3,137 个有全户型中位数。9 地阿拉斯加租金调查、27 组票制、54 条当地价格或使用提醒 | [Urban Institute 数据](https://datacatalog.urban.org/dataset/snap-meal-gap-2025)依 [ODC-BY 1.0](https://opendatacommons.org/licenses/by/1-0/)改编。家庭模型不能替代个人收据，4 条提醒无明确金额 |
@@ -31,7 +48,7 @@ $swt-fieldbook 查 Sandusky OH 的 Cedar Point Lifeguard，指出哪些年份可
 
 资料整理日为 2026-12-29。数据不会在后台自行更新。公开资料覆盖不均，未附真实学生工资单。 [个人计划与复盘](swt-fieldbook/references/profile.md)保存在你手中。
 
-## 一分钟试用
+## 一分钟试用离线表单
 
 1. 登录有权限的 GitHub 账号，[下载整个仓库](https://github.com/wenjun-uni/swt-fieldbook/archive/refs/heads/main.zip)并解压。双击 **[swt-fieldbook/assets/index.html](swt-fieldbook/assets/index.html)**，用浏览器打开本地文件。GitHub 的源码预览不能执行页面。已拿到单文件试用版的读者直接打开即可。
 2. 不改数字，依次选“攒钱”“练英语”“生活便利”“控制风险”。同一个岗位的结余保持不变，关注的风险和要问雇主的问题会改变。
@@ -55,7 +72,7 @@ $swt-fieldbook 查 Sandusky OH 的 Cedar Point Lifeguard，指出哪些年份可
 
 > 检查本地 swt-fieldbook 子目录，只安装这个技能到个人技能目录。升级时保留我的本地改动。验证入口与资料可以读取。
 
-也可复制到个人的 `~/.agents/skills/swt-fieldbook/`，确保下一层直接是 `SKILL.md`。安装后在新对话中输入 `$swt-fieldbook`，列表没刷新时重启 Codex。[Codex Skills 说明](https://developers.openai.com/codex/skills/)。
+也可复制到个人的 `~/.agents/skills/swt-fieldbook/`，确保下一层直接是 `SKILL.md`。安装后新开对话，输入 `$swt-fieldbook` 可检查入口，列表没刷新时重启 Codex。[Codex Skills 说明](https://developers.openai.com/codex/skills/)。
 
 试试以下三句话，每次用一个新对话。
 
