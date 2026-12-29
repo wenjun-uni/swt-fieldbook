@@ -1,0 +1,12 @@
+kind,authorized,redacted,person_id,source_id,status,state,city,store,season,role,hours_week,rent_week,commute_min
+demo,yes,yes,P1,S1,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,28,100,12
+demo,yes,yes,P1,S2,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,28,100,12
+demo,yes,yes,P2,S2,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,28,100,12
+demo,yes,yes,P3,S3,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,33,110,16
+demo,yes,yes,P4,S4,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,31,0,21
+demo,yes,yes,P5,S5,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,35,105,10
+demo,yes,yes,P6,S6,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,32.5,115,
+demo,yes,yes,P7,S7,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,21,135,45
+demo,yes,yes,P7,S8,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,40,135,45
+demo,yes,yes,P8,S9,verified,MD,Example Bay,SHOP_A,2025-summer,cashier,15,180,54
+demo,no,yes,P9,S10,verified,MD,Example Bay,SHOP_A,2026-summer,cashier,45,220,72

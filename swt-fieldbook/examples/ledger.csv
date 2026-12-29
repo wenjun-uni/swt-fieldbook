@@ -1,0 +1,7 @@
+stage,direction,amount,category
+work,income,3920.50,net_pay
+work,income,180,refund
+work,expense,1700,upfront_and_deposit
+work,expense,2060,living
+travel,income,0,confirmed_zero
+travel,expense,400,trip

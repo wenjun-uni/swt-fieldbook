@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>第一份工资单 · SWT 决策指南</title>
+<style>
+:root{color-scheme:light;--ink:#113e37;--text:#173e37;--line:#dedfd2;--hint:#516861;--paper:#fffdf6;--orange:#aa4313;--light:#eff2e9}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e6;color:var(--text);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;width:93%;margin:auto;padding-bottom:44px}
+header,.spread,.tools,.cap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:22px 0 17px;border-bottom:1px solid #bcc5b8}
+.brand{display:flex;align-items:center;gap:10px;font-weight:780;letter-spacing:1px}
+.logo{display:grid;place-items:center;width:36px;height:36px;background:var(--ink);border-radius:10px;color:#ffd2a6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #9eafa2;padding:9px 15px;font-weight:680;background:transparent;border-radius:9px;min-height:43px;font-size:15px}
+button:hover{background:#e4eadd}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover{background:#25574c}
+button:disabled{opacity:.53;cursor:default}
+:focus-visible{outline:3px solid #da722c;outline-offset:3px}
+h1,h2,p,h3{margin:0}
+.hero{padding:30px 0 23px}
+.kicker{color:var(--orange);font:700 12px/1.6 ui-monospace,monospace;letter-spacing:2.2px}
+h1{font-size:clamp(35px,5vw,56px);letter-spacing:-1.5px;line-height:1.3;margin:4px 0 8px;font-family:Georgia,"Songti SC","STSong",serif}
+.hero p{color:var(--hint);max-width:680px}
+.badge{padding:7px 12px;background:#ffe3c9;color:#913709;font-size:14px;border-radius:7px;font-weight:700}
+.badge.own{background:#dcebe1;color:#235848}
+.layout{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:21px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(17px,2.6vw,30px);margin-bottom:18px}
+h2{font-size:21px;line-height:1.4;letter-spacing:-.35px}
+h2 span{font:700 13px ui-monospace,monospace;color:var(--orange);margin-right:12px}
+.hint,.note,footer{color:var(--hint);font-size:14px;line-height:1.65}
+.hint{margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;row-gap:14px;margin:17px 0 0}
+label{font-size:15px;display:block;font-weight:620;min-width:0}
+input,select,textarea{display:block;width:100%;min-width:0;border:1px solid #c2cbbe;border-radius:8px;margin-top:5px;background:#fff;padding:10px 11px;font-size:17px;line-height:1.4;font-weight:500}
+input,select{height:48px}
+input[type=date]{font-size:15px}
+input[aria-invalid=true]{border:2px solid #b53f08;background:#fff0df}
+input::placeholder{color:#79847f;font-size:15px}
+.weekline{display:grid;grid-template-columns:minmax(92px,1fr) minmax(77px,.85fr) minmax(74px,1fr);gap:10px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
+.weekline small{display:block;font-size:12px;color:var(--hint);font-weight:500}
+.weekline input{margin:0;text-align:right}.weekline .part{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--hint);cursor:pointer;margin-top:3px}.part input{width:15px;height:15px;accent-color:var(--ink)}
+.weekline output{text-align:right;font-size:14px}
+.warn{color:var(--orange);font-weight:700}
+#rows{margin-top:18px}
+.weeksum{background:var(--light);padding:12px;border-radius:8px;font-size:14px}
+.weeksum b{font-size:17px}
+#receipt{background:#103c34;color:#fffdf1;position:relative;border:0;padding-bottom:29px;margin-bottom:23px}
+#receipt:after{content:"";position:absolute;bottom:-6px;left:15px;right:15px;height:8px;background:linear-gradient(135deg,#103c34 50%,transparent 51%) 0 0/14px 10px repeat-x,linear-gradient(225deg,#103c34 50%,transparent 51%) 0 0/14px 10px repeat-x}
+#receipt .kicker{color:#f3b577}
+#receipt h2{font-size:25px;margin-top:6px}
+#receipt p{color:#c3d9cd;font-size:14px}
+.check{padding:17px 0;border-top:1px dashed #598176}
+.check:first-of-type{margin-top:18px}
+.check strong{display:block;font-size:clamp(25px,3vw,33px);line-height:1.5;overflow-wrap:anywhere}
+.check .flag{color:#ffb470}
+.check .muted{font-size:20px;color:#d4dfda;margin:5px 0}
+.check .ok{color:#b6e7cc}
+#summarytext{border-top:1px solid #598176;padding-top:13px}
+textarea{height:235px;font-size:15px;line-height:1.65;resize:vertical;margin:14px 0}
+.tools{justify-content:flex-start;gap:8px}
+.tabs{margin-top:16px}
+.tabs button[aria-pressed=true]{background:#e3ecdf;border-color:#538272}
+#message{min-height:1.6em;color:var(--orange);font-size:14px;margin-top:8px}
+footer{border-top:1px solid #bcc5b8;padding-top:18px}
+footer b{color:var(--ink)}
+@media(max-width:830px){.layout{grid-template-columns:1fr;gap:0}main{max-width:640px}.hero{padding-top:24px}}
+@media(max-width:490px){main{width:92%}.brand{font-size:15px}.tools{gap:6px}button{padding:8px 11px;font-size:14px}.grid{gap:12px 9px}label{font-size:14px}.weekline{gap:6px}.cap{gap:6px}input{padding:9px}input[type=date]{padding:5px;font-size:14px}.hero p{font-size:15px}.weekline output{font-size:13px}.note{font-size:13px}}
+@media(max-width:360px){.grid{grid-template-columns:1fr}.weekline{grid-template-columns:1fr 1fr}.weekline output{grid-column:1/-1;text-align:left}}
+@media print{header,.tools,button,textarea,#message{display:none}.layout{display:block}#receipt,#receipt p,#receipt strong{color:#123!important;background:#fff}.card{break-inside:avoid}}
+</style></head>
+<body><main>
+<header><div class="brand"><span class="logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM8 7h8M8 11h8M8 15h4"/></svg></span>SWT 决策指南</div><div class="tools"><button id="demo">载入虚构样例</button><button id="clear">清空全部</button></div></header>
+<div class="hero"><div class="kicker">FIELD NOTES &nbsp; / &nbsp; PAYCHECK</div><div class="spread"><h1>第一份工资单</h1><span class="badge" id="badge">虚构样例 · 可编辑</span></div>
+<p>对照同一个发薪周期，先看工时，再看扣项，最后核对到账。只在本页计算，清空后即可填写自己的数字。</p></div>
+<div class="layout">
+<div>
+<section class="card"><h2><span>01</span>这张工资单算了哪几周？</h2>
+<p class="hint">从工资单上的 Pay period 开始，按工作周汇总。若首尾不足整周，请勾选对应的“非整周”。此时只核对工时和金额，不自动计算周期日期。</p>
+<div class="grid">
+<label>周期起始日（选填）<input type="date" id="start" min="1900-01-01" max="2200-12-31"></label>
+<label>覆盖周数<select id="count"><option value="1">1 周</option><option value="2">2 周</option><option value="3">3 周</option><option value="4">4 周</option><option value="5">5 周</option><option value="6">6 周</option></select></label>
+<label>Offer 每周下限（小时）<input id="low" type="number" placeholder="如 30"></label>
+<label>Offer 每周上限（小时）<input id="high" type="number" placeholder="如 40"></label>
+</div>
+<div class="hint" id="range">预计工时用于参考。若只给平均值，可留空。</div>
+<div id="rows"></div>
+<div class="weeksum spread"><span>打卡合计</span><b id="total"></b></div>
+<div class="grid"><label>工资单总工时（小时）<input type="number" id="listed" placeholder="Hours"></label>
+<div class="note">普通与加班工时各计一次，扣除未付薪休息。半小时填 0.5。<br>每周打卡填实际小时数。</div></div>
+</section>
+<section class="card"><h2><span>02</span>从税前到实际到账</h2>
+<p class="hint">均为本周期美元金额，避开年初至今累计栏（YTD）。扣项填正数，没有填 0，未知留空。</p>
+<div class="grid">
+<label>税前工资<input type="number" id="gross" placeholder="Gross pay"></label>
+<label>税款合计<input type="number" id="tax" placeholder="Taxes"></label>
+<label>其他扣项合计<input type="number" id="other" placeholder="Deductions"></label>
+<label>工资单净额<input type="number" id="net" placeholder="Net pay"></label>
+<label>实际到账合计<input type="number" id="paid" placeholder="Deposits"></label>
+<div class="note">若分多笔到账，请先加总。尚未查到账时留空。含报销、预支或另付小费的工资单，请单独核实这些项目。</div>
+</div></section>
+</div>
+<div>
+<section id="receipt" class="card" aria-live="polite"><div class="kicker" id="period">PAY PERIOD</div><h2>本期核对单</h2>
+<section class="check"><div>工资单工时 − 打卡合计</div><strong id="deltaH"></strong><p id="descH"></p></section>
+<section class="check"><div>工资单净额 − 按扣项推算净额</div><strong id="deltaN"></strong><p id="descN"></p></section>
+<section class="check"><div>实际到账 − 工资单净额</div><strong id="deltaP"></strong><p id="descP"></p></section>
+<p id="summarytext"></p></section>
+<section class="card"><h2><span>03</span>问清楚，留一份书面记录</h2>
+<p class="hint">点选语言即可生成问询。发送前核对数字，按需补充日期和称呼。页面不会代发。</p>
+<div class="tools tabs"><button id="en" aria-pressed="true">英文问询</button><button id="zh" aria-pressed="false">中文问询</button></div>
+<textarea id="letter" readonly aria-label="书面问询内容"></textarea>
+<div class="tools"><button id="copy" class="primary">复制问询</button><button id="save">下载脱敏摘要 ↓</button></div>
+<div role="status" id="message"></div>
+<p class="note">摘要只含周期周数、工时、金额与核对结果，省略具体日期。下载后文件保存在本机，请妥善保管。</p>
+</section></div></div>
+<footer><b>留好原始凭证。</b> 私下保存排班、打卡、工资单和入账记录。差额仅提示需要复核的数字，不判断应付金额或合法性。此页无需联网，不收集姓名、证件或银行账号，不主动保存输入。使用共享设备时请在离开前清空。</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), base=['low','high','listed','gross','tax','other','net','paid'];
+const hours=['low','high','listed'], all=()=>[...base,...Array.from({length:+$('count').value},(_,i)=>'w'+i)];
+let sample=true,language='en',summary='',dirty=false;
+const fmt=(v,h=false)=>v==null?'待补':(h?'':'$')+(v/100).toFixed(2)+(h?' h':''), cash=v=>fmt(v),hr=v=>fmt(v,true);
+const date=i=>{const d=$('start').value;if(!d||!$('start').validity.valid)return '';const a=new Date(d+'T00:00:00Z');a.setUTCDate(a.getUTCDate()+i);return a.toISOString().slice(0,10)};
+function fields(){
+ const n=+$('count').value,t=$('rows');
+ while(t.children.length>n)t.lastElementChild.remove();
+ while(t.children.length<n){
+ const i=t.children.length,r=document.createElement('div');r.className='weekline';
+ r.innerHTML='<div><label for="w'+i+'">第 '+(i+1)+' 周打卡<small id="dates'+i+'"></small></label><label class="part"><input type="checkbox" id="partial'+i+'">非整周</label></div><input id="w'+i+'" type="number" placeholder="小时"><output id="status'+i+'"></output>';
+ t.appendChild(r);
+ }
+ for(const id of all()){const el=$(id);el.step='0.01';el.min=0;el.max=id[0]==='w'||['low','high'].includes(id)?168:id==='listed'?168*n:9999999;el.inputMode='decimal';el.autocomplete='off'}
+}
+function read(id){
+ const e=$(id),invalid=!e.validity.valid;
+ e.setAttribute('aria-invalid',String(invalid));return invalid||e.value===''?null:Math.round(Number(e.value)*100)
+}
+function fill(demo){
+ sample=demo;dirty=false;$('start').value=demo?'2027-06-14':'';$('count').value=demo?'2':'1';fields();
+ const data=[32,40,65,1040,112,180,748,728,36,31];
+ all().forEach((id,i)=>$(id).value=demo?data[i]:'');document.querySelectorAll('.part input').forEach(el=>el.checked=false);render()
+}
+function render(){
+ $('message').textContent='';
+ $('badge').textContent=sample?(dirty?'样例已修改 · 仍含示例值':'虚构样例 · 可编辑'):'本地填写 · 不上传';$('badge').className='badge'+(sample?'':' own');
+ const [lo,hi,list,g,t,o,net,paid,...weeks]=all().map(read),n=weeks.length;
+ const validRange=lo!=null&&hi!=null&&hi>=lo;
+ $('range').textContent=validRange?'Offer 每周预计 '+hr(lo)+' – '+hr(hi)+'。预计区间不参与工资差额计算。':lo!=null&&hi!=null?'请先核对上下限，下限应小于或等于上限。':'预计工时仅供参考。若只给平均值，可留空。';
+ const outside=[];
+ weeks.forEach((v,i)=>{
+ $('dates'+i).textContent=date(0)&&!document.querySelector('.part input:checked')?date(i*7).slice(5)+' 至 '+date(i*7+6).slice(5):'小时';
+ const partial=$('partial'+i).checked;const label=v==null?'待补打卡':partial?'非整周':!validRange?'未比区间':v<lo?'低于预计':v>hi?'高于预计':'预计范围内';
+ if(!partial&&v!=null&&validRange&&(v<lo||v>hi))outside.push(i+1);
+ $('status'+i).textContent=label;$('status'+i).className=outside.includes(i+1)?'warn':'';
+ });
+ const total=weeks.includes(null)?null:weeks.reduce((a,b)=>a+b,0);
+ $('total').textContent=total==null?'缺 '+weeks.filter(v=>v==null).length+' 周记录':hr(total);
+ const calc=[g,t,o].includes(null)?null:g-t-o;
+ const period=date(0)&&!document.querySelector('.part input:checked')?date(0)+' – '+date(7*n-1):'';
+ $('period').textContent=(sample?'DEMO · ':'')+(period||'PAY PERIOD · '+n+(n===1?' WEEK':' WEEKS'));
+ const checks=[],zh=[],en=[];
+ function pair(key,a,b,h,desc,missing){
+ const v=a==null||b==null?null:a-b;checks.push(v);
+ const el=$('delta'+key);
+ el.textContent=v==null?'待补资料':(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),h);
+ el.className=v==null?'muted':v===0?'ok':'flag';$('desc'+key).textContent=v==null?missing:desc;
+ }
+ pair('H',list,total,true,'工资单 '+hr(list)+'，打卡 '+hr(total)+'。','请补全各周打卡和工资单总工时。');
+ pair('N',net,calc,false,'列示 '+cash(net)+'，按税前减税款和其他扣项推算为 '+cash(calc)+'。','需填税前、税款、其他扣项和工资单净额。');
+ pair('P',paid,net,false,'到账 '+cash(paid)+'，工资单净额 '+cash(net)+'。','需填实际到账与工资单净额。');
+ const diff=checks.filter(v=>v!=null&&v!==0).length,blank=checks.filter(v=>v==null).length;
+ const bad=all().some(k=>!$(k).validity.valid)||!$('start').validity.valid;
+ $('summarytext').textContent=bad?'请检查标红项，最多两位小数，工时不超过每周 168 小时，金额非负。异常值已忽略。':(diff?diff+' 项有差额，建议核对。':blank===3?'尚无完整数据可比。':blank?'已填部分未发现差额。':'三项数字一致。')+(blank?'还有 '+blank+' 项待补。':'')+(outside.length?' 第 '+outside.join('、')+' 周与预计有出入，请确认是否为完整周。':'');
+ if(checks[0]!==0){
+ zh.push(checks[0]==null?'能否提供本期每天的计薪工时，方便我核对打卡记录？':'我记录的工时共 '+hr(total)+'，工资单列出 '+hr(list)+'。能否帮我核对各日打卡和休息时间？');
+ en.push(checks[0]==null?'Could you provide a daily breakdown of the paid hours?':'My time records show '+hr(total)+', while the pay stub lists '+hr(list)+'. Could you check the daily hours and breaks?');
+ }
+ if(checks[1]!==0){
+ zh.push(checks[1]==null?'能否提供税前工资、税款和其他扣项明细？':'按税前工资减税款和其他扣项，我算出 '+cash(calc)+'，工资单净额为 '+cash(net)+'。请问是否还有其他调整？');
+ en.push(checks[1]==null?'Could you itemize the gross pay, taxes and other deductions?':'After subtracting taxes and other deductions, I get '+cash(calc)+', but the net pay shown is '+cash(net)+'. Are there any other adjustments?');
+ }
+ if(checks[2]!==0){
+ zh.push(checks[2]==null?'能否确认本期应到账的金额和付款日期？':'我核对到的入账合计是 '+cash(paid)+'，工资单净额为 '+cash(net)+'。能否确认付款日期和分笔明细？');
+ en.push(checks[2]==null?'Could you confirm the payment amount and date?':'I see deposits totaling '+cash(paid)+' against net pay of '+cash(net)+'. Could you confirm the payment dates and any split payments?');
+ }
+ if(!zh.length){zh.push('我核对的几项金额和工时一致，能否确认本期记录已完整？');en.push('The hours and amounts I checked match. Could you confirm the pay period records are complete?')}
+ $('letter').value=(sample?'【虚构样例 · DEMO】\n':'')+(language==='zh'?'您好！我想核对'+(period?' '+period+' ':'本期')+'的工资单。\n\n'+zh.join('\n\n')+'\n\n烦请书面回复，谢谢！':'Hello,\n\nI’m reviewing my pay stub for '+(period||'this pay period')+'.\n\n'+en.join('\n\n')+'\n\nCould you please reply in writing? Thank you!');
+ const names=['工时差（工资单减打卡）','净额差（列示减推算）','到账差（到账减列示）'];
+ summary=[(sample?'【虚构样例，可能经修改】':'')+'SWT 工资单核对 · '+n+' 周','单位为美元与小时，待补项未作零处理。','Offer 周预计 '+(validRange?hr(lo)+' 至 '+hr(hi):'未比较'),...weeks.map((v,i)=>'第 '+(i+1)+' 周打卡 '+hr(v)+' · '+$('status'+i).textContent),'打卡合计 '+hr(total),'工资单工时 '+hr(list),'税前工资 '+cash(g),'税款 '+cash(t),'其他扣项 '+cash(o),'推算净额 '+cash(calc),'列示净额 '+cash(net),'实际到账 '+cash(paid),'',...checks.map((v,i)=>names[i]+' '+(v==null?'待补':(v<0?'-':v>0?'+':'')+fmt(Math.abs(v),i===0))),'','仅作数字核对，不作法律判断。'].join('\n');
+}
+document.addEventListener('input',ev=>{if(!['INPUT','SELECT'].includes(ev.target.tagName))return;dirty=true;if(ev.target.id==='count')fields();render()});
+$('clear').onclick=()=>{fill(false);$('message').textContent='已清空全部数字。'};
+$('demo').onclick=()=>{if((dirty||!sample)&&all().some(k=>$(k).value!=='')&&!confirm('载入虚构样例将替换当前填写内容，继续吗？'))return;fill(true)};
+for(const lang of ['zh','en'])$(lang).onclick=()=>{language=lang;for(const k of ['zh','en'])$(k).setAttribute('aria-pressed',String(k===lang));render()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('letter').value);$('message').textContent='问询已复制，请核对后再发送。'}catch(e){$('letter').focus();$('letter').select();$('message').textContent='已选中，请使用系统复制功能。'}};
+$('save').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFF'+summary],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=(sample?'DEMO-':'')+'SWT-paycheck.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);$('message').textContent='已请求下载本地摘要。'};
+fill(true);
+</script></body></html>
+

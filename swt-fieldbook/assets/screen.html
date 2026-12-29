@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>签字前再看一眼 · SWT 决策指南</title>
+<style>
+:root{color-scheme:light;--ink:#113e37;--text:#173e37;--line:#dedfd2;--hint:#516861;--paper:#fffdf6;--orange:#aa4313;--light:#eff2e9}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e6;color:var(--text);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;width:93%;margin:auto;padding-bottom:44px}
+header,.spread,.tools,.cap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:22px 0 17px;border-bottom:1px solid #bcc5b8}
+.brand{display:flex;align-items:center;gap:10px;font-weight:780;letter-spacing:1px}
+.logo{display:grid;place-items:center;width:36px;height:36px;background:var(--ink);border-radius:10px;color:#ffd2a6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #9eafa2;padding:9px 15px;font-weight:680;background:transparent;border-radius:9px;min-height:43px;font-size:15px}
+button:hover{background:#e4eadd}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover{background:#25574c}
+button:disabled{opacity:.53;cursor:default}
+:focus-visible{outline:3px solid #da722c;outline-offset:3px}
+h1,h2,p,h3{margin:0}
+.hero{padding:30px 0 23px}
+.kicker{color:var(--orange);font:700 12px/1.6 ui-monospace,monospace;letter-spacing:2.2px}
+h1{font-size:clamp(35px,5vw,56px);letter-spacing:-1.5px;line-height:1.3;margin:4px 0 8px;font-family:Georgia,"Songti SC","STSong",serif}
+.hero p{color:var(--hint);max-width:680px}
+.badge{padding:7px 12px;background:#ffe3c9;color:#913709;font-size:14px;border-radius:7px;font-weight:700}
+.badge.own{background:#dcebe1;color:#235848}
+.layout{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:21px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(17px,2.6vw,30px);margin-bottom:18px}
+h2{font-size:21px;line-height:1.4;letter-spacing:-.35px}
+h2 span{font:700 13px ui-monospace,monospace;color:var(--orange);margin-right:12px}
+.hint,.note,footer{color:var(--hint);font-size:14px;line-height:1.65}
+.hint{margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;row-gap:14px;margin:17px 0 0}
+label{font-size:15px;display:block;font-weight:620;min-width:0}
+input,select,textarea{display:block;width:100%;min-width:0;border:1px solid #c2cbbe;border-radius:8px;margin-top:5px;background:#fff;padding:10px 11px;font-size:17px;line-height:1.4;font-weight:500}
+input,select{height:48px}
+input[type=date]{font-size:15px}
+input[aria-invalid=true]{border:2px solid #b53f08;background:#fff0df}
+input::placeholder{color:#79847f;font-size:15px}
+textarea{min-height:290px;resize:vertical;line-height:1.55;font-size:15px;margin:12px 0;tab-size:2}
+[hidden]{display:none!important}
+#src{font:15px/1.65 ui-monospace,monospace;background:#f9f8f2;white-space:pre-wrap}
+#facts{background:var(--ink);color:#fffdf6;align-self:stretch}
+#facts .kicker,#facts b{color:#ffbe83}
+#facts .hint{color:#cbe2d7}
+#facts h2{margin:6px 0 14px}
+#facts div.item{display:grid;grid-template-columns:minmax(95px,1fr) 1.5fr;align-items:baseline;gap:8px;padding:8px 0;border-top:1px dashed #52766b}
+.item strong{text-align:right;overflow-wrap:anywhere;line-height:1.45}
+.item small{display:block;font-weight:460;font-size:13px;color:#cce5d8}
+#facts .muted{color:#b5cfc3;font-size:15px;font-weight:480}
+#facts .conflict{color:#ffbd85}
+.alert{margin:9px 0;padding:12px 14px;background:#ffead5;color:#86390f;font-weight:650;border-radius:9px;font-size:14px}
+#privacy{position:sticky;top:5px;z-index:4}
+.tools{justify-content:flex-start;gap:8px}
+summary{cursor:pointer;font-weight:700;padding:10px 0}
+details{margin-top:12px;border-top:1px solid var(--line)}
+details p{font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}
+details summary:focus-visible{outline-offset:0}
+#unread{overflow-wrap:anywhere}
+.review{display:grid;grid-template-columns:1.09fr 1fr 1fr;gap:14px;align-items:center;border-top:1px solid var(--line);padding:13px 0}
+.review strong{display:block;line-height:1.45;font-size:16px}
+.review .from{display:block;font-size:14px;overflow-wrap:anywhere}
+.review label{font-size:13px;color:var(--hint)}
+.review input{font-size:16px;height:45px;color:var(--ink);margin-top:4px}
+.review .tag{display:inline-block;font-size:13px;padding:2px 8px;background:var(--light);color:var(--hint);font-weight:650;border-radius:5px}
+.review .tag.change{background:#ffe3cb;color:#9e3710}
+.review .tag.equal{background:#d9eddc;color:#21533c}
+#matrix{margin-top:18px}
+.status{color:var(--orange);font-weight:680;font-size:15px;margin-top:10px}
+.check{display:flex;align-items:flex-start;gap:10px;font-weight:520;font-size:15px;margin:12px 0;line-height:1.65}
+.check input{flex:none;width:19px;height:19px;margin:4px 0;accent-color:var(--ink)}
+.slab{margin:16px 0 12px;padding:15px;background:var(--light);border-radius:11px}
+#balance{display:block;font-size:26px;line-height:1.35;overflow-wrap:anywhere}
+footer{border-top:1px solid #bbc7ba;padding:16px 0}
+#draft{min-height:385px}
+#snippet{margin-top:13px;border-top:1px solid var(--line)}
+button.link{border:0;background:transparent;padding:0;color:var(--orange);min-height:30px}
+@media(max-width:850px){.layout{display:block}main{max-width:665px}.review{grid-template-columns:1fr 1fr;gap:9px}.review>div{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:7px}.review .tag{margin-left:auto}}
+@media(max-width:490px){main{width:92%}.brand{font-size:15px}button{font-size:14px;padding:8px 11px}.hero{padding-top:21px}.grid{gap:10px}.grid label{font-size:14px}.review input{padding:5px;font-size:15px}.review label{font-size:12px}.review .from{width:100%;order:3}textarea{min-height:320px}#facts div.item{grid-template-columns:1fr 1.25fr}}
+@media(max-width:355px){.review,.grid{grid-template-columns:1fr}#facts div.item{grid-template-columns:1fr}.item strong{text-align:left}}
+</style></head>
+<body>
+<main>
+<header><div class="brand"><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 5V2h14v15h-3M3 6h13v15H3zM6 10h7m-7 5 2 2 5-5"/></svg></span>SWT 决策指南</div>
+<div class="tools"><button id="demo">载入虚构样例</button><button id="clear">清空全部</button></div></header>
+<div class="hero"><div class="kicker">FIELD NOTES &nbsp; / &nbsp; OFFER REVIEW</div>
+<div class="spread"><h1>签字前再看一眼</h1><span id="badge" class="badge">虚构样例 · 可编辑</span></div>
+<p>先从英文岗位说明摘出有依据的数字，再对照申请页面和合同。提前标出要问清的条件，保存一份书面答复。</p></div>
+<div class="alert" role="alert" id="privacy" hidden></div>
+<div class="layout">
+<section class="card">
+<h2><span>01</span>粘贴已脱敏的 Offer 片段</h2>
+<p class="hint">每行一项。只粘贴岗位条件，先删去姓名、证件号、电话、邮箱、地址和申请编号。请勿贴完整表单。只在本页处理，不上传、不存档。</p>
+<label for="src" style="display:block;margin-top:15px">英文原文 · 自动更新摘录</label>
+<textarea id="src" maxlength="10000" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Hourly wage: $16.50&#10;Estimated hours per week: 32-40&#10;Housing: $130/week"></textarea>
+<p class="hint" id="unread"></p>
+<details><summary>哪些行要留给人工核对？</summary>
+<p>本页只按英文标签和明确单位识别。时薪要求美元符号或 USD。住宿只有明确写免费时才记为 0。工时要写明每周及预计或保证性质。地点限城市和州缩写，日期用 YYYY-MM-DD，职务和雇主名称仅从明确标签中摘出。优惠只保留原文，不能折算为收入。</p>
+<p>多段薪级、含小费工资、每日或月租、季节浮动、手写内容和附加条件都请看原件。重复字段只要出现多个不同值或另有歧义，就留空待核。请勿为了得到结果而删掉限定词。</p>
+<p>无法自动摘录或只有 PDF、截图时，请把脱敏后的文件交给 Codex，要求逐项标注页码和原句，并把口头承诺另列。本页不读取 PDF。</p>
+</details>
+</section>
+<section class="card" id="facts"><div class="kicker">01 &nbsp; / &nbsp; SOURCE NOTES</div><h2>原文里能确认什么</h2><div id="results"></div>
+<p class="hint">行号包含空行。预计区间和保证工时单列。未写明不代表为零。摘要只供核对，仍以本人适用的签署版本为准。</p></section>
+</div>
+<section class="card">
+<div class="spread"><h2><span>02</span>三份材料，同一件事</h2><div class="status" id="tally"></div></div>
+<p class="hint">按当前 CCUSA Footprints 申请页面和签署版逐项抄入。没有该栏就留空，可按实际情况用 Sponsor 系统记录替换右侧来源。请只对比同口径的工作日期，不能用旅行、签证或入境日期代替。</p>
+<div class="tools" style="margin-top:10px"><label>第三份材料（切换会清空该列）<select id="doc"><option>已签合同</option><option>Sponsor 书面确认</option><option>住宿协议</option></select></label></div>
+<div id="matrix"></div>
+<div class="status" role="status" id="issues"></div>
+<details open><summary>CCUSA 其他页面 · 只勾选，不录入个人资料</summary>
+<p>以下按常见资料类型自查，实际栏目以本人页面为准。只勾选已核过的项目。打勾不会替你修改或提交表格。</p>
+<div id="ccList"></div></details>
+</section>
+<div class="layout">
+<section class="card">
+<h2><span>03</span>如果要退出，哪些钱能退？</h2>
+<p class="hint">先在合同里找到适用情景与截止日。仅当合同明确按下列方式扣减时再填，金额统一为人民币。两类扣费必须互不重叠，未知留空，确认没有才填 0。</p>
+<label style="display:block;margin-top:13px">要核实的情景<select id="scenario"><option>暂不核实</option><option>签约后主动退出</option><option>没有匹配到岗位</option><option>雇主取消岗位</option><option>签证未获签发</option><option>项目开始后提前离开</option></select></label>
+<div class="grid">
+<label>本项已付（元）<input id="paid" type="number" placeholder="实付总额"></label>
+<label>明确不退（元）<input id="kept" type="number" placeholder="按适用条款"></label>
+<label>另扣费用（元）<input id="fees" type="number" placeholder="有凭据且未重复"></label>
+<label>已经退回（元）<input id="back" type="number" placeholder="仅已到账款"></label></div>
+<div class="slab"><div class="note">尚待退回的估算金额</div><strong id="balance"></strong><div class="note" id="math"></div></div>
+<div id="refundList"></div>
+</section>
+<section class="card">
+<h2><span>04</span>英文澄清邮件</h2><p class="hint">草稿随差异更新。先发给能书面确认该事项的一方，退款问题可单独发给收款机构。不会自动发送。</p>
+<div class="tools" style="margin-top:12px"><button id="terms" class="primary">岗位与表格</button><button id="refund">退款条款</button></div>
+<textarea readonly id="draft" aria-label="英文澄清邮件草稿" spellcheck="false"></textarea>
+<div class="tools"><button id="copy" class="primary">复制英文草稿</button><button id="download">保存 TXT</button></div>
+<div class="status" role="status" id="msg"></div>
+</section>
+</div>
+<footer>本地离线工具 · 无需登录。只生成问题和数值对照，不推断签证结果或合同效力。下载文件可能含岗位和金额，请妥善保管。离开共享设备前请清空。</footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.getElementById(s);
+const fields=[
+['employer','雇主','Employer','text','Company'],
+['role','岗位','Job title','text','Position'],
+['place','工作地点','Work location','text','City, ST'],
+['start','上岗日','Start date','date','YYYY-MM-DD'],
+['end','离岗日','End date','date','YYYY-MM-DD'],
+['wage','税前时薪','Hourly rate','money','美元 / 小时'],
+['rent','周住宿费','Weekly rent','money','美元 / 周'],
+['deposit','住宿押金','Housing deposit','money','美元'],
+['expected','每周预计工时','Estimated hours per week','range','如 30-40'],
+['guaranteed','每周保证工时','Guaranteed hours per week','range','如 28 或 28-32']
+];
+const extra=[['meals','餐食','Meals'],['transport','通勤','Transport'],['tips','小费','Tips'],['overtime','加班','Overtime']];
+const scenarioEn=['','voluntary withdrawal after signing','no placement being found','cancellation by the employer','a visa not being issued','early departure after starting the program'];
+const docs=['Signed contract','Sponsor confirmation','Housing agreement'];
+const sampleText=`Employer: Juniper Bay Lodge
+Position: Dining room attendant
+Work location: Portland, ME
+Start date: 2027-06-12
+End date: 2027-09-03
+Hourly wage: $16.50
+Expected hours per week: 32–40
+Guaranteed hours per week: 24
+Housing: $135/week
+Housing deposit: $180
+Meals: One meal per shift
+Transportation: Free staff shuttle
+Weekly rent: $145
+Overtime: Subject to manager approval`;
+const defaultA=['Juniper Bay Lodge','Dining room attendant','Portland, OR','2027-06-13','2027-09-03','16.50','135','180','32-40','24'];
+const defaultB=['Juniper Bay Lodge','Dining room attendant','Portland, ME','2027-06-12','2027-09-03','16.50','145','180','32-40','24'];
+let reviewLines={},demo=true,dirty=false,mode='terms',facts={},unread=[],errors=[],asks=[];
+function addChecks(id,items){
+ $(id).innerHTML=items.map(s=>'<label class="check"><input type="checkbox"><span>'+s+'</span></label>').join('');
+}
+addChecks('ccList',['个人资料与联系方式（Personal details）· 在原系统逐字核对证件姓名顺序、出生日期、邮件和电话区号。','在读资料（Education）· 核对学校官方英文名称、专业、入学与预计毕业年月，确认官方假期覆盖工作日期。','经历与技能（Work history）· 核对任职时间、职责和真实语言水平，不把申请中的岗位填成已完成经历。','紧急联系人（Emergency contact）· 核对关系、国际区号和对方知情情况。','支持文件与声明（Documents）· 核对在读证明、资金材料、既往参加记录和表格版本，逐页预览后由本人提交。']);
+addChecks('refundList',['已核对触发条件、书面通知方式、截止日及所在时区。','已区分机构费、第三方费用、押金和另购项目，逐项确认收款方与凭据。','已确认退款币种、汇率、渠道、到账时限和提出异议的联系人。']);
+function build(){
+ for(const [key,label,en,type,ph] of fields){
+ const row=document.createElement('div');row.className='review';
+ row.innerHTML='<div><strong>'+label+'</strong><span class="from" id="from'+key+'"></span><span class="tag" id="tag'+key+'"></span></div>';
+ for(const col of ['a','b']){
+ const lab=document.createElement('label'),name=document.createElement('span'),el=document.createElement('input');
+ name.className=col==='a'?'first':'third';name.textContent=col==='a'?'CCUSA 页面':'已签合同';el.type=type==='date'?'date':'text';el.id=col+key;el.autocomplete='off';el.maxLength=70;el.placeholder=ph;el.setAttribute('aria-label',label+' '+(col==='a'?'CCUSA':'第三份材料'));if(type==='money')el.inputMode='decimal';
+ lab.append(name,el);row.appendChild(lab)
+ }
+ $('matrix').appendChild(row)
+ }
+}
+build();
+const moneyKeys=['paid','kept','fees','back'];
+moneyKeys.forEach(k=>{const q=$(k);q.min=0;q.max=9999999;q.step='0.01';q.autocomplete='off'});
+const privacyRx=/(?:passport|national\s*id|social security|\bSSN\b|sevis\s*(?:id|number)|DS[- ]?160|DS[- ]?2019|application\s*(?:id|no\.?|number)|phone|e-?mail|date of birth|full name|身份证|护照|证件号|手机号码|住址|@|(?:\d[ .-]?){9,}|\b[a-z]{1,3}\d{6,}[a-z0-9]*\b|\b[a-z]\d[a-z]\d{5,}\b|\b[a-z0-9]{10,}\b(?=[ ]*[\r\n]|$))/i;
+function sensitive(v){
+ const s=v.normalize('NFKC').replace(/\b\d{4}-\d\d-\d\d\b/g,'');
+ return privacyRx.test(s.replace(/\b[a-z]{10,}\b/gi,' '))||/(?:passport|national\s*id|social security|\bSSN\b|sevis\s*(?:id|number)|DS[- ]?160|DS[- ]?2019|application\s*(?:id|no\.?|number)|phone|e-?mail|date of birth|full name|身份证|护照|证件号|手机号码|住址|@|\b\d{8,}\b)/i.test(s)
+}
+function flag(){ $('privacy').textContent='已拒收疑似证件号或个人资料。请在原文件里删去个人信息，仅保留需要核对的岗位条款。';$('privacy').hidden=false; }
+document.addEventListener('paste',e=>{if(sensitive(e.clipboardData?.getData('text/plain')||'')){e.preventDefault();flag()}});
+document.addEventListener('drop',e=>e.preventDefault());
+function dateOK(s){const d=new Date(s+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(d)&&d.toISOString().slice(0,10)===s}
+function amt(s){return /^\d{1,7}(?:\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):null}
+function amount(s){const v=amt(s);return v===null?null:'$'+(v/100).toFixed(2)}
+function hours(s){
+ const m=s.match(/^(\d{1,3}(?:\.\d{1,2})?)(?:\s*(?:-|–|—|to)\s*(\d{1,3}(?:\.\d{1,2})?))?$/i);
+ if(!m||+m[1]>168||m[2]&&(+m[2]<+m[1]||+m[2]>168))return null;
+ return +m[1]+(m[2]?'–'+(+m[2]):'')+' h'
+}
+function trimLine(s){return s.trim().replace(/[.;]$/,'').trim()}
+const company=/^[a-z][a-z .'&,-]{1,69}$/i;
+const city=/^[a-z][a-z .'-]{0,46},\s*[a-z]{2}$/i;
+function parse(){
+ const records={};unread=[];reviewLines={};
+ function push(k,v,i){(records[k]??=[]).push([v,i]);if(v==null)unread.push(i)}
+ $('src').value.split(/\r?\n/).forEach((raw,idx)=>{
+ const i=idx+1,s=trimLine(raw);if(!s)return;let m;
+ const rules=[
+ ['employer',/^(?:employer(?: name)?|host company|company)\s*[:=]\s*(.+)$/i,company],
+ ['role',/^(?:job title|position|role)\s*[:=]\s*(.+)$/i,company],
+ ['place',/^(?:work (?:location|site)|location|city(?: and state)?)\s*[:=]\s*(.+)$/i,city],
+ ['start',/^(?:work |job )?start date\s*[:=]\s*(.+)$/i],
+ ['end',/^(?:work |job )?end date\s*[:=]\s*(.+)$/i]];
+ for(const [k,re,check] of rules)if((m=s.match(re)))return push(k,(check?check.test(m[1]):dateOK(m[1]))?m[1]:null,i);
+ for(const [k,re] of [['meals',/^meals?(?: provided)?\s*:\s*(.+)$/i],['transport',/^(?:transportation|shuttle|commute)\s*:\s*(.+)$/i],['tips',/^tips?\s*:\s*(.+)$/i],['overtime',/^overtime\s*:\s*(.+)$/i]]){
+ if((m=s.match(re)))return push(k,m[1].length<=100?m[1]:null,i)
+ }
+ if((m=s.match(/^(?:USD\s*\$?|\$)\s*(\d+(?:\.\d{1,2})?)\s*(?:\/|per)\s*(?:hr|hour)$/i)))return push('wage',+m[1]>0?amount(m[1]):null,i);
+ if((m=s.match(/^(?:hourly (?:wage|rate|pay)|base hourly (?:wage|rate|pay)|base pay|wage|pay(?: rate)?|rate)\s*[:=]?\s*(?:USD\s*\$?|\$)\s*(\d+(?:\.\d{1,2})?)(\s*(?:\/|per)\s*(?:hour|hr))?$/i)))
+ return push('wage',(/hourly/i.test(s)||m[2])&&+m[1]>0?amount(m[1]):null,i);
+ if((m=s.match(/^(?:housing |security |housing security )?deposit\s*[:=]?\s*(?:USD\s*\$?|\$)\s*(\d+(?:\.\d{1,2})?)$/i)))return push('deposit',amount(m[1]),i);
+ if((m=s.match(/^(weekly )?(?:housing(?: (?:rent|cost|fee))?|rent|accommodation)\s*[:=]?\s*(?:USD\s*\$?|\$)\s*(\d+(?:\.\d{1,2})?)(\s*(?:(?:\/|per)\s*(?:week|wk)|weekly))?$/i)))return push('rent',m[1]||m[3]?amount(m[2]):null,i);
+ if(/^(?:housing|rent)\s*:\s*(?:free|no charge)$/i.test(s))return push('rent','$0.00',i);
+ if((m=s.match(/^(estimated|expected|average|anticipated|guaranteed)(?: minimum)?\s*:?\s*([\d.\s–—-]+(?:to\s*[\d.]+)?)\s*(?:hours?|hrs?)\s*(?:per|\/)\s*(?:week|wk)$/i)))return push(/^guaranteed/i.test(m[1])?'guaranteed':'expected',hours(m[2].trim()),i);
+ if((m=s.match(/^(estimated|expected|average|anticipated|guaranteed)(?: minimum)?(?: weekly)?(?: work)? hours(?:\s*(?:per|\/)\s*(?:week|wk))?\s*[:=]?\s*([\d.\s–—-]+(?:to\s*[\d.]+)?)\s*(?:(?:hours?|hrs?)?\s*(?:per|\/)\s*(?:week|wk)|hours?|hrs?)?$/i))&&/week|\/wk/i.test(s))
+ return push(/^guaranteed/i.test(m[1])?'guaranteed':'expected',hours(m[2].trim()),i);
+ const broad=[['deposit',/^(?:housing |security )?deposit\b/i],['rent',/^(?:weekly )?(?:housing|rent|accommodation)\b/i],['wage',/^(?:hourly|wage|rate|pay|base pay)\b/i],['guaranteed',/^guaranteed.*hours/i],['expected',/^(?:estimated|expected|average|anticipated).*hours/i]];
+ for(const [k,re] of broad)if(re.test(s))return push(k,null,i);
+ unread.push(i)
+ });
+ $('results').replaceChildren();
+ for(const [k,label,en] of fields.concat(extra)){
+ const list=records[k]||[],values=[...new Set(list.map(v=>v[0]).filter(v=>v!=null))],val=values.length===1&&list.every(v=>v[0]!=null)?values[0]:null;
+ facts[k]=val;
+ if(!val&&list.length)reviewLines[k]=list.map(v=>v[1]).join(', ');
+ const row=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong'),ref=document.createElement('small');
+ row.className='item';name.textContent=label;value.textContent=val||(list.length?values.length>1?'冲突 · 留空待核':'条件不清 · 待核':'未摘到');
+ value.className=val?'':list.length?'conflict':'muted';
+ if(list.length){ref.textContent='Offer · 第 '+list.map(v=>v[1]).join('、')+' 行';value.append(ref)}
+ if(values.length>1)errors.push(label+' 有不同版本，第 '+list.map(v=>v[1]).join('、')+' 行');
+ row.append(name,value);$('results').append(row);
+ }
+ $('unread').textContent=unread.length?'需人工阅读第 '+unread.slice(0,25).join('、')+(unread.length>25?' 等':'')+' 行。原文条件可能影响其他摘录。':'仅匹配明文格式。请逐项核对原件和附注。'
+}
+function manual(v,k,type){
+ if(!v)return null;
+ if(type==='money')return amount(v.replace(/^\$\s*/,''));
+ if(type==='range')return hours(v);
+ if(type==='date')return dateOK(v)?v:null;
+ return (k==='place'?city:company).test(v)?v:null
+}
+function normalize(v){return v.toLowerCase().replace(/\s+/g,' ').replace(/,\s*/g,',')}
+function compare(){
+ let diffs=0,pending=0,by={};
+ for(const [k,label,en,type] of fields){
+ const vals=[facts[k]];let invalid=false;
+ for(const id of ['a'+k,'b'+k]){
+ const q=$(id),s=q.value.trim(),v=manual(s,k,type),bad=!!(s&&!v)||!q.validity.valid;invalid||=bad;
+ q.setAttribute('aria-invalid',String(bad));vals.push(v)
+ }
+ by[k]=vals;
+ $('from'+k).textContent='Offer · '+(vals[0]||'待核');
+ const tag=$('tag'+k),known=vals.filter(Boolean),different=new Set(known.map(normalize)).size>1;
+ if(different)diffs++;if(known.length<3)pending++;
+ tag.className='tag '+(different||invalid?'change':known.length===3?'equal':'');
+ tag.textContent=(different?'有差异':known.length===3?'三处相同':known.length===2?'两处相同 · 待补':'待补')+(invalid?' · 检查格式':'');
+ if(invalid)errors.push(label+' 输入格式不正确');
+ if(different||!vals[0]||invalid){
+ const names=['Offer','CCUSA',docs[$('doc').selectedIndex]];
+ const evidence=vals.map((v,i)=>v?names[i]+' = '+v:'').filter(Boolean);
+ if(reviewLines[k])evidence.unshift('Offer line(s) '+reviewLines[k]+' need clarification');
+ asks.push('Could you confirm the '+en.toLowerCase()+'?'+(evidence.length?' My records show '+evidence.join('; ')+'.':''));
+ }
+ }
+ for(const [i,name] of ['Offer','CCUSA',docs[$('doc').selectedIndex]].entries()){
+ if(by.start[i]&&by.end[i]&&by.start[i]>by.end[i]){errors.push(name+' 离岗日早于上岗日');asks.push('Please verify the work dates in the '+name+' record. The end date appears to precede the start date.')}
+ }
+ $('tally').textContent=diffs+' 项跨材料差异 · '+pending+' 项资料未齐';
+ $('issues').textContent=errors.join('。');
+ document.querySelectorAll('.third').forEach(el=>el.textContent=$('doc').value);
+}
+function refundCalc(){
+ const v=moneyKeys.map(k=>{const q=$(k),m=amt(q.value);q.setAttribute('aria-invalid',String(!q.validity.valid||!!q.value&&m==null));return q.validity.valid?m:null});
+ const scenario=$('scenario').selectedIndex,ready=!!scenario&&!v.includes(null),diff=ready?v[0]-v[1]-v[2]-v[3]:null;
+ $('balance').textContent=!scenario?'先选情景':!ready?'待补金额':diff<0?'扣减超出实付 · 需核对':'¥'+(diff/100).toFixed(2);
+ $('math').textContent=ready?v.map(c=>'¥'+(c/100).toFixed(2)).join(' − '):'实付 − 不退部分 − 另扣费用 − 已退回。';
+ return [scenario,v,diff]
+}
+function redraw(){
+ errors=[];facts={};asks=[];parse();compare();const [scenario,amounts,diff]=refundCalc();
+ $('badge').textContent=demo?(dirty?'虚构样例 · 已修改':'虚构样例 · 可编辑'):'本地填写 · 不上传';
+ $('badge').className='badge'+(demo?'':' own');
+ $('msg').textContent='';
+ let subject='Written confirmation of my SWT placement terms',body='I am checking my placement terms against my application and supporting documents. Could you help me verify the following before I proceed?';
+ if(mode==='terms'){
+ if(facts.expected&&facts.guaranteed&&parseFloat(facts.guaranteed)>parseFloat(facts.expected))asks.push('Could you clarify why the guaranteed hours exceed the lower end of the estimated range?');
+ if(facts.deposit&&facts.deposit!=='$0.00')asks.push('When is the housing deposit refundable, and what deductions may apply?');
+ if(!asks.length)asks.push('Could you confirm which version of the placement terms applies and whether any changes are pending?');
+ body+='\n\n'+asks.map((q,i)=>(i+1)+'. '+q).join('\n')+'\n\nPlease confirm any corrections in writing and let me know which application entries I should update.';
+ }else{
+ subject='Request for written clarification of refund terms';
+ body='Could you confirm the refund terms for '+(scenario?scenarioEn[scenario]:'my program')+'? I am requesting information only. I am not requesting cancellation.';
+ const lines=amounts.map((x,i)=>x==null?'':['Paid','Non-refundable portion','Other deductions','Already refunded'][i]+': CNY '+(x/100).toFixed(2)).filter(Boolean);
+ if(lines.length&&scenario)body+='\n\nMy preliminary figures are:\n'+lines.join('\n');
+ if(diff!=null&&diff>=0)body+='\nMy estimated remaining refund is CNY '+(diff/100).toFixed(2)+', subject to your confirmation.';
+ body+='\n\nPlease identify the relevant clause, deadline and time zone, required notice, any non-refundable or third-party charges, the payment method and the expected refund timeline. Could you send an itemized calculation in writing?';
+ }
+ $('draft').value=(demo?'[FICTIONAL EXAMPLE — DO NOT SEND]\n':'')+'Subject: '+subject+'\n\nHello,\n\n'+body+'\n\nThank you for your help.';
+ $('terms').className=mode==='terms'?'primary':'';$('refund').className=mode==='refund'?'primary':'';
+}
+function fill(useDemo){
+ demo=useDemo;dirty=false;mode='terms';$('privacy').hidden=true;
+ $('src').value=demo?sampleText:'';
+ $('doc').selectedIndex=0;$('scenario').selectedIndex=demo?3:0;
+ fields.forEach(([k],i)=>{$('a'+k).value=demo?defaultA[i]:'';$('b'+k).value=demo?defaultB[i]:''});
+ moneyKeys.forEach((k,i)=>$(k).value=demo?[14000,1800,300,1000][i]:'');
+ document.querySelectorAll('[type="checkbox"]').forEach(q=>q.checked=false);
+ redraw()
+}
+$('demo').onclick=()=>{if(dirty&&!confirm('当前内容会被虚构样例替换，继续吗？'))return;fill(true)};
+$('clear').onclick=()=>fill(false);
+$('terms').onclick=()=>{mode='terms';redraw()};$('refund').onclick=()=>{mode='refund';redraw()};
+document.addEventListener('input',e=>{
+ const q=e.target;if(!['INPUT','TEXTAREA','SELECT'].includes(q.tagName)||q.readOnly)return;
+ dirty=true;$('privacy').hidden=true;
+ if(sensitive(q.value)){q.value='';flag()}
+ if(q.id==='doc')fields.forEach(([k])=>$('b'+k).value='');
+ redraw()
+});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('draft').value);$('msg').textContent='已复制。请核对收件人和内容后自行发送。'}catch(e){$('draft').focus();$('draft').select();$('msg').textContent='已选中草稿，请使用系统复制。'}};
+$('download').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFF'+$('draft').value],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=(demo?'DEMO-':'')+'SWT-'+mode+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);$('msg').textContent='已请求保存草稿。'};
+function planTerms(){
+ const data={};
+ for(const k of ['role','place','wage','rent','deposit','expected','guaranteed']){
+  if(facts[k]&&!$('tag'+k).classList.contains('change'))data[k]=facts[k];
+ }
+ return {data,isDemo:demo};
+}
+fill(true)
+</script></body></html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>留下一件真事 · SWT 决策指南</title>
+<style>
+:root{color-scheme:light;--ink:#113e37;--text:#173e37;--line:#dedfd2;--hint:#516861;--paper:#fffdf6;--orange:#aa4313;--light:#eff2e9}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e6;color:var(--text);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;width:93%;margin:auto;padding-bottom:44px}
+header,.spread,.tools,.cap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:22px 0 17px;border-bottom:1px solid #bcc5b8}
+.brand{display:flex;align-items:center;gap:10px;font-weight:780;letter-spacing:1px}
+.logo{display:grid;place-items:center;width:36px;height:36px;background:var(--ink);border-radius:10px;color:#ffd2a6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #9eafa2;padding:9px 15px;font-weight:680;background:transparent;border-radius:9px;min-height:43px;font-size:15px}
+button:hover{background:#e4eadd}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover{background:#25574c}
+button:disabled{opacity:.53;cursor:default}
+:focus-visible{outline:3px solid #da722c;outline-offset:3px}
+h1,h2,p,h3{margin:0}
+.hero{padding:30px 0 23px}
+.kicker{color:var(--orange);font:700 12px/1.6 ui-monospace,monospace;letter-spacing:2.2px}
+h1{font-size:clamp(35px,5vw,56px);letter-spacing:-1.5px;line-height:1.3;margin:4px 0 8px;font-family:Georgia,"Songti SC","STSong",serif}
+.hero p{color:var(--hint);max-width:680px}
+.badge{padding:7px 12px;background:#ffe3c9;color:#913709;font-size:14px;border-radius:7px;font-weight:700}
+.badge.own{background:#dcebe1;color:#235848}
+.layout{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:21px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(17px,2.6vw,30px);margin-bottom:18px}
+h2{font-size:21px;line-height:1.4;letter-spacing:-.35px}
+h2 span{font:700 13px ui-monospace,monospace;color:var(--orange);margin-right:12px}
+.hint,.note,footer{color:var(--hint);font-size:14px;line-height:1.65}
+.hint{margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;row-gap:14px;margin:17px 0 0}
+label{font-size:15px;display:block;font-weight:620;min-width:0}
+input,select,textarea{display:block;width:100%;min-width:0;border:1px solid #c2cbbe;border-radius:8px;margin-top:5px;background:#fff;padding:10px 11px;font-size:17px;line-height:1.4;font-weight:500}
+input,select{height:48px}
+input[type=date]{font-size:15px}
+input[aria-invalid=true]{border:2px solid #b53f08;background:#fff0df}
+input::placeholder{color:#79847f;font-size:15px}
+main{max-width:920px}.layout{grid-template-columns:1fr 1.15fr}
+textarea{resize:vertical;font-size:16px}
+.grid .wide{grid-column:1/-1}
+.tools{justify-content:flex-start}
+#msg{min-height:26px;color:#99360b}
+footer{border-top:1px solid #bbc5b8;padding-top:14px}
+@media(max-width:720px){.layout{grid-template-columns:1fr;gap:0}.hero{padding-top:20px}}
+@media(max-width:390px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<header><div class="brand"><span class="logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM8 7h8M8 11h8M8 15h4"/></svg></span>SWT 决策指南</div><span class="badge own">离线填写 · 仅供自己保存</span></header>
+<div class="hero"><div class="kicker">FIELD NOTES &nbsp; / &nbsp; JOURNAL</div>
+<h1>留下一件真事</h1>
+<p>选一个你还记得的瞬间。先写当时发生了什么，再写今天的想法。</p></div>
+<form id="story" autocomplete="off" spellcheck="false">
+<div class="layout">
+<section class="card"><h2><span>01</span>这件事发生在什么时候？</h2>
+<div class="grid">
+<label>年份<input id="year" inputmode="numeric" required pattern="[0-9]{4}" maxlength="4" placeholder="如 2024"></label>
+<label>大致时间<input id="when" required maxlength="60" placeholder="如 到岗第二周"></label>
+<label class="wide">简短主题<input id="topic" required maxlength="60" placeholder="如 第一次独立收班"></label>
+<label>经历依据<select id="kind" required><option value="">请选择</option><option>回忆</option><option>约定</option><option>排班</option><option>实绩</option></select></label>
+<label>来源标签<input id="source" required maxlength="100" placeholder="如 当晚日记"></label>
+</div>
+<p class="hint">凭印象写选「回忆」，有打卡等实际记录选「实绩」。约定和排班只描述当时的计划。</p>
+</section>
+<section class="card"><h2><span>02</span>哪一刻让你印象最深？</h2>
+<label style="margin:16px 0">当时的经历<textarea id="text" required maxlength="1300" rows="5" placeholder="我当时做了什么？后来发生了什么？"></textarea></label>
+<label>现在的反思（选填）<textarea id="thought" maxlength="1300" rows="3" placeholder="如果再来一次，我会先问清什么？"></textarea></label>
+<p class="hint">反思会单独保存，与经历共用同一事件代号。</p></section>
+</div>
+<section class="card">
+<p style="color:var(--orange);font-weight:650">请删去姓名、联系方式、证件号、具体住址、私人链接和能识别他人的细节。</p>
+<p class="hint">自动检查只能拦截部分信息。下载的是未加密的 JSON 文件，请选用私密、未同步的文件夹。页面不联网，不自动保存，刷新会清空内容。</p>
+<div class="tools" style="margin-top:15px"><button class="primary" type="submit">下载手记 JSON</button><button type="button" id="clear">清空重写</button></div>
+<p class="hint" id="msg" role="status"></p>
+</section></form>
+<footer>下载后可用手记工具导入本地数据库。保留原始资料，日后核对时按来源标签查找。</footer>
+</main>
+<script>
+"use strict";
+const get=id=>document.getElementById(id),form=get("story"),msg=get("msg");
+const privacy=/@|https?:|www\.|[\\/]|(?:\p{Nd}[\s.()\-]*){7}|[a-z]{1,3}\p{Nd}{6,}|(?:微信|QQ|电话|邮箱|护照|SSN|微信号|手机号|门牌|学号|SEVIS ID)\s*[:：号为是=]?\s*[a-z0-9_-]{3,}/iu;
+function token(){return Array.from(crypto.getRandomValues(new Uint8Array(7)),n=>n.toString(16).padStart(2,"0")).join("")}
+let code="";
+function reset(){form.reset();msg.textContent="";code=""}
+window.addEventListener("pageshow", reset);
+window.addEventListener("pagehide", reset);
+get("clear").onclick=()=>{if(confirm("清空本页尚未保存的文字？"))reset()};
+form.oninput=()=>{msg.textContent=""};
+form.onsubmit=e=>{
+ e.preventDefault();
+ const data={};
+ for(const key of ["year","when","topic","kind","source","text","thought"]){
+  const field=get(key),v=field.value.trim();
+  if(!v && key!=="thought"){field.focus();msg.textContent="请补充这一项。";return}
+  if(key==="year" && !(Number(v)>=1900 && Number(v)<=2100)){field.focus();msg.textContent="请填写 1900 至 2100 之间的年份。";return}
+  if(privacy.test(v.normalize("NFKC").toLowerCase())){field.focus();msg.textContent="请检查这一项，去掉联系方式、长号码、链接或斜线。";return}
+  data[key]=v
+ }
+ if(!code)code=token();
+ const shared={case:"c-"+code,year:Number(data.year),when:data.when,topic:data.topic};
+ const rows=[{...shared,id:"e-"+code,kind:data.kind,text:data.text,source:data.source}];
+ if(data.thought)rows.push({...shared,id:"r-"+code,kind:"反思",text:data.thought,source:"本人填写手记时的反思"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:"application/json"}));
+ a.download="swt-"+code+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ msg.textContent="已请求下载 "+rows.length+" 条记录。请检查下载目录。写下一件事前先点「清空重写」。"
+};
+</script></body></html>

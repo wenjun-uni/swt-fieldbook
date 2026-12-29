@@ -1,0 +1,20 @@
+{
+  "offers": [
+    {
+      "name": "A", "weeks": 10, "unpaid_weeks": [1], "hours": [24, 32, 40],
+      "hourly_rate": 16, "withhold_pct": 12, "upfront": 1500,
+      "deposit": 200, "refund": 180, "refund_day": 80,
+      "rent": 120, "food": 65, "transport": 15, "other": 10,
+      "travel": 350, "opening_cash": 2000,
+      "first_pay_day": 18, "pay_every_weeks": 2
+    },
+    {
+      "name": "B", "weeks": 10, "unpaid_weeks": [], "hours": [22, 29, 34],
+      "hourly_rate": 17, "withhold_pct": 12, "upfront": 1500,
+      "deposit": 100, "refund": 100, "refund_day": 72,
+      "rent": 145, "food": 70, "transport": 15, "other": 5,
+      "travel": 350, "opening_cash": 2000,
+      "first_pay_day": 12, "pay_every_weeks": 1
+    }
+  ]
+}

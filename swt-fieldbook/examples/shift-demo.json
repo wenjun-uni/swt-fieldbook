@@ -1,0 +1,6 @@
+[
+ {"id":"d1","case":"demo-shifts","year":2024,"when":"签约时","topic":"排班","kind":"约定","source":"虚构示范 A · 岗位说明第 2 页","text":"岗位写着每周预计 28 至 35 小时，未写保底。"},
+ {"id":"d2","case":"demo-shifts","year":2024,"when":"第二周","topic":"排班","kind":"回忆","source":"虚构示范 A · 事后口述","text":"印象里第二周只上了二十小时左右。"},
+ {"id":"d3","case":"demo-shifts","year":2024,"when":"第二周","topic":"排班","kind":"实绩","source":"虚构示范 A · 打卡汇总第 2 周","text":"打卡合计 23 小时。尚无对应发薪周期的工资单。"},
+ {"id":"d4","case":"demo-shifts","year":2024,"when":"第二周末","topic":"沟通","kind":"反思","source":"虚构示范 A · 周记","text":"下次我会在接受岗位前问清淡季的班数，以及减少排班后谁能给出说明。"}
+]

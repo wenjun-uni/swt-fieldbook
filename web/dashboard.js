@@ -1,0 +1,112 @@
+(function(){
+ const $=id=>document.getElementById(id),goals={save:'攒钱',english:'练英语',life:'生活便利',risk:'控制风险'};
+ const tri={unknown:'待确认',yes:'是',no:'否'};
+ const fields={
+  workLocation:[['state','工作州',{ '':'选择州或特区',...Object.fromEntries(Object.entries(geo).map(([a,g])=>[a,a+' · '+g.zh]))}],['place','城市或镇','text'],['role','岗位或职责 · 不填姓名','text'],['season','工作季 · 如 2027 夏','text']],
+  hoursD:[['rate','税前基础时薪 $'],['tip','小费口径',{unknown:'待核实',no:'无小费',extra:'另有小费，暂不计入',included:'报价含小费，待拆分'}],['basis','参考工时依据',{unknown:'待核实',expected:'书面预计',minimum:'书面最低',oral:'口头或自行假设'}],['weeks','总计费周数',52],['lower','低工时 / 周',168],['mid','参考工时 / 周',168],['upper','高工时 / 周',168]],
+  costD:[['rent','每周个人房租'],['cost','每周餐饮、交通等'],['fee','前期不可退总额含机票'],['trip','另外的旅行费'],['pct','预扣假设 %',99.99],['target','希望全季净攒下'],['deposit','预付押金'],['returnAmt','预计退回押金'],['cash','付费前可用现金'],['bridge','首薪前付几次周费',52]],
+  gatesD:[['commute','单程通勤分钟',1440],['limit','能接受的分钟上限',1440],['housing','全程床位已落实？',tri],['transit','晚班有办法回来？',tri],['sponsor','Sponsor 已确认岗位？',tri],['talk','工作中英语对话',{unknown:'待确认',frequent:'频繁',rare:'很少'}]]
+ };
+ const all=Object.values(fields).flat(),inputs={};let goal='save',demo=true,changed=false,transferred=false;
+ const sample={state:'MD',place:'Ocean City',role:'酒店洗衣房（虚构）',season:'2027 夏',rate:16,tip:'no',basis:'expected',weeks:10,lower:24,mid:32,upper:38,rent:140,cost:85,fee:1450,trip:300,pct:10,deposit:250,returnAmt:250,cash:2300,bridge:2,target:1000,housing:'yes',transit:'unknown',sponsor:'yes',talk:'rare',commute:25,limit:30};
+ const node=(p,tag,s,cl)=>{const x=document.createElement(tag);x.textContent=s;if(cl)x.className=cl;p.append(x);return x};
+ const link=(e,title,url)=>{const a=node(e,'a',title);a.href=url;if(url.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer'}};
+ const amt=x=>x==null?'待核':(x<0?'−':'')+'$'+(Math.abs(x)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ for(const [id,grp] of Object.entries(fields))for(const [key,label,type] of grp){
+  const el=node($(id),'label',label),sel=typeof type==='object',x=inputs[key]=node(el,sel?'select':'input','');
+  x.id='d-'+key;x.autocomplete='off';
+  if(sel)for(const [v,t] of Object.entries(type))x.add(new Option(t,v));
+  else if(type==='text'){x.maxLength=65;x.spellcheck=false}
+  else {x.type='number';x.min=key==='weeks'?1:key==='rate'?0.01:0;x.max=type||10000000;x.step=['weeks','bridge','commute','limit'].includes(key)?1:0.01;x.placeholder='未知留空';x.inputMode='decimal'}
+  x.oninput=()=>{changed=true;draw()};
+ }
+ const reset=(flag,initial=false)=>{
+  if(!initial&&changed&&!confirm('切换将清空岗位表单，是否继续？'))return;
+  transferred=false;demo=flag;changed=false;goal='save';
+  for(const [k,x] of Object.entries(inputs))x.value=(demo?sample[k]:null)??(x.options?x.options[0].value:'');
+  draw();
+ };
+ $('sampleD').onclick=()=>reset(true);$('newD').onclick=()=>reset(false);
+ for(const [k,t] of Object.entries(goals)){const b=node($('goals'),'button',t);b.dataset.goal=k;b.onclick=()=>{goal=k;draw()}}
+ function draw(){
+  const d={goal},errors=[];
+  for(const [k,label] of all){const x=inputs[k];if(!x.validity.valid)errors.push(label+' 超出范围或精度，请核对。');d[k]=x.type==='number'?(x.value===''?null:x.valueAsNumber):x.value.trim()}
+  let hrs=[d.lower,d.mid,d.upper].filter(Number.isFinite);
+  if(hrs.some((n,i)=>i&&n<hrs[i-1]))errors.push('每周工时应从低到高排列。');
+  if(d.weeks!=null&&d.bridge>d.weeks)errors.push('首薪前付费次数超过工作周数，请核对或用详细精算。');
+  if(d.deposit!=null&&d.returnAmt>d.deposit)errors.push('退还金额不能超过押金。');
+  const mode=transferred?(demo?'Offer 虚构样例 · 请勿当作行情':'来自 Offer · 请逐项复核'):demo?(changed?'虚构样例 · 已调整':'虚构样例 · 请勿当作当地行情'):'自填条件 · 仅本页计算';
+  $('badgeD').textContent=mode;$('newD').classList.toggle('on',!demo);$('sampleD').classList.toggle('on',demo);
+  for(const b of $('goals').children){b.classList.toggle('on',b.dataset.goal===goal);b.setAttribute('aria-pressed',b.dataset.goal===goal)}
+  const [spine,strips,nums,ins,local,qs]=['spineD','strips','numsD','insightsD','localD','questionsD'].map(id=>{const el=$(id);el.replaceChildren();return el});
+  $('whereD').textContent=[goals[goal],d.state,d.place,d.role,d.season].filter(Boolean).join(' · ');
+  const region=geo[d.state];node(local,'h3',region?region.en+' · '+region.zh:'按实际工作地查证');
+  if(region){
+   node(local,'p',region.wageNote);
+   const town=townChecks.find(([a,b])=>a.includes(d.state)&&b.some(n=>n.toLowerCase()===d.place.toLowerCase()));
+   if(town)node(local,'p',town[2]);
+   else node(local,'p','用工作地市县、具体门店和工作日期核对地方规定与交通。同州其他城市只能提供查证思路。');
+   for(const [key,title] of Object.entries({wage:'工资表',tipped:'小费规则',labor:'州劳动部门',tax:'州税务',dmv:'车管',dol:'劳动目录',taxGuide:'税务目录',dmvSource:'车管目录'}))link(local,title+' ↗',region[key]);
+   node(local,'p','入口整理于 '+region.checked+'，适用规则和班表需按实际日期联网核实。','small');
+  }else node(local,'p','填州和城市后显示相应的官方入口。仅凭州名无法评估雇主、工资或交通。');
+  link(local,'十地通勤核查 →','#towns');link(local,'核算末班车 →','#choose');
+  const list=(title,arr,cl)=>{if(!arr.length)return;node(ins,'h3',title,cl);const ul=node(ins,'ul','');for(const t of arr)node(ul,'li',t)};
+  $('downD').disabled=!!errors.length;
+  if(errors.length){$('headlineD').textContent='请先核对输入';list('暂缓计算',errors,'alertD');return}
+  const r=assess(d);
+  $('headlineD').textContent=r.title;
+  const focus={save:r.opportunities.find(x=>x.includes('目标'))||'先核对保证工时和总费用，再看结余是否达标。',english:r.opportunities.find(x=>/岗位交流|与顾客/.test(x))||'需要知道工作中谁和你说英语、每班多久。',life:r.opportunities.find(x=>x.includes('通勤约'))||'先核实晚班、采购和休息日能否出行。',risk:r.blocks.find(x=>/亏损|首薪/.test(x))||'先核实低工时、押金和开工延迟的影响。'}[goal];
+  node(spine,'p',focus);
+  if(r.scenarios.length){
+   node(spine,'p','每周税前 → 全季结余（按预扣假设）');
+   for(const a of r.scenarios){const row=node(strips,'div','');node(row,'span',a.label+' '+a.hours+'h');node(row,'b',amt(a.gross)+' → '+amt(a.net),a.net<0?'negative':'')}
+  }else node(strips,'p','填基础时薪和至少一档工时可算每周税前。含小费的合并价需先拆开。');
+  const ln=t=>node(nums,'div',t);
+  if(r.targetH!=null)ln((d.target==null?'收支平衡':'达到 '+amt(Math.round(d.target*100))+' 目标')+'需每周约 '+r.targetH.toFixed(2)+' 小时。');
+  if(r.maximumRent!=null)ln(r.maximumRent<0?'按参考工时，即使免租也达不到目标。':'按参考工时，达标周租上限为 '+amt(r.maximumRent)+'。');
+  if(r.gap!=null)ln('首薪前资金缺口 '+amt(r.gap)+'，只计上述前期和周费。');
+  if(r.shock!=null){ln('少一个有薪周且押金不退，参考结余变为 '+amt(r.shock)+'。');ln('每周增减 1 小时，全季约相差 '+amt(r.impact)+'。')}
+  list('先解决',r.blocks,'alertD');list('针对你的目标',r.opportunities.filter(x=>x!==focus));list('还缺哪些依据',r.unknown);
+  if(!ins.children.length)node(ins,'p','按输入未发现上述冲突。请继续核对工作期、Sponsor 书面文件与门店排班。');
+  link(ins,'查看分析口径和限制 →','#decision');
+  for(const t of [...new Set(r.questions)])node(qs,'p',t);
+  $('downD').onclick=()=>{
+   const rows=all.map(([k,label])=>label+'　'+(inputs[k].options?inputs[k].selectedOptions[0].text:d[k]??'待核实'));
+   const report=['SWT 决策指南 2.0 · '+mode,'目标　'+goals[goal],...rows,'',...['whereD','headlineD','spineD','strips','numsD','insightsD','localD','questionsD'].map(k=>$(k).innerText),region?['labor','wage','tax','dmv'].map(k=>region[k]).join('\n'):'','仅按填写的条件演算，不预测实际收入、排班、税额、签证或雇主表现。'].join('\n');
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([report],{type:'text/plain;charset=utf-8'}));a.download='swt-check.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }
+ }
+ // Transfer only fields the student reviews in the embedded Offer panel.
+ const frame=document.querySelector('[data-art="screen"] iframe');
+ const connect=()=>{
+  const doc=frame.contentDocument;
+  if(!doc?.getElementById('tally')||doc.getElementById('useForPlan'))return;
+  const box=node(doc.getElementById('tally').closest('section'),'div','');
+  const btn=node(box,'button','核对后带入岗位判断','primary');btn.id='useForPlan';
+  const note=node(box,'p','只带入原文里可识别且没有检测到矛盾的岗位、地点、时薪、工时、周租与押金。带入前请复核原件。其他数字留空。','hint');
+  btn.onclick=()=>{
+   const {data,isDemo}=frame.contentWindow.planTerms(),entries={};
+   const add=(k,v)=>{if(v!==undefined&&v!==null&&v!=='')entries[k]=v};
+   const parts=data.place?.split(/,\s*/);
+   if(parts&&geo[parts[1].toUpperCase()]){add('place',parts[0]);add('state',parts[1].toUpperCase())}
+   add('role',data.role);
+   for(const [src,key] of [['wage','rate'],['rent','rent'],['deposit','deposit']])if(data[src])add(key,data[src].slice(1));
+   const single=h=>h&&!h.includes('–')?parseFloat(h):null;
+   const min=single(data.guaranteed),range=data.expected?.replace(/ h$/,'').split('–').map(Number);
+   if(!(min!=null&&range&&min>range[0])){
+    if(range){add('basis','expected');add('mid',range[0]);add('upper',range[1]);add('lower',min)}
+    else if(min!=null){add('basis','minimum');add('mid',min)}
+   }
+   if(!Object.keys(entries).length){note.textContent='暂无可带入字段。请先核对格式和冲突的数字。';return}
+   const lines=all.filter(([k])=>k in entries).map(([k,label,type])=>label+'　'+(type?.[entries[k]]&&typeof type==='object'?type[entries[k]]:entries[k]));
+   if(!confirm((isDemo?'这是虚构演练。':'请与原件核对。')+'将替换首页全部输入。预计区间下端作为参考，上端作高档，单一书面保证可作低档。确认时薪不含小费、周租按个人计费后再继续。\n\n'+lines.join('\n')))return;
+   const last=goal;reset(false,true);goal=last;demo=isDemo;transferred=true;
+   for(const [k,v] of Object.entries(entries))inputs[k].value=v;
+   changed=true;draw();location.hash='home';
+  }
+ };
+ frame.addEventListener('load',connect);connect();
+ $('toResults').onclick=()=>$('whereD').closest('.summaryD').scrollIntoView({block:'start'});
+ $('toForm').onclick=()=>$('goals').scrollIntoView({block:'start'});
+ reset(true,true);
+})();

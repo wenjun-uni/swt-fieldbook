@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>岗位预算对比 · SWT 决策指南</title>
+<style>
+:root{color-scheme:light;--ink:#113e37;--text:#173e37;--line:#dedfd2;--hint:#516861;--paper:#fffdf6;--orange:#aa4313;--light:#eff2e9}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e6;color:var(--text);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;width:93%;margin:auto;padding-bottom:44px}
+header,.spread,.tools,.cap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:22px 0 17px;border-bottom:1px solid #bcc5b8}
+.brand{display:flex;align-items:center;gap:10px;font-weight:780;letter-spacing:1px}
+.logo{display:grid;place-items:center;width:36px;height:36px;background:var(--ink);border-radius:10px;color:#ffd2a6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #9eafa2;padding:9px 15px;font-weight:680;background:transparent;border-radius:9px;min-height:43px;font-size:15px}
+button:hover{background:#e4eadd}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover{background:#25574c}
+button:disabled{opacity:.53;cursor:default}
+:focus-visible{outline:3px solid #da722c;outline-offset:3px}
+h1,h2,p,h3{margin:0}
+.hero{padding:30px 0 23px}
+.kicker{color:var(--orange);font:700 12px/1.6 ui-monospace,monospace;letter-spacing:2.2px}
+h1{font-size:clamp(35px,5vw,56px);letter-spacing:-1.5px;line-height:1.3;margin:4px 0 8px;font-family:Georgia,"Songti SC","STSong",serif}
+.hero p{color:var(--hint);max-width:680px}
+.badge{padding:7px 12px;background:#ffe3c9;color:#913709;font-size:14px;border-radius:7px;font-weight:700}
+.badge.own{background:#dcebe1;color:#235848}
+.layout{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:21px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(17px,2.6vw,30px);margin-bottom:18px}
+h2{font-size:21px;line-height:1.4;letter-spacing:-.35px}
+h2 span{font:700 13px ui-monospace,monospace;color:var(--orange);margin-right:12px}
+.hint,.note,footer{color:var(--hint);font-size:14px;line-height:1.65}
+.hint{margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;row-gap:14px;margin:17px 0 0}
+label{font-size:15px;display:block;font-weight:620;min-width:0}
+input,select,textarea{display:block;width:100%;min-width:0;border:1px solid #c2cbbe;border-radius:8px;margin-top:5px;background:#fff;padding:10px 11px;font-size:17px;line-height:1.4;font-weight:500}
+input,select{height:48px}
+input[type=date]{font-size:15px}
+input[aria-invalid=true]{border:2px solid #b53f08;background:#fff0df}
+input::placeholder{color:#79847f;font-size:15px}
+.weekline{display:grid;grid-template-columns:minmax(92px,1fr) minmax(77px,.85fr) minmax(74px,1fr);gap:10px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
+.weekline small{display:block;font-size:12px;color:var(--hint);font-weight:500}
+.weekline input{margin:0;text-align:right}.weekline .part{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--hint);cursor:pointer;margin-top:3px}.part input{width:15px;height:15px;accent-color:var(--ink)}
+.weekline output{text-align:right;font-size:14px}
+.warn{color:var(--orange);font-weight:700}
+#rows{margin-top:18px}
+.weeksum{background:var(--light);padding:12px;border-radius:8px;font-size:14px}
+.weeksum b{font-size:17px}
+#receipt{background:#103c34;color:#fffdf1;position:relative;border:0;padding-bottom:29px;margin-bottom:23px}
+#receipt:after{content:"";position:absolute;bottom:-6px;left:15px;right:15px;height:8px;background:linear-gradient(135deg,#103c34 50%,transparent 51%) 0 0/14px 10px repeat-x,linear-gradient(225deg,#103c34 50%,transparent 51%) 0 0/14px 10px repeat-x}
+#receipt .kicker{color:#f3b577}
+#receipt h2{font-size:25px;margin-top:6px}
+#receipt p{color:#c3d9cd;font-size:14px}
+.check{padding:17px 0;border-top:1px dashed #598176}
+.check:first-of-type{margin-top:18px}
+.check strong{display:block;font-size:clamp(25px,3vw,33px);line-height:1.5;overflow-wrap:anywhere}
+.check .flag{color:#ffb470}
+.check .muted{font-size:20px;color:#d4dfda;margin:5px 0}
+.check .ok{color:#b6e7cc}
+#summarytext{border-top:1px solid #598176;padding-top:13px}
+textarea{height:235px;font-size:15px;line-height:1.65;resize:vertical;margin:14px 0}
+.tools{justify-content:flex-start;gap:8px}
+.tabs{margin-top:16px}
+.tabs button[aria-pressed=true]{background:#e3ecdf;border-color:#538272}
+#message{min-height:1.6em;color:var(--orange);font-size:14px;margin-top:8px}
+footer{border-top:1px solid #bcc5b8;padding-top:18px}
+footer b{color:var(--ink)}
+@media(max-width:830px){.layout{grid-template-columns:1fr;gap:0}main{max-width:640px}.hero{padding-top:24px}}
+@media(max-width:490px){main{width:92%}.brand{font-size:15px}.tools{gap:6px}button{padding:8px 11px;font-size:14px}.grid{gap:12px 9px}label{font-size:14px}.weekline{gap:6px}.cap{gap:6px}input{padding:9px}input[type=date]{padding:5px;font-size:14px}.hero p{font-size:15px}.weekline output{font-size:13px}.note{font-size:13px}}
+@media(max-width:360px){.grid{grid-template-columns:1fr}.weekline{grid-template-columns:1fr 1fr}.weekline output{grid-column:1/-1;text-align:left}}
+@media print{header,.tools,button,textarea,#message{display:none}.layout{display:block}#receipt,#receipt p,#receipt strong{color:#123!important;background:#fff}.card{break-inside:avoid}}
+
+.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.row{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;align-items:center;margin-top:9px}
+.single .row{grid-template-columns:1.4fr 2fr}
+.single .row>*:nth-child(3){display:none}
+.row small{display:block;color:var(--hint);font-size:12px;line-height:1.3;font-weight:400}
+.row strong{font-size:14px}.row input{height:42px;margin:0;padding:5px 8px;text-align:right;font-size:16px}
+.row input[type=date]{font-size:13px;padding:2px}
+.row div{min-width:0}
+.line{margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line);font-weight:750;color:var(--orange)}
+.output{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 0}
+.output:has(>:only-child){grid-template-columns:1fr}
+.output strong{display:block;font-size:clamp(23px,2.4vw,32px);line-height:1.35;overflow-wrap:anywhere}
+.output b{color:#b6e7cc}.output .hot{color:#ffbc86}
+.results table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;table-layout:fixed}
+th,td{border-bottom:1px solid var(--line);padding:9px 2px;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left}
+.results tr.pick{background:#e9efe4}
+.results tr:last-child td{border-bottom:none}
+details{margin-top:15px}summary{cursor:pointer;font-weight:700}
+#receipt button{color:#f3f8f2;padding:5px 12px;min-height:37px}
+#receipt button[aria-pressed=true],#receipt button:hover{background:#f9d5b4;color:#103c34}
+#receipt .tools{margin:14px 0 0}
+#receipt .details{font-size:14px;padding:13px 0 0;border-top:1px dashed #719284}
+#receipt .details p{margin:8px 0}
+#receipt .details strong{color:#fff}
+#issue{color:var(--orange);font-size:14px}
+#columns{position:sticky;top:0;background:var(--paper);padding:8px 0;z-index:2;border-bottom:1px solid var(--line)}
+#columns b{text-align:center}
+@media(max-width:920px){.layout{grid-template-columns:1fr}main{max-width:650px}}
+@media(max-width:520px){.row{grid-template-columns:1.14fr 1fr 1fr;gap:6px}
+.row small{font-size:11px}.row input[type=date]{font-size:11px}
+.output{gap:7px}.results table{font-size:13px}.row strong{font-size:13px}.row input{padding:4px}#receipt .output p{font-size:13px}}
+</style></head>
+<body><main>
+<header><div class="brand"><span class="logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM8 7h8M8 11h8M8 15h4"/></svg></span>SWT 决策指南</div><div class="tools"><button id="demo">载入虚构样例</button><button id="clear">清空全部</button></div></header>
+<div class="hero"><div class="kicker">FIELD NOTES &nbsp; / &nbsp; OFFER BUDGET</div>
+<div class="spread"><h1>这份工作能攒下多少？</h1><span class="badge" id="badge">虚构样例 · 可编辑</span></div>
+<p>对比三种工时下的最终结余，再看第一笔工资到手前和全程各缺多少钱。只在本页计算，不输入个人资料，刷新后恢复虚构样例。</p></div>
+<div class="layout">
+<section class="card" id="editor"><div class="spread"><h2><span>01</span>填写岗位条件</h2><div class="tools tabs" id="count"><button data-count="1">一份</button><button data-count="2">对比两份</button></div></div>
+<p class="hint">金额均为美元。明确没有填 0，未知请保留空白。首周第一天记作第 1 天。日期选填，仅用于把日序换成日历日期。</p>
+<div class="row" id="columns"><div>项目 · USD</div><b>Offer A</b><b>Offer B</b></div>
+<div id="fields"></div>
+<div class="line">保存这组假设</div><div class="tools"><button id="save" class="primary">下载预算 JSON</button><a href="#result">查看计算结果 ↓</a></div>
+<p id="issue" role="status"></p>
+<p class="hint">导出岗位 A / B 的预算参数和日序，日历日期留在本页。可用 <code>python3 scripts/money.py plan offers.json</code> 复算。</p></section>
+<div class="results" id="result"><section class="card" id="receipt">
+<div class="kicker">02 &nbsp; / &nbsp; CASH FLOW</div><h2>结余与周转</h2>
+<div class="tools" id="modes"><button data-mode="0">低工时</button><button data-mode="1">中工时</button><button data-mode="2">高工时</button></div>
+<div id="report" aria-live="polite"></div></section>
+<section class="card"><h2><span>03</span>工时改变后，谁更划算？</h2><p class="hint">每种情景按最终净结余从高到低排列。周转缺口已扣除手头现金。</p><div id="ranking"></div></section>
+<section class="card"><h2><span>04</span>钱在哪一天进出？</h2><p class="hint">点击岗位查看当前情景。累计收支从零算起，不包含自有现金。负数表示当日需垫付。</p><div id="dates"></div></section>
+<section class="card"><h2>计算口径</h2>
+<p class="hint">第 0 天支付不可退费用和押金，每周首日付当周生活费，无薪周照付。最后一周结束次日付全部旅行费。退押金仅在填写的到账日计入一次。</p>
+<p class="hint">同日先付后收。首个计薪周期没有工资时首薪顺延，尾段不足一个周期仍按下一常规发薪日入账。持续回本指此后累计收支不再为负。没有工资时首薪前按全程计算。</p>
+<p class="hint">按统一时薪和自填预扣比例模拟，不判断税负，不另算小费或加班溢价。追平工时固定对方净结余及其余条件，向上取至 0.01 小时，须核实实际排班。</p></section></div></div>
+<footer><b>SWT 决策指南</b>　离线预算工具 · 所有演示数字均为虚构。预算无法保证工时或收入。</footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const demo=
+{
+  "offers": [
+    {
+      "name": "A", "weeks": 10, "unpaid_weeks": [1], "hours": [24, 32, 40],
+      "hourly_rate": 16, "withhold_pct": 12, "upfront": 1500,
+      "deposit": 200, "refund": 180, "refund_day": 80,
+      "rent": 120, "food": 65, "transport": 15, "other": 10,
+      "travel": 350, "opening_cash": 2000,
+      "first_pay_day": 18, "pay_every_weeks": 2
+    },
+    {
+      "name": "B", "weeks": 10, "unpaid_weeks": [], "hours": [22, 29, 34],
+      "hourly_rate": 17, "withhold_pct": 12, "upfront": 1500,
+      "deposit": 100, "refund": 100, "refund_day": 72,
+      "rent": 145, "food": 70, "transport": 15, "other": 5,
+      "travel": 350, "opening_cash": 2000,
+      "first_pay_day": 12, "pay_every_weeks": 1
+    }
+  ]
+}
+;
+const fields=[
+'收入和工时',
+['start','首周开始日','Start · 选填'],['weeks','总周数','Weeks'],['unpaid_weeks','无薪周次','Unpaid weeks'],
+'无薪周填周次，例如 1,5。没有填 0。低、中、高是每个有薪周的平均工时。',
+['low','低工时','Low · h/week'],['mid','中工时','Mid · h/week'],['high','高工时','High · h/week'],['hourly_rate','税前时薪','Rate · $/h'],['withhold_pct','预扣比例 %','Withholding %'],
+'发薪和周转',
+['pay_every_weeks','每几周发薪','Pay cycle · 周'],['first_pay_day','首次计划发薪','Payday · 第几天'],['opening_cash','可用现金','Cash · 支付前'],
+'出发和押金',
+['upfront','不可退费用','Upfront · 含机票'],['deposit','支付押金','Deposit'],['refund','预计退回','Refund'],['refund_day','退还到账日','Refund · 第几天'],
+'退还额为 0 时，退还到账日可留空。退还条件不明时可先模拟不退的情况。',
+'生活与旅行',
+['rent','每周住宿','Rent'],['food','每周餐饮','Food'],['transport','每周交通','Transport'],['other','每周其他','Other'],['travel','旅行总额','Travel']];
+const names=['A','B'],modes=['低','中','高'],hourKeys=['low','mid','high'];
+const limits={weeks:52,first_pay_day:730,pay_every_weeks:52,refund_day:1460};
+let count=2,mode=1,examples=true,offers=[];
+$('fields').innerHTML=fields.map(f=>typeof f==='string'?f.length>12?'<p class="hint">'+f+'</p>':'<div class="line">'+f+'</div>':
+'<div class="row"><div><strong>'+f[1]+'</strong><small>'+f[2]+'</small></div>'+names.map(n=>'<input autocomplete="off" id="'+n+'_'+f[0]+'" aria-label="'+n+' '+f[1]+'" '+(f[0]==='start'?'type="date" min="1900-01-01" max="2200-12-31"':'inputmode="'+(f[0]==='unpaid_weeks'?'text':'decimal')+'"')+'>' ).join('')+'</div>').join('');
+function load(useDemo){
+ examples=useDemo;
+ demo.offers.forEach(o=>fields.filter(Array.isArray).forEach(([k])=>{
+ const i=hourKeys.indexOf(k),v=k==='unpaid_weeks'?o[k].join(',')||'0':i<0?o[k]:o.hours[i];
+ $(o.name+'_'+k).value=useDemo?(v??''):'';
+ }));
+ mode=1; render();
+}
+function parse(name,errors){
+ const o={name,hours:[]};
+ const fail=(k,why)=>{$(name+'_'+k).setAttribute('aria-invalid','true');errors.push(name+' · '+fields.find(f=>f[0]===k)[1]+why)};
+ for(const f of fields.filter(Array.isArray)){
+  const k=f[0],input=$(name+'_'+k),s=input.value.trim(),n=Number(s);
+  if(k==='start'){if(!input.validity.valid)fail(k,'请填写有效日期');continue}
+  if(k==='refund_day'&&o.refund===0&&!s)continue;
+  if(!s){fail(k,'还没填');continue}
+  if(k==='unpaid_weeks'){
+   const a=s==='0'?[]:s.split(/[,，]/).map(x=>x.trim());
+   if(a.some(x=>!/^\d+$/.test(x)||+x<1||+x>o.weeks)||new Set(a.map(Number)).size!==a.length||a.length>=o.weeks)fail(k,'有误，须保留至少一周有薪工作');
+   o[k]=a.map(Number);continue
+  }
+  if(limits[k]){
+   if(!/^\d+$/.test(s)||n<1||n>limits[k])fail(k,'需填 1 至 '+limits[k]+' 的整数');
+  }else if(!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(s)||n>1e7)fail(k,'需为非负数字，最多两位小数');
+  else if(k==='hourly_rate'&&!n)fail(k,'需大于 0');
+  else if(k==='withhold_pct'&&n>=100)fail(k,'需小于 100');
+  if(hourKeys.includes(k)){if(n>168||n<o.hours.at(-1))fail(k,'需从低到高排列且不超过 168');o.hours.push(n)}
+  else o[k]=n;
+ }
+ if(o.refund>o.deposit)fail('refund','不能超过押金');
+ if(o.first_pay_day<7*Math.min(o.weeks,o.pay_every_weeks))fail('first_pay_day','不能早于首个周期结束');
+ return o;
+}
+const c=x=>Math.round(x*100),usd=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function date(name,d){
+ if(d===null)return '无';
+ let start=$(name+'_start').value;
+ if(!start)return '第 '+d+' 天';
+ const t=new Date(start+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+d-1);
+ return t.toISOString().slice(0,10);
+}
+function calc(o,i){
+ let name=o.name,h=o.hours[i],rate=BigInt(c(o.hourly_rate))*BigInt(10000-c(o.withhold_pct)),paid=0,wage=0,first=null;
+ const weekly=['rent','food','transport','other'].reduce((s,k)=>s+c(o[k]),0),p=o.pay_every_weeks;
+ const events=new Map();
+ function add(d,out,inc,what){
+  const e=events.get(d)||{d,out:0,inc:0,why:[]};
+  e.out+=out;e.inc+=inc;e.why.push(what);events.set(d,e)
+ }
+ add(0,c(o.upfront)+c(o.deposit),0,'前期及押金');
+ add(o.weeks*7+1,c(o.travel),0,'旅行');
+ if(o.refund)add(o.refund_day,0,c(o.refund),'退押金');
+ for(let w=1;w<=o.weeks;w++){
+  add((w-1)*7+1,weekly,0,'周费');
+  if(!o.unpaid_weeks.includes(w))paid++;
+  if(w%p===0||w===o.weeks){
+   const d=o.first_pay_day+Math.floor((w-1)/p)*7*p;
+   const cumulative=Number((rate*BigInt(c(h)*paid)+500000n)/1000000n);
+   if(cumulative>wage){first??=d;add(d,0,cumulative-wage,'工资')}
+   wage=cumulative;
+  }
+ }
+ let net=0,peak=0,pre=0,back=0;
+ const rows=[...events.values()].sort((a,b)=>a.d-b.d);
+ for(const e of rows){
+  net-=e.out;peak=Math.max(peak,-net);e.low=net;
+  if(first===null||e.d<=first)pre=Math.max(pre,-net);
+  if(net<0)back=null;
+  net+=e.inc;e.net=net;if(net>=0&&back===null)back=e.d;
+ }
+ const unit=rate*BigInt(paid);
+ const need=goal=>(Number((BigInt(Math.max(0,wage-net+goal))*1000000n+unit-1n)/unit)/100).toFixed(2);
+ return {name,h,rows,first,peak,pre,back,wage,net,need,gap:Math.max(0,peak-c(o.opening_cash)),early:Math.max(0,pre-c(o.opening_cash))}
+}
+function render(){
+ $('editor').classList.toggle('single',count===1);
+ document.querySelectorAll('[data-count]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.count===count));
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===mode));
+ document.querySelectorAll('input').forEach(el=>el.removeAttribute('aria-invalid'));
+ const errors=[];
+ offers=names.slice(0,count).map(n=>parse(n,errors));
+ $('save').disabled=!!errors.length;
+ $('badge').textContent=examples?'包含虚构样例 · 可编辑':'自主填写 · 仅本页';
+ $('issue').textContent=errors.length?errors[0]+'。请检查标出的输入项。':'';
+ if(errors.length){
+  $('report').innerHTML='<br><p>'+errors[0]+'。补齐后自动更新。</p>';
+  $('ranking').textContent=$('dates').textContent='等待补齐数据';return;
+ }
+ const all=modes.map((_,i)=>offers.map(o=>calc(o,i)).sort((a,b)=>b.net-a.net));
+ const rs=all[mode],a=rs[0],b=rs[1];
+ const lead=b?(a.net===b.net?'两份净结余相同':a.name+' 比 '+b.name+' 多留 '+usd(a.net-b.net)):'单份岗位 · '+modes[mode]+'工时';
+ $('report').innerHTML='<div class="output">'+rs.map(r=>`<div><p>Offer ${r.name} · 每周 ${r.h} h</p><strong class="${r.net<0?'hot':''}">${usd(r.net)}</strong><p>最终净结余</p><br><p>首薪前缺口</p><b class="${r.early?'hot':''}">${usd(r.early)}</b><p>全程最大缺口</p><b class="${r.gap?'hot':''}">${usd(r.gap)}</b></div>`).join('')+'</div><div class="details"><strong>'+lead+'</strong>'+rs.map(r=>`<p><strong>${r.name}</strong> · 到手工资 ${usd(r.wage)}，全程需备 ${usd(r.peak)}<br>首薪 ${date(r.name,r.first)} · 持续回本 ${date(r.name,r.back)}<br>回本需每周 ${r.need(0)} 小时</p>`).join('')+(b?`<p>固定 ${a.name} 条件，${b.name} 追平需每周 ${b.need(a.net)} 小时。</p>`:'')+'</div>';
+ $('ranking').innerHTML='<table><thead><tr><th>工时</th><th>岗位</th><th>净结余</th><th>最大缺口</th></tr></thead><tbody>'+all.map((rows,i)=>rows.map(r=>`<tr class="${i===mode?'pick':''}"><td>${modes[i]} · ${r.h}h</td><td>${r.name}</td><td class="${r.net<0?'warn':''}">${usd(r.net)}</td><td>${usd(r.gap)}</td></tr>`).join('')).join('')+'</tbody></table>';
+ const opened=[...$('dates').querySelectorAll('details[open]')].map(d=>d.dataset.name);
+ $('dates').innerHTML=rs.map(r=>`<details data-name="${r.name}" ${opened.includes(r.name)?'open':''}><summary>Offer ${r.name} · ${modes[mode]}工时</summary><p class="hint">首薪前需备 ${usd(r.pre)}。同日先扣支出，表中累计为当日结算后金额。</p><table><thead><tr><th>日期与事项</th><th>支出</th><th>到账</th><th>累计</th></tr></thead><tbody>${r.rows.map(e=>`<tr><td>${date(r.name,e.d)}<br><small>${e.why.join(' / ')}</small></td><td>${usd(e.out)}</td><td>${usd(e.inc)}</td><td>${usd(e.net)}</td></tr>`).join('')}</tbody></table></details>`).join('');
+}
+$('fields').addEventListener('input',render);
+document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;render()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;render()});
+$('demo').onclick=()=>{count=2;load(true)};
+$('clear').onclick=()=>load(false);
+$('save').onclick=()=>{
+ render();if($('save').disabled)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify({offers},null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='offers.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+load(true);
+</script></body></html>

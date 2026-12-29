@@ -1,0 +1,13 @@
+<div id="busWidget" class="calc">
+<h3>下班能否赶上末班车？</h3>
+<p class="small">本地时间 · 虚构演示。按同一时区填写，遇夏令时切换需另核。</p>
+<div><label>排班结束<input type="datetime-local" id="shiftEnd" value="2027-07-02T23:30"></label><label>末班发车<input type="datetime-local" id="lastBus" value="2027-07-03T00:10"></label><label>打烊收尾（分）<input id="closeMin" type="number" min="0" max="720" value="15"></label><label>步行（分）<input id="walkMin" type="number" min="0" max="720" value="12"></label><label>想提前候车（分）<input id="beforeMin" type="number" min="0" max="720" value="5"></label><label>额外延误（分）<input id="delayMin" type="number" min="0" max="720" value="10"></label></div>
+<p id="busAnswer" role="status"></p>
+</div>
+<hr>
+<div id="calendarWidget" class="calc">
+<h3>有几天能和岗位要求对上？</h3>
+<p class="small">日期交集演示，只有首行引用下文 2027 年 China 窗口。其余为虚构或留空。可按自己的情况替换；未知的一行请两端都留空。</p>
+<div id="daysInput"></div>
+<p id="dateAnswer" role="status"></p><small>含首尾日，仅作时间规划。另核四个月限制、个人身份、官方日期和 Sponsor 确认。日历天数不等于工作天数。</small>
+</div>

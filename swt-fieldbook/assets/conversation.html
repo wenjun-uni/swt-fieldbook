@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>英语会话练习 · SWT 决策指南</title>
+<style>
+:root{color-scheme:light;--ink:#113e37;--text:#173e37;--line:#dedfd2;--hint:#516861;--paper:#fffdf6;--orange:#aa4313;--light:#eff2e9}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e6;color:var(--text);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;width:93%;margin:auto;padding-bottom:44px}
+header,.spread,.tools,.cap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:22px 0 17px;border-bottom:1px solid #bcc5b8}
+.brand{display:flex;align-items:center;gap:10px;font-weight:780;letter-spacing:1px}
+.logo{display:grid;place-items:center;width:36px;height:36px;background:var(--ink);border-radius:10px;color:#ffd2a6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #9eafa2;padding:9px 15px;font-weight:680;background:transparent;border-radius:9px;min-height:43px;font-size:15px}
+button:hover{background:#e4eadd}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover{background:#25574c}
+button:disabled{opacity:.53;cursor:default}
+:focus-visible{outline:3px solid #da722c;outline-offset:3px}
+h1,h2,p,h3{margin:0}
+.hero{padding:30px 0 23px}
+.kicker{color:var(--orange);font:700 12px/1.6 ui-monospace,monospace;letter-spacing:2.2px}
+h1{font-size:clamp(35px,5vw,56px);letter-spacing:-1.5px;line-height:1.3;margin:4px 0 8px;font-family:Georgia,"Songti SC","STSong",serif}
+.hero p{color:var(--hint);max-width:680px}
+.badge{padding:7px 12px;background:#ffe3c9;color:#913709;font-size:14px;border-radius:7px;font-weight:700}
+.badge.own{background:#dcebe1;color:#235848}
+.layout{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:21px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(17px,2.6vw,30px);margin-bottom:18px}
+h2{font-size:21px;line-height:1.4;letter-spacing:-.35px}
+h2 span{font:700 13px ui-monospace,monospace;color:var(--orange);margin-right:12px}
+.hint,.note,footer{color:var(--hint);font-size:14px;line-height:1.65}
+.hint{margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;row-gap:14px;margin:17px 0 0}
+label{font-size:15px;display:block;font-weight:620;min-width:0}
+input,select,textarea{display:block;width:100%;min-width:0;border:1px solid #c2cbbe;border-radius:8px;margin-top:5px;background:#fff;padding:10px 11px;font-size:17px;line-height:1.4;font-weight:500}
+input,select{height:48px}
+input[type=date]{font-size:15px}
+input[aria-invalid=true]{border:2px solid #b53f08;background:#fff0df}
+input::placeholder{color:#79847f;font-size:15px}
+.weekline{display:grid;grid-template-columns:minmax(92px,1fr) minmax(77px,.85fr) minmax(74px,1fr);gap:10px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
+.weekline small{display:block;font-size:12px;color:var(--hint);font-weight:500}
+.weekline input{margin:0;text-align:right}.weekline .part{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--hint);cursor:pointer;margin-top:3px}.part input{width:15px;height:15px;accent-color:var(--ink)}
+.weekline output{text-align:right;font-size:14px}
+.warn{color:var(--orange);font-weight:700}
+#rows{margin-top:18px}
+.weeksum{background:var(--light);padding:12px;border-radius:8px;font-size:14px}
+.weeksum b{font-size:17px}
+#receipt{background:#103c34;color:#fffdf1;position:relative;border:0;padding-bottom:29px;margin-bottom:23px}
+#receipt:after{content:"";position:absolute;bottom:-6px;left:15px;right:15px;height:8px;background:linear-gradient(135deg,#103c34 50%,transparent 51%) 0 0/14px 10px repeat-x,linear-gradient(225deg,#103c34 50%,transparent 51%) 0 0/14px 10px repeat-x}
+#receipt .kicker{color:#f3b577}
+#receipt h2{font-size:25px;margin-top:6px}
+#receipt p{color:#c3d9cd;font-size:14px}
+.check{padding:17px 0;border-top:1px dashed #598176}
+.check:first-of-type{margin-top:18px}
+.check strong{display:block;font-size:clamp(25px,3vw,33px);line-height:1.5;overflow-wrap:anywhere}
+.check .flag{color:#ffb470}
+.check .muted{font-size:20px;color:#d4dfda;margin:5px 0}
+.check .ok{color:#b6e7cc}
+#summarytext{border-top:1px solid #598176;padding-top:13px}
+textarea{height:235px;font-size:15px;line-height:1.65;resize:vertical;margin:14px 0}
+.tools{justify-content:flex-start;gap:8px}
+.tabs{margin-top:16px}
+.tabs button[aria-pressed=true]{background:#e3ecdf;border-color:#538272}
+#message{min-height:1.6em;color:var(--orange);font-size:14px;margin-top:8px}
+footer{border-top:1px solid #bcc5b8;padding-top:18px}
+footer b{color:var(--ink)}
+@media(max-width:830px){.layout{grid-template-columns:1fr;gap:0}main{max-width:640px}.hero{padding-top:24px}}
+@media(max-width:490px){main{width:92%}.brand{font-size:15px}.tools{gap:6px}button{padding:8px 11px;font-size:14px}.grid{gap:12px 9px}label{font-size:14px}.weekline{gap:6px}.cap{gap:6px}input{padding:9px}input[type=date]{padding:5px;font-size:14px}.hero p{font-size:15px}.weekline output{font-size:13px}.note{font-size:13px}}
+@media(max-width:360px){.grid{grid-template-columns:1fr}.weekline{grid-template-columns:1fr 1fr}.weekline output{grid-column:1/-1;text-align:left}}
+@media print{header,.tools,button,textarea,#message{display:none}.layout{display:block}#receipt,#receipt p,#receipt strong{color:#123!important;background:#fff}.card{break-inside:avoid}}
+
+[hidden]{display:none!important}body{overflow-wrap:anywhere}
+.hero{padding:23px 0}.hero h1{font-size:clamp(32px,5vw,48px)}
+#receipt h2{font:500 clamp(23px,2.4vw,30px)/1.32 Georgia,serif;margin:12px 0 20px}
+#receipt button{color:#fff;border-color:#7eaea0}#receipt button:hover{background:#305b50}
+#receipt #follow{border-top:1px dashed #76958b;margin-top:20px;padding-top:16px}
+#receipt #follow h2{font-size:23px}
+#scene{margin:0 0 15px}#scene button[aria-pressed=true]{background:#113e37;color:white}
+#speechMsg,#recMsg{min-height:0;margin:7px 0}
+textarea{height:120px;resize:vertical}audio{width:100%;display:block;margin-top:9px}
+#rec.on{background:#8f3810;color:white}progress{width:100%;height:14px;accent-color:var(--ink)}
+#checks label{display:flex;align-items:flex-start;gap:10px;font-weight:480;padding:10px 0;border-bottom:1px solid var(--line)}
+#checks input{width:19px;height:19px;flex-shrink:0;accent-color:var(--ink);margin-top:3px}
+#checks{margin:10px 0 14px}#status{font-size:14px;margin-top:8px;color:var(--orange)}
+#list{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}
+#list button{padding:4px;font-size:13px;min-height:35px}
+#list .done{background:#dbe9db}#list [aria-current=true]{border:2px solid var(--ink)}
+.steps{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+#foot{margin-top:10px}#stats{margin:10px 0}#followGo{margin-top:10px}
+@media(max-width:480px){#list{grid-template-columns:repeat(5,minmax(0,1fr))}.card{padding:16px}#receipt h2{font-size:23px}}
+</style></head>
+<body><main>
+<header><div class="brand"><span class="logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM8 7h8M8 11h8M8 15h4"/></svg></span>SWT 决策指南</div><div class="tools"><button id="export">导出自评清单</button><button id="wipe">清空练习</button></div></header>
+<div class="hero"><div class="kicker">FIELD NOTES &nbsp; / &nbsp; SPEAKING LAB</div>
+<div class="spread"><h1>用英语把事情说清楚</h1><span class="badge">52 题 · 离线练习</span></div>
+<p>先用自己的经历回答，再接一句追问，最后重说一遍。只评表达行为，不预测签证或录用结果。练习请用代称，别填证件号、住址或联系方式。</p></div>
+<div class="tools" id="scene"></div>
+<div class="layout"><div>
+<section class="card" id="receipt">
+<div class="spread"><div id="where" class="kicker"></div><button id="random">随机抽题</button></div>
+<h2 lang="en" id="question"></h2><div class="tools"><button id="speak">朗读英文</button><button id="slow">慢速朗读</button><button id="quiet">停止朗读</button></div>
+<div id="follow" hidden><div class="kicker">FOLLOW-UP &nbsp; / &nbsp; 追问</div><h2 lang="en" id="followText"></h2><button id="speakMore">朗读追问</button></div>
+<p id="speechMsg" role="status"></p></section>
+<section class="card">
+<h2><span>01</span>先回答，再补充</h2>
+<p class="hint">可直接开口、录音回听，或写下答案。录音每次最长 90 秒。切题会删除本题录音与草稿，只保留已保存的自评。</p>
+<label for="first" class="hint">初答 · First take</label><textarea id="first" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="先直接回答，再补一个能说明问题的细节。"></textarea>
+<div class="tools"><button id="rec">录制初答</button><button id="erase">删除录音</button></div>
+<p class="hint" id="recMsg" role="status"></p>
+<div id="players"></div>
+<button class="primary" id="followGo">查看追问，准备复答</button>
+<div id="second" hidden class="steps"><h2><span>02</span>接住追问</h2><p id="repeat" lang="en"></p><p id="tip" class="hint"></p>
+<label for="retry" class="hint">复答 · Second take</label><textarea id="retry" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="保留关键事实，回答追问，删去一处冗长表达。"></textarea>
+<div class="tools"><button id="again">录制复答</button><button id="goto">去自评</button></div><p class="hint" id="recMsg2" role="status"></p><div id="player2"></div></div>
+</section></div><div>
+<section class="card"><h2 id="self" tabindex="-1"><span>03</span>这次做到了哪些？</h2>
+<div id="lock" class="hint">完成初答后点击「查看追问」，再对照两次回答勾选。没有做到的留空，之后可重练。</div>
+<div id="evaluation" hidden><div id="checks"></div>
+<button id="save" class="primary">保存本题自评</button></div>
+<div id="status" role="status"></div>
+<div class="tools steps"><button id="prev">上一题</button><button id="next">下一题 →</button><button id="gap">下道未评题</button></div></section>
+<section class="card"><div class="spread"><h2>练习进度</h2><b id="total"></b></div><progress id="meter" max="52" value="0"></progress><div id="stats" class="hint"></div><div id="list"></div>
+<p class="hint">绿色表示已保存自评，深色边框为当前题。进度只在本页内存中，刷新即清空。导出文件仅含题号、场景、行为自评与待练项。</p></section>
+<section class="card"><h2>声音留在设备上</h2><p class="hint">仅点击录制后请求麦克风权限。停止或切题会释放设备。只能调用系统标为本地的英语朗读语音。没有可用语音或麦克风时，请改用文字。页面不上传材料，不做语音识别。</p></section>
+</div></div><footer>SWT 决策指南　·　虚构情境练习。面谈请如实作答，拿不准的事项先核实。</footer></main>
+<script>
+'use strict';
+const bank=`
+Which part of this position interests you most?|What would you like to learn during your first week?|把一项具体职责连到一项学习目标
+Tell me about a time you helped a frustrated customer.|What did you say first, and how did they respond?|复述自己的一句话和对方的反应
+What dates can you commit to working here?|Which of those dates still needs confirmation?|区分确定日期和待确认日期
+How would you get here for a 6 a.m. shift?|What if the first bus arrived at 6:15?|说出到岗时间以及交通中断时的联系办法
+You have three tables waiting and a phone ringing. What do you do first?|How will you let the other customers know you noticed them?|给出处理顺序并照顾等待者
+Tell me about a task you learned by watching someone.|How did you check that you could do it on your own?|描述观察、试做和核对的过程
+What would you do if your cash drawer came up short?|What information would you bring to your supervisor?|区分已发现的差额和未查明的原因
+How do you handle a repetitive task during a long shift?|How would you notice if your accuracy was slipping?|举出一种能发现遗漏的检查动作
+Describe a time you disagreed with a teammate.|What part of their suggestion did you end up using?|说明不同意见和自己的具体调整
+How would you explain our menu to a first-time visitor?|What would you do if you were unsure about an ingredient?|给出简短介绍并说明如何核实未知成分
+Tell me about a mistake you caught before it affected someone else.|What changed in your routine afterward?|讲清错误、纠正和后续预防
+Which kinds of shifts are you available for?|How much notice would you need to change a shift?|明确可上班时段和换班限制
+What would you like to ask me about our offer?|How would you clarify the difference between typical and guaranteed hours?|主动区分平均工时与书面保证
+What does cultural exchange mean to you personally?|What could you share with a coworker during a break?|用生活细节说明一项双向交流
+Walk me through your arrival plan.|Who would you contact if your flight landed a day late?|说明抵达顺序和延误联系安排
+How will you keep track of messages from your sponsor?|What would you do if you lost access to your usual email?|说明查看频率和备用联络方式
+What do you know about your housing arrangement?|Which charge do you still need in writing?|区分已确认租金与待查收费
+How are you preparing for the time before your first paycheck?|Which cost would change your plan the most?|区分现有预算和潜在缺口
+Suppose your actual job duties differ from the description. How would you explain the problem?|Which specific tasks would you compare?|对比一项原约定与实际任务
+How would you ask about a second job opportunity?|What would you need to verify before agreeing to start?|先说明意向再向项目方核实要求
+Your housing address changes unexpectedly. What would you ask us?|How would you check that we received your update?|说明变更内容并请求确认收悉
+How would you make friends outside your workplace?|How would you find an activity that fits a changing schedule?|说明一个实际渠道和可行时间
+What would you do if a roommate repeatedly disturbed your sleep?|How could you describe the impact without blaming them?|描述频次和实际影响并提出具体请求
+A promised ride to work stops running. What would you tell your sponsor?|Which dates and shifts are affected?|说明原安排、变化和受影响班次
+How would you report a recurring issue at your placement?|What have you already tried to resolve it?|按时间顺序列事实和已采取的行动
+What would you like us to clarify before departure?|Where would you keep a copy of our reply?|提出单一明确问题并说明如何留存答复
+What is the purpose of your trip to the United States?|How does this program fit into your school break?|把真实目的与学校假期对应
+What are you studying at the moment?|What is one class you took recently?|说清专业和真实课程内容
+Where will you work during the program?|How did you learn about that employer?|说清岗位所在城镇和获取信息的渠道
+What will a normal day at your job look like?|Which tasks are listed in your offer?|只用已确认职责描述工作
+Who is arranging your exchange program?|How is that organization different from your employer?|说明两个角色及各自职责
+How do you plan to pay for your trip?|Which costs have you already covered?|区分经费来源、已付款和待付款
+What are your plans after the program ends?|Is there a specific commitment on your calendar?|依据真实安排说明后续计划，避免虚构承诺
+Why did you choose this location?|What do you know about the community there?|用一条已查证的当地信息解释选择
+How did you prepare for this interview?|Which detail did you double-check in your documents?|列举一个主动核对的字段
+Where do you expect to stay during your program?|Has that accommodation been confirmed yet?|区分住宿意向和已确认安排
+Have you traveled outside your home country before?|What helped you prepare for that trip or for this first one?|根据真实旅行经历作答，无经历也能说明准备
+What do you hope to experience outside of work?|How would you fit that around your work schedule?|结合时间限制描述一个交流活动
+Can you explain the dates of your program?|If two documents showed different dates, how would you clarify that?|分清文件日期和个人打算，指出待核实之处
+Your manager gives you instructions you cannot hear. What do you say?|How would you repeat back the last two steps?|请求重述并复述下一步
+A guest says their order is wrong. How do you respond?|What will you ask before requesting a replacement?|核对订单与顾客想要的解决方式
+Your coworker asks you to cover a shift you cannot take. What do you say?|What alternative can you offer without promising too much?|礼貌说明限制并提出可行替代
+Your timecard is missing a shift. How do you raise it?|What record could help confirm the hours?|给出班次起止时间和可核对的记录
+A customer asks whether a product contains nuts. You are unsure. What do you say?|Who can help you verify the information?|明确不确定并提出核查途径
+You notice water on the lobby floor. How would you alert a teammate?|How would you describe the exact location?|用地标准确描述位置和需要的协助
+Your paycheck includes an unfamiliar deduction. How do you ask about it?|How would you request a written breakdown?|说清工资周期和扣款项并索取明细
+Your bus is delayed and you may be late. What message would you send?|When will you give the next update?|区分估计到达时间和下次通知时间
+A guest asks for directions to the nearest bus stop. What do you say?|How do you check which direction they need?|确认目的地再给分步指引
+Your supervisor asks you to use unfamiliar equipment. What do you say?|How would you request a demonstration before starting?|明确尚未掌握并请求先示范
+You need to hand over an unfinished task. What do you tell the next shift?|What still needs to be checked before closing?|区分已完成、待办和交接责任
+A customer asks for a refund you cannot authorize. How do you respond?|What will you tell your manager when you bring them over?|说明权限边界并准确转述诉求
+You have not received next week's schedule. How do you ask for it?|How would you confirm the time and location of your first shift?|索取排班表并复述到岗时间地点
+`.trim().split('\n').map(row=>row.split('|'));
+const $=k=>document.getElementById(k),scenes=['雇主面试','Sponsor 沟通','签证面谈','在美工作'];
+const saved=new Map(),players=['players','player2'],buttons=['rec','again'],msgs=['recMsg','recMsg2'],labels=['录制初答','录制复答'];
+let q=0,group=0,token=0,record=null,wait=false,track=null,timer,urls=[];
+const pad=n=>String(n+1).padStart(2,'0');
+const criteria=()=>['第一句直接回应对方的问题',bank[q][2],'复答回应了追问，补充了一条事实或明确了未知项','对比两次回答，删掉了冗句或修正了一处含糊表达'];
+const quiet=()=>window.speechSynthesis?.cancel();
+function speak(part,speed=1){
+ quiet();const msg=$('speechMsg');
+ try{
+ const voice=speechSynthesis.getVoices().find(v=>v.localService===true&&/^en([-_]|$)/i.test(v.lang));
+ if(!voice)throw Error();
+ const text=new SpeechSynthesisUtterance(bank[q][part]);text.lang=voice.lang;text.voice=voice;text.rate=speed;
+ msg.textContent='本机朗读 · '+voice.lang;
+ text.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))msg.textContent='本机朗读暂不可用，请看英文原文练习。'};
+ speechSynthesis.speak(text)
+ }catch{msg.textContent='找不到本机英语语音，请直接阅读题目。'}
+}
+if(window.speechSynthesis)speechSynthesis.getVoices();
+$('speak').onclick=()=>speak(0);$('slow').onclick=()=>speak(0,.76);$('speakMore').onclick=()=>speak(1);$('quiet').onclick=quiet;
+function controls(active=-1){
+ buttons.forEach((id,i)=>{const b=$(id);b.disabled=active!==-1&&active!==i;b.classList.toggle('on',active===i);b.textContent=active===i?(wait?'取消请求':'停止录制'):labels[i]});
+ ['speak','speakMore','slow'].forEach(id=>$(id).disabled=active!==-1)
+}
+function release(s){s?.getTracks().forEach(t=>t.stop())}
+function stop(discard=false){
+ if(discard||wait)++token;
+ clearTimeout(timer);
+ const r=record;record=null;wait=false;
+ try{if(r&&r.state!=='inactive')r.stop()}finally{release(track);track=null;controls()}
+}
+function drop(i){
+ const box=$(players[i]);box.querySelector('audio')?.pause();box.replaceChildren();
+ if(urls[i])URL.revokeObjectURL(urls[i]);urls[i]='';$(msgs[i]).textContent='';
+}
+function clean(){quiet();stop(true);drop(0);drop(1)}
+async function capture(i){
+ const msg=$(msgs[i]);if(wait||record){stop();msg.textContent='录制已停止。';return}
+ quiet();document.querySelectorAll('audio').forEach(a=>a.pause());
+ const id=++token;wait=true;controls(i);msg.textContent='等待本机麦克风许可…';
+ const fail=()=>{if(id!==token)return;stop(true);msg.textContent='无法录音。请检查浏览器权限，或改用文字作答。'};
+ try{
+ if(!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia)throw Error();
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+ if(token!==id){release(stream);return}
+ track=stream;const r=record=new MediaRecorder(stream),parts=[];
+ r.ondataavailable=e=>{if(id===token&&e.data.size)parts.push(e.data)};
+ r.onerror=fail;r.onstop=()=>{
+ if(id!==token)return;
+ release(stream);if(record===r){clearTimeout(timer);record=track=null;controls()}
+ if(!parts.length){msg.textContent='没有录到声音，可改用文字作答。';return}
+ drop(i);const audio=document.createElement('audio');audio.controls=true;
+ audio.src=urls[i]=URL.createObjectURL(new Blob(parts,{type:r.mimeType||parts[0].type}));
+ audio.setAttribute('aria-label',i?'复答回放':'初答回放');$(players[i]).append(audio);
+ msg.textContent='录制完成，点击播放回听。';
+ };
+ r.start();wait=false;controls(i);msg.textContent='正在录制，90 秒后自动停止。';timer=setTimeout(()=>{if(token===id)stop()},90000);
+ }catch{fail()}
+}
+buttons.forEach((b,i)=>$(b).onclick=()=>capture(i));
+$('erase').onclick=clean;
+window.addEventListener('pagehide',clean);
+window.addEventListener('swt-leave',()=>{quiet();if(record||wait)stop();document.querySelectorAll('audio').forEach(a=>a.pause())});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();if(record||wait)stop()}});
+function progress(){
+ $('meter').value=saved.size;$('total').textContent=saved.size+' / '+bank.length;
+ $('stats').textContent=scenes.map((s,i)=>s+' '+Array.from(saved.keys()).filter(k=>Math.floor(k/13)===i).length+'/13').join('　');
+ $('list').replaceChildren();
+ for(let j=group*13;j<group*13+13;j++){
+ const b=document.createElement('button');b.textContent=pad(j);b.className=saved.has(j)?'done':'';b.title=bank[j][0];b.setAttribute('aria-current',j===q);b.setAttribute('aria-label','第 '+pad(j)+' 题 '+(saved.has(j)?'已评':'未评'));b.onclick=()=>go(j);$('list').append(b)
+ }
+ $('export').disabled=!saved.size;$('gap').disabled=saved.size===bank.length;
+}
+function go(j){
+ clean();q=(j+bank.length)%bank.length;group=Math.floor(q/13);
+ $('first').value=$('retry').value=$('speechMsg').textContent='';
+ $('follow').hidden=$('second').hidden=$('evaluation').hidden=true;
+ $('followGo').hidden=$('lock').hidden=false;
+ $('where').textContent=scenes[group]+'　/　'+pad(q%13)+' · 13';
+ $('question').textContent=bank[q][0];$('followText').textContent=$('repeat').textContent=bank[q][1];
+ $('tip').textContent='本题练习重点 · '+bank[q][2];$('status').textContent=saved.has(q)?'已保存过自评，可再次练习。':'';
+ $('checks').replaceChildren();
+ criteria().forEach((item,i)=>{const label=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=saved.get(q)?.[i]?.做到||false;c.onchange=()=>$('status').textContent='修改尚未保存。';label.append(c,item);$('checks').append(label)});
+ [...$('scene').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===group));progress();
+}
+scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{if(i!==group)go(i*13)};$('scene').append(b)});
+$('followGo').onclick=()=>{if(record||wait)stop();$('followGo').hidden=$('lock').hidden=true;$('second').hidden=$('follow').hidden=$('evaluation').hidden=false;$('second').scrollIntoView({block:'nearest'})};
+$('goto').onclick=()=>{if(record||wait)stop();$('self').focus()};
+$('save').onclick=()=>{if(record||wait)stop();const c=[...document.querySelectorAll('#checks input')];const rows=criteria().map((item,i)=>({行为:item,做到:c[i].checked}));saved.set(q,rows);progress();$('status').textContent='已保存 · 本题待练 '+rows.filter(r=>!r.做到).length+' 项。可回到本题修改。'};
+$('prev').onclick=()=>go(group*13+(q%13+12)%13);$('next').onclick=()=>go(group*13+(q+1)%13);
+$('random').onclick=()=>go(group*13+(q+1+Math.floor(Math.random()*12))%13);
+$('gap').onclick=()=>{for(let i=1;i<=bank.length;i++)if(!saved.has((q+i)%bank.length)){go(q+i);break}};
+$('wipe').onclick=()=>{saved.clear();go(0)};
+$('export').onclick=()=>{
+ const checklist=[...saved.keys()].sort((a,b)=>a-b).map(k=>({题号:pad(k),场景:scenes[Math.floor(k/13)],自评:saved.get(k)}));
+ const u=URL.createObjectURL(new Blob([JSON.stringify(checklist,null,2)],{type:'application/json'})),a=document.createElement('a');
+ a.href=u;a.download='swt-self-review.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)
+};
+go(0);
+</script></body></html>
