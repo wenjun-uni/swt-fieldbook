@@ -11,7 +11,7 @@ ORDER_TYPE=r'(?:(?:the|all|incoming|food|guest|customer|drink|meal|merchandise) 
 # A duty must be expressed as an action or appear in an explicit assignment list.
 TASKS = (
     ('welcome', '迎宾与接待', 'welcoming visitors',
-     r'(?:greet|welcom(?:e|ing)|receive|greeting|meet and greet)(?:s)? (?:and (?:welcome|assist|seat) )?(?:all |incoming |our |arriving )?(?:hotel )?(?:guests?|visitors?|customers?|patrons?|clients?)\b'),
+     r'register(?:s|ing)? (?:guests?|visitors?|participants?)\b|(?:greet|welcom(?:e|ing)|receive|greeting|meet and greet)(?:s)? (?:and (?:welcome|assist|seat) )?(?:all |incoming |our |arriving )?(?:hotel )?(?:guests?|visitors?|customers?|patrons?|clients?)\b'),
     ('assist', '协助顾客', 'assisting customers',
      r'(?:assist|help)(?:s|ing)? (?:the |our |all )?(?:customers?|visitors?|guests?|patrons?|clients?)(?=,|$| and | as needed| when needed)'),
     ('advice', '协助选购', 'helping customers select products',
@@ -43,7 +43,7 @@ TASKS = (
     ('stock', '库存管理或补货', 'stocking merchandise',
      r'keep(?:ing)? (?:the )?(?:store|shop|shelves|displays|counter) (?:fully |clean and )?stocked|(?:re-?)?stock(?:ing)? (?:the )?(?:shelves|displays?|merchandise|inventory|products?)|(?:assist(?:ing)? with|help with|take|track|count|manage|monitor|replenish|update|maintain|check|organize|rotate|audit) (?:the |store |daily |product )?(?:stock|inventory)\b'),
     ('front', '前台接待与预订', 'reception and reservations',
-     r'(?:(?:check(?:ing)? (?:in |out )|register(?:s|ing)? )(?:hotel )?guests?|check (?:hotel )?guests? (?:in|out))\b|(?:make|book|process|handling|handle|taking|take|manage|confirm) (?:hotel |room |guest |phone )?(?:reservations?|bookings?)|check[ -]in.{0,8}check[ -]out|reconcile guest folios'),
+     r'(?:(?:check(?:ing)? (?:in |out )(?:hotel )?|register(?:s|ing)? hotel )guests?|check (?:hotel )?guests? (?:in|out))\b|(?:make|book|process|handling|handle|taking|take|manage|confirm) (?:hotel |room |guest |phone )?(?:reservations?|bookings?)|check[ -]in.{0,8}check[ -]out|reconcile guest folios'),
     ('phone', '接听电话', 'handling calls',
      r'(?:answer(?:ing)?|take|transfer|handle) (?:the |incoming |guest |customer |all )?(?:telephones?|phones?)(?: calls?)?|answer(?:ing)? (?:incoming )?calls|wake[ -]?up calls'),
     ('linen', '布草与洗衣', 'laundry and linens',
@@ -253,6 +253,9 @@ def live_actions(line):
         if not match:
             continue
         before=line[:match.start()]
+        if label in ('唱歌或跟唱','舞蹈') and re.search(
+                r'\b(?:lights|aurora(?: borealis)?|birds|waves|shadows|flames|stars|trees) (?:can |sometimes |often |will )?$',before):
+            continue
         if OTHER_ACTOR.search(before) or re.search(
             r'\b(?:guests|customers|visitors|tourists|audience|crowds?|children|fans|spectators|entertainers) (?:[^,;]{0,35})$',before
         ) and not re.search(r'\b(?:you|employees|applicants|staff) (?:must|will|may)\b',before):
@@ -279,7 +282,10 @@ def extract(pages):
         # Carry only an unfinished negative auxiliary across a soft page break.
         if page>1 and re.search(r"\b(?:do not|must not|will not|never|don['’]t|won['’]t|not required to)\s*$",pages[page-2],re.I):
             text=re.sub(r'^\s*(?=(?:take|process|handle|ring|accept|verify|scan|collect|check|operate|greet)\b)','do not ',text,flags=re.I)
-        lines=list(clauses(text,reverse))
+        # Physical order can change across pages of the same PDF. An inline
+        # value is a stronger signal than a backwards label on another page.
+        inline=re.search(r'(?im)^\s*(?:(?:company (?:arranged|recommended|provided housing)):\s*(?:yes|no)\b|estimated weekly cost:\s*(?:USD|\$))',text)
+        lines=list(clauses(text,reverse and not inline))
         body.append(lines)
         for line in lines:
             for label,state in live_actions(line):

@@ -479,6 +479,10 @@ def inspect(text, fields):
                     add(11, page, '二工可得性栏提示'+availability+'。另需向雇主和 Sponsor 核实许可与班表。')
             if key in ('estimated distance to company','distance to work','distance to workplace',
                        'distance from housing to work','commute distance','distance to worksite'):
+                walk = _value(rows, i, m[2], reverse, r'(\d{1,3})[ -]*(?:mins?\.?|minutes?)[ -]+walk(?:ing)?\.?')
+                if walk:
+                    add(7, page, f'距离栏注明步行约 {walk[1]} 分钟。按宿舍、实际入口和分段班次数核对单日往返。')
+                    continue
                 val = _value(rows, i, m[2], reverse, r'(\d{1,3}(?:\.\d{1,2})?)\s*(miles?|mi|km|kilomet(?:er|re)s?|minutes?|mins?)?\.?')
                 if not val:
                     if _value(rows, i, m[2], reverse, r'on[ -]?site(?: or nearby)?[,; ]+transportation provided by employer if needed'):

@@ -201,6 +201,10 @@ tr{break-inside:avoid}
 #season-path .options,#season-path .metrics,#season-path .picks,#season-path details,#season-path>.metrics~p{display:none}
 #season-path .paper{display:block}
 }
+#cross{margin:16px 0;padding:18px clamp(16px,3vw,40px);border:1px solid #d4dcd2;border-left:4px solid var(--rust);border-radius:10px;background:#fffaf2}
+#cross p{font-size:15px;line-height:1.6;margin:.38em 0}
+#cross a{color:var(--pine);font-weight:650;text-decoration:underline;text-underline-offset:.2em}
+@media print{#cross{padding:6pt 12pt;margin:7pt 0;break-inside:avoid}#cross p{font-size:9pt}#cross a{display:none}}
 </style>
 </head>
 <body id="start">
@@ -224,6 +228,7 @@ tr{break-inside:avoid}
 <div class="mast"><div class="head"><div class="kicker">SUMMER WORK TRAVEL · 岗位分析</div><h1 id="title"></h1><div id="where"></div></div><a class="cta" href="#try">调整预算试算 ↓</a></div>
 </div>
 <div id="facts" aria-label="参考情景，金额均为美元"></div>
+<section id="cross" hidden aria-label="签约前核对"></section>
 <section id="season-path" hidden aria-label="按工作日期分段试算"></section>
 <section id="contrast" hidden aria-label="收入与垫款情景"></section>
 <section id="rent-plan" hidden aria-label="住宿付款与首薪"></section>
@@ -232,7 +237,7 @@ tr{break-inside:avoid}
 <aside><details id="toc"><summary>报告目录</summary><nav id="nav" aria-label="报告章节"></nav></details></aside>
 <main id="report"></main>
 </div>
-<footer class="foot"><span>SWT Fieldbook · 9.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
+<footer class="foot"><span>SWT Fieldbook · 10.0　金额为美元，估算受实际排班与费用影响。</span><a href="#start">返回顶部 ↑</a></footer>
 </div>
 <template id="calculator">
 <section id="try" aria-label="个人预算试算">
@@ -280,7 +285,11 @@ if(pathData?.cases?.length){
   const detail=add(days,'div');
   const tags=[];
   if(x.cases[0].remaining!=null){
-    if(x.deposit>0)tags.push(['押金全损',-x.deposit]);
+    if(x.deposit>(x.nonrefundable||0))tags.push(['押金全损，另减',-x.deposit+(x.nonrefundable||0)]);
+    if(x.disputedTotal>0)tags.push(['若按争议总额收取且不退',-x.disputedTotal]);
+    const first=x.cases[0];
+    if(first.pendingRefund!=null&&x.disputedTotal)tags.push(['已扣押金尚未退',first.pendingRefund-first.remaining]);
+    if(first.atRefundCap!=null&&first.atRefundCap<first.remaining)tags.push(['押金退到上限',first.atRefundCap-first.remaining]);
     if(x.bonusAfter>0)tags.push(['若房费全部返还并同率预扣',x.bonusAfter]);
     if(x.mealSaving>0&&!x.shiftHours)tags.push(['若每班一餐免费',x.mealSaving]);
   }
@@ -315,7 +324,7 @@ if(pathData?.cases?.length){
     metric('模拟预扣后',c.after);
     if(c.remaining!=null)metric(delta?'调整后可覆盖其他费用':'可覆盖其他费用',(Math.round(c.remaining*100)+delta)/100);
     note.textContent=(c.remaining==null?'住房或餐费未确认，仅比较工资。':
-      '已计租金 '+usd(x.rent)+'、每周餐费 '+usd(x.food)+(x.gear!=null?'、装备 '+usd(x.gear):'')+
+      '已计租金 '+usd(x.rent)+'、每周餐费 '+usd(x.food)+(x.gear!=null?'、装备 '+usd(x.gear):'')+(x.nonrefundable?'、已扣押金内不退项 '+usd(x.nonrefundable):'')+
       '。还要考虑项目费、机票、通勤和其他花销。')+
       (tags.length?'每次只改一项，发薪明细保留原情景。':'')+' 计算前提见第 9 项。';
     warning.textContent=(c.weekly.some(w=>!w.covered)?'部分日期缺工资标准，仅按报价演示。':'')+
@@ -324,8 +333,11 @@ if(pathData?.cases?.length){
     if(c.checks.length){
       if(x.outsidePayroll)add(detail,'p','另有 '+usd(x.outsidePayroll)+' 租金不在下列代扣内，已计入上方总支出。');
       add(detail,'p',x.payroll?'按同期房租从工资扣除演算。付款时点待核。':'房租另付，以下工资未扣租。');
-      simpleTable(detail,['涵盖周次','代扣房租','模拟到账'],c.checks.map(b=>[
-        b.first===b.last?b.first:b.first+'–'+b.last,usd(b.held),usd(b.amount)]));
+      if(x.payrollDeposit)add(detail,'p',(x.splitAssumed?'未写每期金额，暂按均摊。':'')+
+        (x.depositHolds?.length?'只列已识别期次。':'扣款日或金额待核，到账栏未扣押金。')+
+        (x.disputedTotal?'总额有冲突，未计未解释差额。':''));
+      simpleTable(detail,['涵盖周次','代扣房租',...(x.payrollDeposit?['代扣押金']:[]),'模拟到账'],c.checks.map(b=>[
+        b.first===b.last?b.first:b.first+'–'+b.last,usd(b.held),...(x.payrollDeposit?[x.depositHolds?.length?usd(b.depositHeld):'待核']:[]),usd(b.amount)]));
     }
     simpleTable(detail,['周起点','工时','加班时数','加班溢价','税前','模拟预扣后'],c.weekly.map(w=>[
       w.start,w.hours+' h',w.ot+' h',usd(w.premium),usd(w.gross),usd(w.after)]));
@@ -433,10 +445,30 @@ by('title').textContent=r.title;
 if(r.location)add(by('where'),'span',r.location);
 if(r.date)add(by('where'),'time','分析日期 '+r.date).dateTime=r.date;
 by('print').onclick=()=>window.print();
+if(r.verification){
+  const box=by('cross'),win=r.countryWindow,terms=r.contractCheck,comp=r.sourceCompare;
+  box.hidden=false;
+  add(box,'div','先核对这几项','kicker');
+  function flag(msg,no){
+    const p=add(box,'p',msg+'　');
+    const a=add(p,'a','查看第 '+no+' 项');a.href='#chapter-'+String(no).padStart(2,'0');
+  }
+  if(win.block)flag('日期受限，须确认适用批次或书面改期，暂停按工作日期合计。',5);
+  else if(win.example || win.status==='match'){
+    const row=win.matches[0]?.bounds;
+    const label=win.example?'若适用 China 行（仅举例）':win.country+' 行';
+    flag(label+(row?'，可选开工 '+row.earliestStart+' 至 '+row.latestStart+'，结束 '+row.earliestEnd+' 至 '+row.latestEnd+'。':
+      '，尚无可配对的完整日期。')+' 校假与项目期仍须分别核对。',5);
+  }else flag('国别或对应年份待核，先查当季官方日期表。',5);
+  if(terms.issues.length)flag(terms.issues.slice(0,2).join(' '),6);
+  else if(terms.deposit?.excludeBeforeFirst)flag('押金随工资扣，首薪前未计入整笔押金。逐次扣款见分段试算。',9);
+  const n=comp.rows.length, diffs=comp.rows.filter(row=>row.differences?.length).length;
+  flag(n?'可比条件记录 '+n+' 条，含差异的记录 '+diffs+' 条。来源、年份与适用范围见对照。':'暂无经匹配的逐项对照，缺档不代表待遇稳定。',3);
+}
 const firstWait=pathData?.wait?.[0],foodWait=pathData?.partialWait?.[0];
 for(const [label,num,show] of [
- ['基础时薪',d.tips==='included'?null:d.rate,usd],[r.review?.hoursText?'文件周工时 · 非保底':'常规周工时',r.review?.hoursText||b.regularHours||(d.hours??null),n=>typeof n==='number'?n+' h':n],
- seasonal?['整季租金 · 一次计入',d.seasonRent,usd]:b.net==null&&d.rent!=null?['表列或输入周租',d.rent,usd]:['固定时薪 · 预算结余',b.net,usd],
+ [r.assumedFields?.includes('rate')?'假设基础时薪':'基础时薪',d.tips==='included'?null:d.rate,usd],[r.review?.hoursText?'文件周工时 · 非保底':r.assumedFields?.includes('hours')?'假设周工时':'常规周工时',r.review?.hoursText||b.regularHours||(d.hours??null),n=>typeof n==='number'?n+' h':n],
+ seasonal?['整季租金 · 一次计入',d.seasonRent,usd]:b.net==null&&d.rent!=null?[r.assumedFields?.includes('rent')?'假设每人周租':'表列或输入周租',d.rent,usd]:['固定时薪 · 预算结余',b.net,usd],
  seasonal?['单列押金',d.deposit,usd]:b.reserve!=null?['首薪前需备资金',b.reserve,usd]:
  firstWait?['等薪 '+firstWait.weeks+' 周 · 已列垫款',firstWait.needs,usd]:
  foodWait?['等薪 '+foodWait.weeks+' 周 · 仅餐费',foodWait.food,usd]:['首薪前需备资金',b.reserve,usd]]){
@@ -610,6 +642,9 @@ return calc;
 })();
 function timeline(x,skip,balance){
   const timing=add(by('analysis'),'p');timing.id='timing';
+  if(r.contractCheck?.deposit?.excludeBeforeFirst||r.contractCheck?.deposit?.conflict){
+    timing.textContent='个人试算未套用预缴押金模型。工资扣款或总额存疑，现金时点按第 9 项分支核对。';return;
+  }
   const p=d.payPeriod,first=d.firstPayDay;
   const checks=[
     [Number.isInteger(p)&&p>=1&&p<=52,'发薪周期'],

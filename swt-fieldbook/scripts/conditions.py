@@ -183,6 +183,61 @@ def equipment_deposit(text,raw):
     raw.setdefault('issues',[]).append(dict(code='equipment_deposit',pages=sorted(pages),message=message))
 
 
+def _cleaning_fees(text,total):
+    """Only count fixed deductions tied to the housing deposit, once per amount."""
+    from terms import CUR, NUM
+    money=CUR+'('+NUM+')'
+    dep=r'\b(?:(?:housing|room|rental|security|damage) ){0,2}deposit\b'
+    fee=r'(?:(?:non[- ]?refundable|fixed|mandatory) )?cleaning (?:fee|charge)\b'
+    amount=rf'(?:(?:a|an|the) )?(?:non[- ]?refundable )?(?:{money} (?:usd )?{fee}|{fee} of {money})'
+    direct=re.compile(rf'{dep} (?:is |will be |shall be )?(?:refunded|returned) *,? *(?:minus|less) {amount}|'
+                      rf'{amount} (?:is |will be |shall be )?(?:taken|deducted|withheld|subtracted) (?:out of|from) (?:your |the |this )?{dep}')
+    linked=re.compile(rf'^{money} (?:usd )?of this (?:fee|amount) (?:is |will be |shall be )?'
+                      rf'(?:non[- ]?refundable|not refundable) (?:as|for) (?:a |the )?{fee}')
+    uncertain=(r'\b(?:if|unless|when|may|might|could|can|optional|possible|depending|depends|vary|variable|'
+               r'estimated|approximately|about|up to|from as little as|between|minimum|maximum|per week|per day|'
+               r'as needed|as necessary|subject to|waived|separate\w*|extra|additional|no|not deducted|not refunded|not required)\b|'
+               r'\d\s*(?:-|–|to)\s*\$?\d')
+    other=r'\b(?:uniform|equipment|key|bike|locker|direct|pet|tool|vehicle|gear)\b'
+    options=len(re.findall(r'\b(?:(?:accomm?odation|housing|room|lodging) )?option\b *(?:[:#]|\d+\b|[a-z]\b)',text.lower()))
+    fixed, ignored, covered, full=set(), set(), set(), set()
+    bill=0
+    for p,body in enumerate(text.lower().split('\f'),1):
+        previous=False
+        for sentence in re.split(r'(?<=[.!?;])\s+|(?<=:)[ \t]*\n|\n(?=[ \t]*(?:option|accomm?odation option)\b)',body):
+            line=' '.join(sentence.split())
+            if not line:
+                continue
+            match=direct.search(line) or (linked.search(line) if previous else None)
+            previous=False
+            if re.search(other,line):
+                continue
+            if re.search(dep,line):
+                if re.search(r'\b(?:fully refundable|refunded in full|returned in full|no cleaning fee)\b',line):
+                    full.add(p)
+                prices=re.findall(money,line)
+                if len(prices)==1 and float(prices[0].replace(',',''))==total and not re.search(
+                        r'\b(?:rent|fee|charge|penalty|cleaning|withheld from|refunded|returned)\b',line):
+                    bill+=1
+                    previous=True
+            if not re.search(fee,line):
+                continue
+            if re.search(uncertain,line):
+                # A broad single-line "includes" match from the initial reader
+                # cannot turn a contingent cleaning charge into a fixed loss.
+                for m in re.finditer(amount,line):
+                    ignored.add((p,float(next(v for v in m.groups() if v).replace(',',''))))
+                for m in re.finditer(money+r' (?:usd )?(?:of|from) (?:the |your |this )?'+dep,line):
+                    ignored.add((p,float(m[1].replace(',',''))))
+            elif match:
+                fixed.add((p,float(next(v for v in match.groups() if v).replace(',',''))))
+                covered.add(bill)
+    # Some PDFs place both room headings after their descriptions. Require
+    # a matching clause for each room, rather than applying one room's fee to all.
+    mixed=bool(fixed and (full or (options>1 and len(covered)<options)))
+    return fixed, ignored, full, mixed
+
+
 def deposit_parts(text,raw):
     """Reconcile components only against one identified deposit, never gross up a fee."""
     from terms import CUR,NUM
@@ -190,9 +245,15 @@ def deposit_parts(text,raw):
     total=raw.get('fields',{}).get('deposit')
     if not total:
         return
-    parts={'fee':set(),'refund':set()}
-    pages=set(raw.get('evidence',{}).get('deposit',[]))
+    fixed, ignored, full, mixed=_cleaning_fees(text,total)
+    parts={'fee':{v for _,v in fixed},'refund':set()}
+    pages=set(raw.get('evidence',{}).get('deposit',[])) | {p for p,_ in fixed} | full
     for t in terms:
+        source=(t['page'],t.get('value'))
+        if t['key']=='fees' and t['basis']=='included_fee' and source in ignored:
+            t.update(basis='unknown',message=f"清洁费 {t['value']:g} 美元可能附条件，须核实是否从押金内扣。")
+        if t['key']=='fees' and t['basis']=='separate' and source in fixed and not mixed:
+            t.update(basis='included_fee',message=f"清洁费 {t['value']:g} 美元从押金内扣，不另计。")
         if t['basis']=='included_fee' and t['op']=='=':
             parts['fee'].add(t['value'])
             pages.add(t['page'])
@@ -204,6 +265,8 @@ def deposit_parts(text,raw):
         for m in re.finditer(CUR+'('+NUM+r') (?:usd )?(?:of|from) (?:the |your |this )?(?:(?:housing|security|rental) )?deposit (?=(.{1,80}))',line):
             phrase=re.split(r'[\$.;]',m[2])[0]
             value=float(m[1].replace(',',''))
+            if (p,value) in ignored:
+                continue
             if re.match(r'(?:(?:is|will be|shall be) )?(?:(?:a |an )?non[- ]?refundable|not refundable)',phrase):
                 parts['fee'].add(value)
             elif re.match(r'(?:(?:is|will be|may be|shall be|can be) )?(?:refund(?:able|ed)|returned)',phrase):
@@ -215,7 +278,7 @@ def deposit_parts(text,raw):
         return
     fee=next(iter(parts['fee']),None)
     refund=next(iter(parts['refund']),None)
-    if (any(len(v)>1 for v in parts.values()) or max(fee or 0,refund or 0)>total or
+    if (mixed or any(len(v)>1 for v in parts.values()) or max(fee or 0,refund or 0)>total or
         (fee is not None and refund is not None and round(fee+refund,2)!=total)):
         raw['issues'].append(dict(code='deposit_breakdown',pages=sorted(pages),
             message='押金内扣费、退款与总额未对平。分开核实，不把费用再扣一次。'))

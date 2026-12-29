@@ -102,6 +102,13 @@ def read_offer(path):
     except (OSError, ValueError, subprocess.SubprocessError):
         parts, scans = [""], []
     result = read_text("\f".join(parts))
+    import housing_scope
+    selection=housing_scope.scope(file,parts,result['fields'])
+    if selection:
+        if selection['filtered']:
+            result=read_text(selection.pop('text'))
+        result['housingScope']=selection
+        result['issues'].append(dict(code='housing_seasons',pages=selection['pages'],message=selection['message']))
     if scans:
         result["issues"].append(dict(code="scan", message="图片需视觉核对。缺少本地 tesseract 时请在对话中读取。", pages=scans))
         if result["status"] == "ok":

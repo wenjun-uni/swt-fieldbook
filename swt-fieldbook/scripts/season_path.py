@@ -4,6 +4,7 @@ from decimal import Decimal as D, ROUND_HALF_UP
 from math import isfinite
 import brief
 import calendar_check
+import country_window
 import pay_calendar
 import review
 
@@ -110,6 +111,12 @@ def analyze(f,d,ctx,report,windows,food):
     schedule=custom(ctx)
     result=dict(cases=[],wait=[],notes=[])
     note=result['notes'].append
+    window=report.get('countryWindow',{})
+    if window.get('block'):
+        note('先解决第 5 项的日期限制，未用交集擅自改写原定离岗日。')
+        return result
+    if window.get('bounds'):
+        f=dict(f,**window['bounds'])
     explicit=bool({'start','end'} & ctx['fields'].keys())
     bounds=ctx.get('windows',{})
     if explicit:
@@ -142,6 +149,9 @@ def analyze(f,d,ctx,report,windows,food):
             note('需要独立的现金时薪，含小费的合价不可再次加小费。')
         return result
     a,count=dates
+    if country_window.over_limit(a.isoformat(),(a+DAY*(count*7-1)).isoformat()):
+        note('演示日期超过四个月，先确认可用的项目和合同日期。')
+        return result
     if bounds and (a<day(limits[0]) or a+DAY*(count*7-1)>day(limits[1])):
         note('演示区间超出本人日期交集，请确认获批起止日和最短租期。')
         return result
@@ -161,6 +171,18 @@ def analyze(f,d,ctx,report,windows,food):
         return result
     shift_hours=d.get('trainingHours')
     rows=levels(f,d,n,report['review']['terms'],ctx)
+    band=report.get('contractCheck',{}).get('scheduledHours')
+    if band and not d.get('hours') and len(rows)<=1 and band['low']<40:
+        lo=band['low']
+        hi=min(40,band['high'])
+        existing={v for v,label in rows}
+        for value in (lo,(lo+hi)/2,hi):
+            if value not in existing:
+                rows.append((value,'排班敏感性'))
+        rows.sort()
+        note('按排班范围内不同工时比较，不从区间推算平均或保证值。')
+    if band and band['high']>40 and f.get('overtimeAvailable') is False:
+        rows=[(h,'冲突上界，仅压力测试' if h>40 else name) for h,name in rows]
     if schedule:
         rows.append((sum(map(cents,schedule))/100,'逐日班表'))
     if not rows:
@@ -168,7 +190,20 @@ def analyze(f,d,ctx,report,windows,food):
         return result
     result.update(start=a.isoformat(),end=(a+DAY*(count*7-1)).isoformat(),weeks=count,pct=pct,days=days,
                   trainingWeeks=training,shiftHours=schedule)
-    note(f"从 {a} 到 {result['end']}，含首尾共 {count} 个完整周。假设首日为工作周起点，按每周 {days} 天、每天一班尽量均分，第 1 天起连续排班。比较用的边界和加减工时都不代表排班承诺。")
+    check=report.get('contractCheck',{})
+    must=[i for i in range(7) if (a.weekday()+i)%7 in (4,5,6)] if check.get('friSunPages') else []
+    if days<len(must):
+        note('每周天数不足以覆盖明示必排日，暂停分段核算。')
+        return result
+    slots=sorted((must+[i for i in range(7) if i not in must])[:days])
+    result['dayOffsets']=slots
+    def assign(h):
+        values=iter(distribute(h,days))
+        return [next(values) if i in slots else 0 for i in range(7)]
+    if schedule and any(not schedule[i] for i in must):
+        note('本人逐日班表未覆盖原件的周末要求，先向主管核实，未改写输入。')
+    stable='依次排在周'+'、'.join('一二三四五六日'[(a.weekday()+i)%7] for i in slots)
+    note(f"从 {a} 到 {result['end']}，含首尾共 {count} 个完整周。假设首日为工作周起点，按每周 {days} 天、每天一班尽量均分，{stable}。比较用的边界和加减工时都不代表排班承诺。")
     if schedule:
         note('逐日班表一档按以下 7 天循环 · '+' / '.join(f'{x:g}' for x in schedule)+' 小时。')
     if training:
@@ -185,7 +220,27 @@ def analyze(f,d,ctx,report,windows,food):
     if equipment and d.get('gear') is None and gear==equipment:
         gear=None
         note('装备金额与装备押金相同，购买费是否另计待核，未重复相加。')
+    plan=check.get('deposit',{})
     dep=d.get('deposit')
+    skip_deposit=bool(plan.get('excludeBeforeFirst'))
+    result['payrollDeposit']=skip_deposit
+    # A payment plan is a cash movement. Only the non-returned share is a cost.
+    holds=[]
+    if skip_deposit and plan.get('startAtFirst') and plan.get('period') in ('paycheck','week'):
+        number=plan.get('count')
+        if type(number)==int and 1<=number<=52:
+            if plan.get('each') is not None:
+                holds=[cents(plan['each'])]*number
+            elif plan.get('total') and not plan.get('conflict'):
+                base,extra=divmod(cents(plan['total']),number)
+                holds=[base+(i<extra) for i in range(number)]
+                result['splitAssumed']=True
+                note('原件未列每期金额，以下暂按均摊演示，分币余数放在首期。')
+    result['depositHolds']=[x/100 for x in holds]
+    if skip_deposit:
+        note('首薪前不计从工资代扣的住房押金。'+('仅模拟写明的扣款序列，差额未计，退还及另收时间待核。' if plan.get('conflict') else '最终按实际扣款及退款结算。'))
+    if plan.get('conflict') and plan.get('total'):
+        result['disputedTotal']=plan['total']
     parts=lease.get('depositTerms') or {}
     rent=d.get('rent')
     fixed=d.get('seasonRent')
@@ -198,25 +253,27 @@ def analyze(f,d,ctx,report,windows,food):
     paid_rent=recurring and not lease.get('cycle') and not lease.get('plans')
     result.update(rent=housing/100 if housing is not None else None,food=meal,gear=gear,deposit=dep,
                   period=payments,payroll=payroll,gearDeposit=equipment)
+    fee=max(0,cents(dep)-cents(parts['refundCap'])) if dep and parts.get('refundCap') is not None else 0
+    result['nonrefundable']=fee/100
     if known:
         daily_meals=cents(meal)*count
-        spent=housing+daily_meals+cents(gear or 0)
-        note('只扣整段租金 '+usd(housing/100)+'、'+('输入餐费' if d.get('food') is not None else '2025 县级候选模型，假设每周自付 21 餐')+
+        spent=housing+daily_meals+cents(gear or 0)+fee
+        note('已计整段租金 '+usd(housing/100)+'、'+('输入餐费' if d.get('food') is not None else '2025 县级候选模型，假设每周自付 21 餐')+
              f' {usd(meal)}/周 × {count} 周'+('、一次装备 '+usd(gear) if gear is not None else '，装备未计')+
-             '。余款用于覆盖押金损失、项目费、机票、通勤、旅行等其他支出。个人预算另列。')
+             ('、押金内不退部分 '+usd(fee/100) if fee else '')+'。余款还要覆盖其他押金损失、项目费、机票、通勤、旅行等支出。')
         if dep:
-            note('住房押金 '+usd(dep)+' 单列占款。'+('即使退到上限也至少损失 '+usd(dep-parts['refundCap'])+'。' if parts.get('refundCap') is not None else '')+'未退时应从余款另减未退金额，清洁扣费和返款日期待核。')
+            note('住房押金 '+usd(dep)+' 单列占款。'+('即使退到上限也至少损失 '+usd(dep-parts['refundCap'])+'。' if parts.get('refundCap') is not None else '')+'已计的不退部分不再扣，额外扣损及退款日期待核。')
     else:
         note('租金、押金条款或餐费未核齐，只列税前和模拟预扣后，不合并出具余款。')
     if payroll and paid_rent and housing>cents(rent)*count:
         result['outsidePayroll']=(housing-cents(rent)*count)/100
         note('最低租期超过发薪覆盖周数。除工资代扣外还有 '+usd(result['outsidePayroll'])+'，已计入租金总额，缴付时间待确认。')
-    if payments and 1<=payments<=4 and paid_rent and dep is None and known:
+    if payments and 1<=payments<=4 and paid_rent and dep is None and not skip_deposit and known:
         result['partialWait']=[dict(weeks=i,food=cents(meal)*i/100) for i in range(payments,payments+3) if i<=count]
         if result['partialWait']:
             note('押金未知，仅餐费一项 · '+ '、'.join(str(w['weeks'])+' 周 '+usd(w['food']) for w in result['partialWait'])+'。另加押金、需先付的房租、交通与装备，不能把缺项当免费。')
-    if payments and 1<=payments<=4 and paid_rent and dep is not None and known:
-        prep=cents(dep)+cents(equipment or 0)+cents(gear or 0)
+    if payments and 1<=payments<=4 and paid_rent and (dep is not None or skip_deposit) and known:
+        prep=(0 if skip_deposit else cents(dep))+cents(equipment or 0)+cents(gear or 0)
         for wait in range(payments,min(count+1,payments+3)):
             rent_due=cents(rent)*min(wait,max(count,d.get('minRentWeeks') or 0))
             supplies=prep+cents(meal)*min(wait,count)
@@ -225,9 +282,9 @@ def analyze(f,d,ctx,report,windows,food):
     alt_tip=bool(d.get('tips') is True and not any(t['code'] in ('tip_conflict','tip_mixed','tips_included')
                                                    for t in costs['warnings']))
     for hours,label in rows:
-        daily=schedule if label=='逐日班表' else distribute(hours,days)
+        daily=schedule if label=='逐日班表' else assign(hours)
         workdays=sum(x>0 for x in daily)
-        first=distribute(shift_hours,days) if shift_hours is not None else daily
+        first=assign(shift_hours) if shift_hours is not None else daily
         if max(daily)>24 or (training and max(first)>24):
             note('工时超过所列天数能安排的范围，该档暂缓计算。')
             continue
@@ -264,14 +321,22 @@ def analyze(f,d,ctx,report,windows,food):
             for offset in range(0,count,payments):
                 group=weekly[offset:offset+payments]
                 hold=cents(rent)*len(group) if payroll else 0
-                left=sum(cents(w['after']) for w in group)-hold
-                checks.append(dict(first=offset+1,last=offset+len(group),held=hold/100,amount=left/100))
-            if sum(cents(x['amount'])+cents(x['held']) for x in checks)!=after:
+                tranche=(sum(holds[offset:offset+len(group)]) if plan.get('period')=='week'
+                         else sum(holds[len(checks):len(checks)+1]))
+                left=sum(cents(w['after']) for w in group)-hold-tranche
+                checks.append(dict(first=offset+1,last=offset+len(group),held=hold/100,
+                                   depositHeld=tranche/100,amount=left/100))
+            if sum(cents(x['amount'])+cents(x['held'])+cents(x['depositHeld']) for x in checks)!=after:
                 raise ValueError('分期发薪校验失败。')
         lost=[sum(cents(w['after']) for w in weekly[-i:])/100 for i in [1,2] if count>i]
         entry=dict(hours=hours,label=label,weekly=weekly,gross=gross/100,after=after/100,checks=checks,
                    remaining=remaining/100 if known else None,lateLoss=lost,
-                   withoutDepositReturn=(remaining-cents(dep))/100 if known and dep is not None else None)
+                   withoutDepositReturn=(remaining+fee-cents(dep))/100 if known and dep is not None else None)
+        if known and checks and holds:
+            detained=sum(cents(x['depositHeld']) for x in checks)
+            entry['pendingRefund']=(remaining+fee-detained)/100
+            if parts.get('refundCap') is not None and dep is not None and detained==cents(dep):
+                entry['atRefundCap']=(remaining+fee-detained+cents(parts['refundCap']))/100
         if alt_tip and count>training and tip_extra is not None:
             entry.update(tipIncrease=tip_extra/100,tipTest=(count-training)*workdays*10)
         result['cases'].append(entry)
@@ -283,13 +348,13 @@ def analyze(f,d,ctx,report,windows,food):
     if result['cases'] and known:
         c=result['cases'][0]
         if c['lateLoss'] and dep is not None:
-            balance=cents(c['remaining'])-cents(c['lateLoss'][0])-cents(dep)
+            balance=cents(c['remaining'])-cents(c['lateLoss'][0])+fee-cents(dep)
             result.update(shock=balance/100,shockFood=(balance-2000*count)/100)
         # Re-run the dated engine for each candidate. Nonlinear daily and
         # weekly premiums cannot be priced by a single flat hourly divisor.
         if all(w['covered'] for w in c['weekly']) and not schedule and not (training and (shift_hours is not None or training_rate)):
             def after_at(h):
-                daily=distribute(h/100,days)
+                daily=assign(h/100)
                 return sum(net(cents(pay_calendar.week(model,(a+DAY*(7*i)).isoformat(),daily)['gross']),pct)
                            for i in range(count))
             upper=min(4000,days*800)
@@ -346,7 +411,7 @@ def integrate(report,x):
         threshold=(f"按每周相同工时，至少 {x['threshold']:g} 小时可覆盖，逐周取整后余 {usd(x['margin'])}。"
                    if 'threshold' in x else '在该工时上限内仍无法覆盖。')
         s[10]['lines'].insert(0,f"分段测算 · 每周从 {x['limit']-1:g} 增到 {x['limit']:g} 小时，整段预扣后增加 {usd(x['step'])}。"+
-            example+' '+usd(x['extra'])+'，连同第 9 项已计费用，'+threshold+'仅为临界点示例，未计押金损失和额外储蓄目标。')
+            example+' '+usd(x['extra'])+'，连同第 9 项已计费用，'+threshold+'仅为临界点示例，未计额外押金损失和储蓄目标。')
     if 'shock' in x:
         s[13]['lines'].insert(0,f"叠加压力 · 按 {first['hours']:g} 小时档，最后一周无薪、房租等照付、住房押金全损，余款 {usd(x['shock'])}。每周餐费若再多 $20，余款只剩 {usd(x['shockFood'])}，尚未付其他费用。")
     if x['deposit'] is not None and x['rent'] is not None:
@@ -368,13 +433,29 @@ def integrate(report,x):
     if primary['checks']:
         mode='已扣同期房租' if x['payroll'] else '未扣房租'
         checks=primary['checks']
+        if x.get('depositHolds'):
+            mode+='，'+('暂按均摊' if x.get('splitAssumed') else '按文件分期')+'扣押金'
+            if sum(cents(v) for v in x['depositHolds'])>sum(cents(t['depositHeld']) for t in checks):
+                mode+='，示例期未覆盖全部扣款'
+            if primary.get('pendingRefund') is not None:
+                msg='按示例食宿等开支及已扣押金，退款前可用 '+usd(primary['pendingRefund'])+'。'
+                if 'atRefundCap' in primary:
+                    msg+='若退到约定上限，可用 '+usd(primary['atRefundCap'])+'。'
+                if x.get('disputedTotal'):
+                    msg+='若标称押金全部收取且未退，余 '+usd(primary['remaining']-x['disputedTotal'])+'，不能再减一次分期款。'
+                s[9]['lines'].append(msg)
+        elif x.get('payrollDeposit'):
+            mode+='，每期押金待核未扣'
         summary=(usd(checks[0]['amount'])+' × '+str(len(checks))+' 笔'
                  if len({c['amount'] for c in checks})==1 else '、'.join(usd(t['amount']) for t in checks))
         s[9]['lines'].append(f"按每周 {primary['hours']:g} 小时、每 {x['period']} 周结薪一次（尾段单列）模拟每笔到账，{mode}。"+
             summary+'。未定具体到账日期，负值代表另需补款。')
     if x['wait']:
         items='、'.join(f"{w['weeks']} 周 {usd(w['needs'])}" for w in x['wait'])
-        s[9]['lines'].append('首薪前压力测试 · 住房和装备押金、已列装备、餐费先付，'+
+        timing='住房押金随薪扣，已列装备及其押金和餐费先付，' if x.get('payrollDeposit') else '住房和装备押金、已列装备、餐费先付，'
+        if x.get('payrollDeposit') and not x['payroll']:
+            s[9]['lines'].append('若房租也从工资扣，以上班后等薪为例，先垫 '+ '、'.join(f"{w['weeks']} 周 {usd(w['ifPayroll'])}" for w in x['wait'])+'。抵达交通和提早入住另计。')
+        s[9]['lines'].append('首薪前压力测试 · '+timing+
             ('在岗周租金随工资扣除' if x['payroll'] else '租金逐周预付')+'。'+items+'。只列这些开支，延迟时间为假设。')
         if report['narrative'].get('arrivalHotel'):
             hotel=report['narrative']['arrivalHotel']
@@ -394,5 +475,5 @@ def integrate(report,x):
     for c in x['cases']:
         if len(c['weekly'])!=x['weeks'] or any(sum(cents(w[k]) for w in c['weekly'])!=cents(c[k]) for k in ['gross','after']):
             raise ValueError('周薪与全季工资未对平。')
-        if c['remaining'] is not None and cents(c['after'])-cents(x['rent'])-cents(x['food'])*x['weeks']-cents(x['gear'] or 0)!=cents(c['remaining']):
+        if c['remaining'] is not None and cents(c['after'])-cents(x['rent'])-cents(x['food'])*x['weeks']-cents(x['gear'] or 0)-cents(x.get('nonrefundable',0))!=cents(c['remaining']):
             raise ValueError('余款与分项开支未对平。')

@@ -1,0 +1,53 @@
+[
+  {
+    "title": "Travelingua · Sueldo、Fechas、Alojamiento（西语）",
+    "url": "https://travelingua.es/ofertas/boyne-mountain-resort/",
+    "date": "2026-12-29",
+    "season": 2025,
+    "scope": "页面注明条件属于 2025 年，2026 年待更新。职责描述偏向登记、答疑和电话，须核本季带队职责。房租和押金见该园区的共用说明。",
+    "compare": {
+      "kind": "history", "employer": "Boyne Mountain Resort", "state": "MI", "city": "Boyne Falls", "sameSite": true,
+      "role": "Adventure Center Guide", "rate": 16, "rent": 69.23, "deposit": 300, "installment": 75
+    }
+  },
+  {
+    "title": "Boyne Resorts · Housing Options / Boyne Mountain – Michigan",
+    "url": "https://careers.boyneresorts.com/perks",
+    "date": "2026-12-29",
+    "scope": "官网索引中的该园区通用住房说明，须有空位。每人 $350 是月租，另列周价，不能与押金合并。待核当季 SWT 房型。",
+    "compare": {
+      "kind": "official", "employer": "Boyne Mountain Resort", "state": "MI", "city": "Boyne Falls", "sameSite": true,
+      "beds": 2, "rent": 80.77
+    }
+  },
+  {
+    "title": "Orange · Housekeeper · Job details",
+    "url": "https://orange.bg/en/jobs/housekeeper-boyne-mountain-resort-michigan/",
+    "date": "2026-12-29",
+    "season": 2027,
+    "compare": {
+      "kind": "peer", "employer": "Boyne Mountain Resort", "state": "MI", "city": "Boyne Falls", "sameSite": true,
+      "role": "Housekeeper", "rate": 17, "hours": 32
+    }
+  },
+  {
+    "title": "Orange · Kitchen Helper · Job details",
+    "url": "https://orange.bg/en/jobs/kitchen-helper-boyne-mountain-resort-michigan/",
+    "date": "2026-12-29",
+    "season": 2027,
+    "compare": {
+      "kind": "peer", "employer": "Boyne Mountain Resort", "state": "MI", "city": "Boyne Falls", "sameSite": true,
+      "role": "Kitchen Helper", "rate": 17, "hours": 40
+    }
+  },
+  {
+    "title": "Orange · Adventure Center Guide · Job details",
+    "url": "https://orange.bg/en/jobs/adventure-center-guide-boyne-mountain-resort-michigan/",
+    "date": "2026-12-29",
+    "season": 2027,
+    "compare": {
+      "kind": "peer", "employer": "Boyne Mountain Resort", "state": "MI", "city": "Boyne Falls", "sameSite": true,
+      "role": "Adventure Center Guide", "rate": 15, "hours": 32
+    }
+  }
+]

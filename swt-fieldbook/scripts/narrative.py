@@ -194,6 +194,10 @@ def _housing(doc,out,add):
         out['cleaning']=True
         before=re.search(_MONEY+r' (?:one.time |non.refundable )?$',m.string[max(0,m.start()-42):m.start()])
         after=re.match(r' *(?:of |is |: *)?'+_MONEY,m.string[m.end():m.end()+35])
+        fixed=re.search(_MONEY+r' of (?:this|the) (?:fee|deposit) is non[- ]?refundable as (?:a )?$', m.string[max(0,m.start()-85):m.start()])
+        if fixed:
+            add('cleaning',6,pages,'材料注明内有 '+brief.usd(float(fixed[1]))+' 不退清洁费，与押金拆分核对，同一项只扣一次。')
+            break
         value=' '+brief.usd(float((before or after)[1])) if before or after else '，金额待核'
         add('cleaning',6,pages,'材料提到清洁费'+value+'。问清是否只在退房不达标时收取、从押金中扣还是另付，防止重复计算。')
         break
@@ -324,6 +328,18 @@ def inspect(text,raw,ctx=None):
         out['gear']=raw['fields']['uniform']
     if purchases and out['gear'] is None:
         add('gearConflict',4,[t['page'] for t in purchases],'用品、装备或制服报价有区间、重复或支付性质待核。先核对总额，暂不自动相加。')
+    # Generic form checkboxes can list several weights. A role-specific
+    # instruction is a separate safety question, never an inferred capacity.
+    loads={}
+    for page,body in enumerate(doc.pages,1):
+        for m in re.finditer(r'\b(?:lift(?:ing)?|carry(?:ing)?|transporting)\b[^.!?;]{0,65}?\b(?:up to |at least )?(\d{1,3}(?: */ *\d{1,3})*) *(?:pounds?|lbs?)\b',body):
+            if re.search(r'\b(?:not required to|never|do not|no) *$',body[:m.start()]):
+                continue
+            ns=tuple(int(x) for x in m[1].split('/'))
+            loads.setdefault(ns,[]).append(page)
+    if len(loads)>1 or any(len(k)>1 for k in loads):
+        desc='，'.join(brief.pages(sorted(set(v)))+' 列 '+ '/'.join(map(str,k))+' 磅' for k,v in loads.items())
+        add('lifting',4,[pg for v in loads.values() for pg in v],desc+'。多个重量不能直接当成个人单次要求。请确认楼梯、搬运频次、单人上限及同伴或推车支持。')
     _hours(doc,out,add)
     _training(doc,out,add)
     _housing(doc,out,add)

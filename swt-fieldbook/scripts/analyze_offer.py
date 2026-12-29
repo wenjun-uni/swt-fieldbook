@@ -24,9 +24,10 @@ import pay_calendar
 import season_path
 import investigate
 import portable_pdf
+import reconcile
 
 BASE = Path(__file__).resolve().parents[1]
-SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions','wageCheck','payCalendar','shiftHours'}
+SOURCE_KEYS = {'fields','pages','assumptions','budget','county','profile','sources','notes','windows','excludeSignals','questions','wageCheck','payCalendar','shiftHours','country','offerTerms'}
 COST_KEYS = set(stress.LABELS) | {'rentTiming','tips','arrivalDate'}
 STRINGS = {'arrivalDate','employer','role','city','state','english','start','end','earliestStart','latestStart','earliestEnd','latestEnd'}
 PERSONAL = r'@|https?://|\b\d{3}[- .]\d\d[- .]\d{4}\b|(?:\+?\d[ .()\-]*){9,}|\b(?:passport|sevis|ssn|social security|e-?mail|name of employee)\b'
@@ -79,6 +80,8 @@ def validated(c):
         raise ValueError('本人输入与假设不能重复填写同一字段。')
     if c.get('county') and not re.fullmatch(r'\d{5}',c['county']):
         raise ValueError('居住县需五位 FIPS。')
+    if 'country' in c:
+        c['country']=clean(c['country'],90)
     if 'wageCheck' in c:
         v=c['wageCheck']
         if not isinstance(v,dict) or set(v)!={'state','minimum','cashMinimum','url','scope','asOf','checked','noCredit'}:
@@ -171,6 +174,7 @@ def create(path,context=None,online=False):
         f['rent']=None
         issues.append(dict(code='per_room',message='租金可能按整房计价，未作为个人周租。请确认每人应付额。',pages=ev.get('rent',[])))
     conditions.details(text,raw)
+    consistency=reconcile.read(raw,text,ctx)
     parts=contract['depositTerms']=raw.get('depositTerms',{})
     travel=logistics.inspect(text,f)
     for issue in travel['issues']:
@@ -214,6 +218,7 @@ def create(path,context=None,online=False):
             cal=calendar_check.compare(dates)
         except ValueError:
             issues.append(dict(code='dates',message='日期顺序或格式不明，暂停交集计算。',pages=[]))
+    window=reconcile.calendar(f,ctx,travel['windows'])
     data={k:f[k] for k in f if k in COST_KEYS and f[k]!=None}
     data.update(ctx['assumptions'])
     data.update(ctx['budget'])
@@ -240,13 +245,18 @@ def create(path,context=None,online=False):
     pay=settlement.inspect(text,raw,data,ctx)
     if contract.get('cycle'):
         data.pop('rentTiming',None)  # A multi-week debit cannot use the weekly cash calendar.
-    finance=stress.analyze(data)
+    # The legacy daily simulator models upfront deposits only. Preserve its
+    # seasonal totals, but never present its opening balance for payroll plans.
+    deposit_plan=consistency['deposit']
+    payroll_deposit=deposit_plan.get('excludeBeforeFirst') or deposit_plan.get('conflict')
+    finance=stress.analyze(dict(data,firstPayDay=None) if payroll_deposit else data)
     if blocked and 'seasonRent' not in data:
         finance['missing']=['个人租约金额' if s==stress.LABELS['rent'] else s for s in finance['missing']]
         finance['notes']=[s for s in finance['notes'] if '暂以在岗周数计租' not in s]
     report=brief.build(raw,ctx,local,region,hist,role,data,finance,cal)
     report['review']=review.integrate(raw,ctx,report,role,travel,data,hist)
     report['lease']=contract
+    report.update(contractCheck=consistency,countryWindow=window)
     if parts:
         entry=next(i for i in issues if i['code'] in ('deposit_limit','deposit_breakdown'))
         msg=brief.pages(entry['pages'])+' · '+entry['message']
@@ -258,7 +268,7 @@ def create(path,context=None,online=False):
                     '押金什么时候交？哪些费用不退？提前搬走、离职或被解雇时还能退多少，何时到账？',
                     'When is the deposit due, which charges are nonrefundable, and what refund and timeline apply if I move out early, quit or am dismissed?']
     meal=(local.get('居住县开销') or {}).get('2025年假设每周自付21餐')
-    if data.get('deposit') and not parts.get('conflict') and not contract.get('cycle') and data.get('rent') and data.get('payPeriod') and finance['base']['reserve'] is None:
+    if not payroll_deposit and data.get('deposit') and not parts.get('conflict') and not contract.get('cycle') and data.get('rent') and data.get('payPeriod') and finance['base']['reserve'] is None:
         period=data['payPeriod']
         weekly_food=data.get('food') if data.get('food') is not None else meal
         if weekly_food is not None and period<=4:
@@ -278,7 +288,8 @@ def create(path,context=None,online=False):
         report['season']=season.analyze(contract,f,data,food=meal,terms=raw.get('terms',[]),windows=travel['windows'])
         review.housing(report,ctx)
     settlement.integrate(report,raw,ctx,data,pay,meal)
-    report.update(date=date.today().isoformat(),data=data,finance=finance)
+    report.update(date=date.today().isoformat(),data=data,finance=finance,
+                  assumedFields=sorted(ctx['assumptions']))
     narrative.integrate(report,facts,ctx)
     model['rate']=data.get('rate')
     pay_calendar.integrate(report,model)
@@ -289,7 +300,10 @@ def create(path,context=None,online=False):
     report['investigation']=plan
     investigate.integrate(report,plan)
     investigate.check_context(report,raw,text,ctx)
+    reconcile.integrate(report,f,ctx,text)
     report['audit']=audit(report,raw,hist,ctx)
+    verification=report['verification']
+    report['audit'].append(f"跨条款提示 {verification['contractAlerts']} 项。对话另附结构化对照 {verification['reviewed']} 条。检索建议不代表已核实，官网与合同应按适用对象分别看。")
     report['audit'].append('本次核算 · 正文条款 '+str(len(facts['items']))+' 项，分段工时情景 '+str(len(path_result['cases']))+' 档。'+plan['archive']['status']+'。')
     topics=plan['topics']
     pending=[t['label'] for t in topics if not (t['sourceCount'] or t['gaps'])]
