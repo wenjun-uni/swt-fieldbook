@@ -2,6 +2,8 @@
 
 [**在线案例 / Live case**](https://wenjun-uni-projects.wenjunzeng.chatgpt.site/cases/swt/) · **Wenjun** · [项目主页 / Project](https://github.com/wenjun-uni/swt-fieldbook) · [作品集 / Portfolio](https://github.com/wenjun-uni/ops-portfolio) · [双语交互页 / Interactive case](index.html)
 
+[**学生试用 · 工时与住宿核对卡**](https://wenjun-uni-projects.wenjunzeng.chatgpt.site/practice/01-swt/try.html)　用虚构岗位练习，生成英文追问。个人记录由学生自行下载，可选择私下反馈。
+
 ## 中文
 
 **决定暂缓上线两种候选提问。** 16 段虚构英文岗位材料共生成 56 份回答。短提问在初始 12 段中每次都产生了英文问句形态，但一次复核发现它遗漏了相互冲突的信息。修订版引用了两处信息，结论仍只采信一方。保留现有入口，先复查冲突处理与结论一致性。
