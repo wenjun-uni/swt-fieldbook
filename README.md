@@ -325,3 +325,7 @@ GitHub 预览显示的是源文件，离线试算请打开解压后的 `assets/i
 - 其他用法包括[准备面签](swt-fieldbook/references/prepare.md)、[练英语](swt-fieldbook/references/rehearse.md)、[抵美与求助](swt-fieldbook/references/living.md)和[记录自己的经历](swt-fieldbook/references/journal.md)。想了解项目设计，可以读[公开样本与 HowTo SWT 对照](docs/coverage.md)。
 
 </details>
+
+## 模型回答质量评测
+
+[查看评测方法与汇总](operations/README.md) · [双语交互案例](https://wenjun-uni-projects.wenjunzeng.chatgpt.site/cases/swt/)。用虚构材料检查回答格式与结论的一致性。此次评测不包含真实参加者的数据。
